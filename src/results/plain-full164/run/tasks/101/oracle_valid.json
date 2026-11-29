@@ -1,0 +1,149 @@
+{
+  "tests": [
+    {
+      "args": "('  leading spaces,  ',)",
+      "kwargs": "{}",
+      "expected": "['leading', 'spaces']",
+      "input_key": "('dict', ((('str', \"'s'\"), ('str', \"'  leading spaces,  '\")),))"
+    },
+    {
+      "args": "('trailing, spaces  ',)",
+      "kwargs": "{}",
+      "expected": "['trailing', 'spaces']",
+      "input_key": "('dict', ((('str', \"'s'\"), ('str', \"'trailing, spaces  '\")),))"
+    },
+    {
+      "args": "('word1,word2,word3',)",
+      "kwargs": "{}",
+      "expected": "['word1', 'word2', 'word3']",
+      "input_key": "('dict', ((('str', \"'s'\"), ('str', \"'word1,word2,word3'\")),))"
+    },
+    {
+      "args": "('word1 word2 word3',)",
+      "kwargs": "{}",
+      "expected": "['word1', 'word2', 'word3']",
+      "input_key": "('dict', ((('str', \"'s'\"), ('str', \"'word1 word2 word3'\")),))"
+    },
+    {
+      "args": "('a,b c d,e f',)",
+      "kwargs": "{}",
+      "expected": "['a', 'b', 'c', 'd', 'e', 'f']",
+      "input_key": "('dict', ((('str', \"'s'\"), ('str', \"'a,b c d,e f'\")),))"
+    },
+    {
+      "args": "(',,,,',)",
+      "kwargs": "{}",
+      "expected": "[]",
+      "input_key": "('dict', ((('str', \"'s'\"), ('str', \"',,,,'\")),))"
+    },
+    {
+      "args": "('   ',)",
+      "kwargs": "{}",
+      "expected": "[]",
+      "input_key": "('dict', ((('str', \"'s'\"), ('str', \"'   '\")),))"
+    },
+    {
+      "args": "(', , , ',)",
+      "kwargs": "{}",
+      "expected": "[]",
+      "input_key": "('dict', ((('str', \"'s'\"), ('str', \"', , , '\")),))"
+    },
+    {
+      "args": "('Hello,World',)",
+      "kwargs": "{}",
+      "expected": "['Hello', 'World']",
+      "input_key": "('dict', ((('str', \"'s'\"), ('str', \"'Hello,World'\")),))"
+    },
+    {
+      "args": "('Hello World',)",
+      "kwargs": "{}",
+      "expected": "['Hello', 'World']",
+      "input_key": "('dict', ((('str', \"'s'\"), ('str', \"'Hello World'\")),))"
+    },
+    {
+      "args": "('one,two,three',)",
+      "kwargs": "{}",
+      "expected": "['one', 'two', 'three']",
+      "input_key": "('dict', ((('str', \"'s'\"), ('str', \"'one,two,three'\")),))"
+    },
+    {
+      "args": "('one two three',)",
+      "kwargs": "{}",
+      "expected": "['one', 'two', 'three']",
+      "input_key": "('dict', ((('str', \"'s'\"), ('str', \"'one two three'\")),))"
+    },
+    {
+      "args": "('alpha,beta gamma delta',)",
+      "kwargs": "{}",
+      "expected": "['alpha', 'beta', 'gamma', 'delta']",
+      "input_key": "('dict', ((('str', \"'s'\"), ('str', \"'alpha,beta gamma delta'\")),))"
+    },
+    {
+      "args": "('x,y,z',)",
+      "kwargs": "{}",
+      "expected": "['x', 'y', 'z']",
+      "input_key": "('dict', ((('str', \"'s'\"), ('str', \"'x,y,z'\")),))"
+    },
+    {
+      "args": "('x y z',)",
+      "kwargs": "{}",
+      "expected": "['x', 'y', 'z']",
+      "input_key": "('dict', ((('str', \"'s'\"), ('str', \"'x y z'\")),))"
+    },
+    {
+      "args": "('test,,test',)",
+      "kwargs": "{}",
+      "expected": "['test', 'test']",
+      "input_key": "('dict', ((('str', \"'s'\"), ('str', \"'test,,test'\")),))"
+    },
+    {
+      "args": "('test  test',)",
+      "kwargs": "{}",
+      "expected": "['test', 'test']",
+      "input_key": "('dict', ((('str', \"'s'\"), ('str', \"'test  test'\")),))"
+    },
+    {
+      "args": "('A,B,C,D,E',)",
+      "kwargs": "{}",
+      "expected": "['A', 'B', 'C', 'D', 'E']",
+      "input_key": "('dict', ((('str', \"'s'\"), ('str', \"'A,B,C,D,E'\")),))"
+    },
+    {
+      "args": "('A B C D E',)",
+      "kwargs": "{}",
+      "expected": "['A', 'B', 'C', 'D', 'E']",
+      "input_key": "('dict', ((('str', \"'s'\"), ('str', \"'A B C D E'\")),))"
+    },
+    {
+      "args": "('word, word',)",
+      "kwargs": "{}",
+      "expected": "['word', 'word']",
+      "input_key": "('dict', ((('str', \"'s'\"), ('str', \"'word, word'\")),))"
+    }
+  ],
+  "rejected": [],
+  "arm_indices": {
+    "plain": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19
+    ]
+  }
+}

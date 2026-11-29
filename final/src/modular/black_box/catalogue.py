@@ -7,7 +7,6 @@ No result here filters an input or supplies an expected output.
 """
 from __future__ import annotations
 
-import ast
 import json
 from collections import defaultdict
 from itertools import combinations, product
@@ -231,12 +230,6 @@ def boundary_targets(boundary, *, robust=False):
             if (type(value) is int or math.isfinite(value)) and (robust or inside) and value not in targets:
                 targets.append(value)
     return targets
-
-
-def bound_arguments(builder, record):
-    bound = builder.signature.bind(*ast.literal_eval(record["args"]), **ast.literal_eval(record["kwargs"]))
-    bound.apply_defaults()
-    return bound.arguments
 
 
 def effective_boundary_context(boundary):
@@ -645,12 +638,13 @@ def _measure_observations(
     *,
     robust=False,
     worst_case=False,
+    builder=None,
 ):
-    builder = CallBuilder.for_source(task['prompt'], task['entry_point'])
+    builder = builder or CallBuilder.for_source(task['prompt'], task['entry_point'])
     valid_index_set = set(valid_indices)
     source_indices = [index for index in range(len(inputs)) if index in valid_index_set]
     records = [inputs[index] for index in source_indices]
-    arguments = [bound_arguments(builder, record) for record in records]
+    arguments = [builder.bind_call(record) for record in records]
     boundary_measurements = mechanical_boundaries(
         catalogue,
         arguments,
@@ -658,7 +652,6 @@ def _measure_observations(
         worst_case=worst_case,
     )
     from .catalogue_membership import measure_membership
-
     observed = measure_membership(
         catalogue,
         arguments,
@@ -670,17 +663,37 @@ def _measure_observations(
     return records, arguments, boundary_measurements, observed
 
 
-def observe_catalogue(batch, task, valid_indices):
+def observe_catalogue(
+    batch,
+    task,
+    valid_indices,
+    *,
+    builder=None,
+):
     raw = batch.get('catalogue')
     if raw is None:
         return {}
     catalogue = Catalogue.model_validate(raw)
-    _, _, _, observed = _measure_observations(catalogue, batch['inputs'], task, valid_indices)
+    _, _, _, observed = _measure_observations(
+        catalogue,
+        batch['inputs'],
+        task,
+        valid_indices,
+        builder=builder,
+    )
     return observed
 
 
-def measure_catalogue(batch, task, valid_indices, *, arm_name, input_budget):
-    """Measure only arm-local inputs accepted by the twice-run reference."""
+def measure_catalogue(
+    batch,
+    task,
+    valid_indices,
+    *,
+    arm_name,
+    input_budget,
+    builder=None,
+):
+    """Measure only arm-local inputs accepted by the reference oracle."""
     raw = batch.get('catalogue')
     catalogue_status = batch.get('catalogue_status', batch.get('status', 'pending'))
     if raw is None or catalogue_status == 'off':
@@ -700,6 +713,7 @@ def measure_catalogue(batch, task, valid_indices, *, arm_name, input_budget):
         valid_indices,
         robust=arm_name == 'bva_robust',
         worst_case=arm_name == 'bva_worst_case',
+        builder=builder,
     )
     if catalogue_status == 'catalogue_invalid':
         return {
@@ -760,6 +774,7 @@ def measure_task_catalogues(context, arm_names) -> dict | None:
                 indices,
                 arm_name=name,
                 input_budget=retained_input_budget(name, context.settings.input_budget),
+                builder=context.call_builder,
             )
         except (ValueError, TypeError, KeyError, RecursionError, OverflowError) as error:
             # Catalogue metadata may fail validation; valid calls still reach PUT evaluation.

@@ -74,6 +74,37 @@ def test_unsupported_environment_does_not_become_zero_detection(tmp_path):
             executor=lambda *a,**k: {'status':'unsupported_environment','tests':[]})
 
 
+def test_parallel_generation_uses_frozen_base_verdicts(tmp_path):
+    from threading import Barrier
+
+    tasks = [dict(fixture_task(), task_id=f'MBPP/{number}') for number in (11, 12, 13)]
+    cohort = {task['task_id']: [
+        {'id': 'ok', 'code': 'def f(x): return x+1', 'base': {'status': 'pass' if index < 2 else 'fail'}},
+        {'id': 'rejected', 'code': 'def f(x): return 0', 'base': {'status': 'fail'}},
+    ] for index, task in enumerate(tasks)}
+    store = ArtifactStore(tmp_path/'run')
+    barrier = Barrier(2)
+
+    class Calls:
+        def token_count(self, messages):
+            assert 'rejected' not in str(messages)
+            return 50
+
+        def complete(self, *args, **kwargs):
+            barrier.wait(timeout=5)
+            return ModelResponse('{"inputs":[{"arguments":{"x":3}}]}')
+
+    def execute(task, source, calls, *, timeout):
+        assert store.exists('tasks/11/inputs.json') and store.exists('tasks/12/inputs.json')
+        return {'status': 'ok', 'tests': [{'status': 'ok', 'value': 4}]}
+
+    result = run_benchmark(tasks, cohort, store, {'arms': ['plain']}, calls=Calls(),
+                           executor=execute, use_saved_base=True, generation_workers=2)
+    assert result['evaluated_base_pass'] == 2
+    assert result['arms']['plain']['valid_inputs'] == 2
+    assert result['skips'] == [{'task_id': 'MBPP/13', 'skip': 'no_base_pass'}]
+
+
 def test_replay_reads_saved_results_without_generation_provenance(tmp_path):
     store = ArtifactStore(tmp_path/'run')
     class Calls:

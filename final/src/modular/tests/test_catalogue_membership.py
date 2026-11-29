@@ -119,7 +119,7 @@ def test_membership_budget_exhaustion_keeps_unknown(monkeypatch):
     assert observed['budget']['predicate_checks'] == 1
 
 
-def test_extended_membership_uses_existing_sandbox_for_joint_inputs():
+def test_python_membership_for_joint_inputs():
     raw = {'classes':[{'id':'E','description':'all positive and small total',
                       'predicate':'all(x > 0 for x in xs) and sum(xs) < limit'}]}
     observed = measure(raw,[{'arguments':{'xs':[1,2],'limit':5}},
@@ -157,7 +157,7 @@ def test_empty_checkable_class_has_no_witness_and_is_missed():
 def test_condition_predicates_are_in_rendered_contracts():
     from final.src.modular.plain import PlainArm
     from final.src.modular.black_box import EpBvaArm, DecisionTableArm
-    from final.src.modular.input_prompts import input_prompt_blocks, structured_input_prompt
+    from final.src.modular.input_prompts import PLAIN_OUTPUT, input_prompt_blocks, structured_input_prompt
     packet = {'prompt_blocks': input_prompt_blocks(task(), [], '', 20)}
     plain_prompt = PlainArm().build_messages(packet)[1]['content']
     ep_prompt = EpBvaArm().build_messages(packet)[1]['content']
@@ -166,9 +166,14 @@ def test_condition_predicates_are_in_rendered_contracts():
     assert 'supplied JSON Schema' in ep_prompt and 'class predicate' in ep_prompt
     assert 'supplied JSON Schema' in dt_prompt and 'C1..Cn' in dt_prompt
 
-    old_packet = {'common': structured_input_prompt(task(), [], '', 20)}
+    flat_prompt = structured_input_prompt(task(), [], '', 20)
     for arm in (PlainArm(), EpBvaArm(), DecisionTableArm()):
-        assert arm.build_messages(packet) == arm.build_messages(old_packet)
+        assert arm.build_messages(packet) == arm.build_messages({'common': flat_prompt})
+    legacy_output = 'Return JSON: {"inputs":[{"arguments":{"parameter_name":"a value of the correct type"},"guidance_id":null}]}.'
+    legacy_packet = {'common': flat_prompt.replace(PLAIN_OUTPUT, legacy_output, 1)}
+    assert legacy_output in PlainArm().build_prompt(legacy_packet)
+    for arm in (EpBvaArm(), DecisionTableArm()):
+        assert arm.build_messages(packet) == arm.build_messages(legacy_packet)
 
     specification = dict(task(), prompt='INPUTS ONLY: no assertions or expected outputs.')
     packet = {'prompt_blocks': input_prompt_blocks(specification, [], '', 20)}

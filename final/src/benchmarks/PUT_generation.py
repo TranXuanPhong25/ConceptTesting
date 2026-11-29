@@ -1,7 +1,7 @@
 """Generate PUTs, run base tests, and save cohort task records."""
 
-import ast
 import argparse
+import ast
 import logging
 import json
 import time
@@ -17,6 +17,7 @@ from final.src.runtime.artifacts import save
 from final.src.runtime.contracts import parse_json
 from final.src.runtime.execution import ExecutionError, execute
 from ..models import create_model
+from . import CANDIDATES_PER_CALL, MAX_GENERATION_CALLS, MAX_PUTS_PER_TASK
 from .datasets import DatasetLoader
 from .pipeline import adapter_task
 logger = logging.getLogger(__name__)
@@ -25,20 +26,12 @@ logger = logging.getLogger(__name__)
 def build_messages(task, count):
     language = "Python"
     prompt = f"""
-        Implement this specification in {language}. Return up to {count}
-        solutions as one JSON object: {{"programs":[{{"approach":"algorithm description",
+        Implement this specification in {language}. Return up to {count} of the most
+        reasonable solutions as one JSON object: {{"programs":[{{"approach":"algorithm description",
         "code":"complete standalone {language} source"}}]}}.
-        Every solution must aim to satisfy the ENTIRE specification, including edge cases.
-        Do not deliberately introduce bugs or just target examples. Preserve the public
-        function name/signature and any required class. Include required standard-library
-        imports/includes. Do not include a main function or test runner; those are supplied separately.
-        Correctness and clarity take priority over the number of solutions. {count} is an
-        upper limit, not a quota. For a simple function, one natural implementation may
-        be enough. Return fewer solutions when there are no other sensible approaches;
-        do not repeat solutions or introduce mistakes just to fill the list.
-        Where natural alternatives exist, vary the algorithm, data structure, or
-        decomposition. Avoid forced complexity, unreachable code, dummy statements,
-        no-op wrappers, and changes limited to names, formatting, or comments.
+        Each solution should satisfy the full specification, including edge cases.
+        Preserve the public function name/signature and any required class.
+        Include required standard-library imports. Omit the main function and test runner.
         Return JSON only, without markdown fences.
 
         SPECIFICATION:
@@ -55,35 +48,31 @@ def build_messages(task, count):
     ]
 
 
-def generate_puts(model, task, *, count=10, seed=20261030):
-    if type(count) is not int or not 1 <= count <= 30:
-        raise ValueError("count must be an integer from 1 to 30")
-    messages = build_messages(task, count)
-    for attempt in range(3):
-        try:
-            response = model.generate(messages, temperature=.9, max_tokens=4072, seed=seed)
-            break
-        except ModelError as error:
-            logger.warning("PUT generation failed, attempt %d/3: %s", attempt + 1, type(error).__name__)
-            if not getattr(error, "retryable", False) or attempt == 2:
-                return []
-            time.sleep((5, 20)[attempt])
+def decode_put_candidates(text, task, *, limit):
     try:
-        candidates = parse_json(response.text)["programs"]
-        if not isinstance(candidates, list) or len(candidates) > 30:
-            raise ValueError("Invalid programs array")
-    except (ValueError, TypeError, KeyError) as error:
-        logger.error("PUT generation failed: %s", type(error).__name__)
-        return []
+        response = parse_json(text)
+    except json.JSONDecodeError as error:
+        document = error.doc.rstrip()
+        if error.msg != "Expecting ',' delimiter":
+            raise
+        if document.endswith("]") and error.pos >= len(document):
+            response = parse_json(document + "}")
+        elif document.endswith("}") and error.pos == len(document) - 1:
+            response = parse_json(document[:-1] + "]}")
+        else:
+            raise
+
+    candidates = response["programs"]
+    if not isinstance(candidates, list) or len(candidates) > 30:
+        raise ValueError("Invalid programs array")
+
     programs = []
-    for candidate in candidates[:count]:
+    for candidate in candidates[:limit]:
         try:
             if not isinstance(candidate, dict) or not isinstance(candidate.get("code"), str):
                 raise ValueError("Missing source")
             if len(candidate["code"]) > 30000 or not isinstance(candidate.get("approach"), str):
                 raise ValueError("Invalid source or approach")
-            if not candidate["code"].strip():
-                raise ValueError("Empty source")
             tree = ast.parse(candidate["code"])
             if not any(isinstance(node, ast.FunctionDef) and node.name == task["entry_point"]
                        for node in tree.body):
@@ -91,7 +80,42 @@ def generate_puts(model, task, *, count=10, seed=20261030):
         except (ValueError, SyntaxError, RecursionError, TypeError, KeyError) as error:
             logger.warning("Skipping invalid PUT: %s", type(error).__name__)
             continue
-        programs.append({"id": len(programs), "code": candidate["code"], "approach": candidate["approach"]})
+        programs.append({"code": candidate["code"], "approach": candidate["approach"]})
+    return programs
+
+
+def generate_puts(model, task, *, count=MAX_PUTS_PER_TASK, seed=20261030, temperature=.9, max_tokens=4072):
+    if type(count) is not int or not 1 <= count <= MAX_PUTS_PER_TASK:
+        raise ValueError(f"count must be an integer from 1 to {MAX_PUTS_PER_TASK}")
+    programs = []
+    calls = 0
+    while len(programs) < count and calls < MAX_GENERATION_CALLS:
+        batch_count = min(CANDIDATES_PER_CALL, count - len(programs))
+        messages = build_messages(task, batch_count)
+        batch_seed = seed + calls
+        response = None
+        for attempt in range(3):
+            calls += 1
+            try:
+                response = model.generate(messages, temperature=temperature, max_tokens=max_tokens, seed=batch_seed)
+                break
+            except ModelError as error:
+                logger.warning(
+                    "PUT generation failed, call %d/%d: %s",
+                    calls, MAX_GENERATION_CALLS, type(error).__name__,
+                )
+                if not getattr(error, "retryable", False) or attempt == 2 or calls == MAX_GENERATION_CALLS:
+                    break
+                time.sleep((5, 20)[attempt])
+        if response is None:
+            break
+        try:
+            candidates = decode_put_candidates(response.text, task, limit=batch_count)
+        except (ValueError, TypeError, KeyError, IndexError, RecursionError) as error:
+            logger.warning("Invalid PUT generation response: %s", type(error).__name__)
+            continue
+        for candidate in candidates:
+            programs.append({"id": len(programs), **candidate})
     logger.info("Generated %d/%d PUTs", len(programs), count)
     return programs
 
@@ -132,14 +156,15 @@ def main(arguments=None):
     selection = parser.add_mutually_exclusive_group()
     selection.add_argument("--num-tasks", type=int, help="First N tasks; defaults to 1")
     selection.add_argument("--task-ids", nargs="+", help="Full task IDs or numbers, e.g. HumanEval/0 7")
-    parser.add_argument("--puts-per-task", type=int, default=1, help="Maximum PUTs per task (1–30)")
+    parser.add_argument(
+        "--puts-per-task", type=int, choices=range(1, MAX_PUTS_PER_TASK + 1), default=MAX_PUTS_PER_TASK,
+        help="Target PUTs per task",
+    )
     parser.add_argument("--resume", type=Path, help="Keep saved PUTs; generate absent tasks and tasks with no programs")
     parser.add_argument("--output", type=Path, help="Output cohort (saved after every task)")
     options = parser.parse_args(arguments)
     if options.num_tasks is not None and options.num_tasks < 1:
         parser.error("--num-tasks must be positive")
-    if not 1 <= options.puts_per_task <= 30:
-        parser.error("--puts-per-task must be between 1 and 30")
     logging.basicConfig(level=logging.INFO)
     logging.getLogger("httpx").setLevel(logging.WARNING)
     dataset = DatasetLoader(options.dataset_type)

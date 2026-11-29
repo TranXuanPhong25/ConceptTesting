@@ -1,14 +1,20 @@
 \begin{center}
-\textbf{\large Tóm tắt}
+    \textbf{\Large Tóm tắt}
 \end{center}
+\phantomsection
 \addcontentsline{toc}{chapter}{Tóm tắt}
-\begin{small}
 
-Một hàm Python có thể vượt hết test cơ sở nhưng trả sai khi gặp một đầu vào khác. Khi điểm trên benchmark sinh mã tiến gần mức tối đa, những trường hợp bị bỏ sót như vậy làm giảm khả năng phân biệt các lời giải. ConceptTesting hướng dẫn mô hình ngôn ngữ lớn (LLM) chọn đầu vào kiểm thử. Phân hoạch tương đương kết hợp phân tích giá trị biên (EP/BVA) chọn đại diện của lớp và giá trị sát biên, còn bảng quyết định (DT) chọn tổ hợp điều kiện. Hai nhánh dùng phản hồi từ lượt đầu để bổ sung mục tiêu còn thiếu. ControlFlow dùng dòng, cạnh chưa phủ và nghĩa vụ theo đặc tả để chọn tình huống cần thử trên HumanEval. Thực nghiệm dùng hai bộ dữ liệu chính là HumanEval và MBPP, với đáp án lấy từ các cài đặt tham chiếu của EvalPlus.
+Mô hình ngôn ngữ lớn (LLM) ngày nay đang được sử dụng rộng rãi trong việc sinh mã nguồn. Chất lượng mã sinh ra bởi mô hình được đánh giá thông qua các bộ kiểm thử. Do đó, một số bộ benchmarks cho việc đánh giá này được sinh ra bằng cách cung cấp các tác vụ kèm theo các bộ kiểm thử sẵn có. Tuy nhiên, bộ kiểm này còn khá yếu nên các mô hình về sau sinh ra được nhiều mã qua được hết các ca kiểm thử cơ sở của bộ đánh giá. Trong khi đó, các mã này chưa thực sự toàn diện và đúng đắn, một lời giải có thể vượt qua bộ kiểm thử nhưng vẫn xử lý sai những đầu vào chưa từng được thử.
 
-Trên HumanEval, EP/BVA và DT hai lượt với Qwen phát hiện sai khác trên 154 trong 1.454 chương trình được kiểm thử (PUT) đã vượt test cơ sở. ControlFlow theo nghĩa vụ phát hiện thêm 20 PUT ngoài hai nhánh, trong đó 18 liên quan đến giới hạn tài nguyên. Hợp ba nhánh phát hiện 174 PUT, so với 87 PUT khi Qwen sinh test trực tiếp. Pass@1 trên 162 bài đủ mười cài đặt giảm từ 89,75\% xuống 79,01\%. Khi loại mười phát hiện phụ thuộc cách hiểu Boolean ở một bài, điểm còn 79,63\%. Hợp ba nhánh nâng số PUT đạt C2 100\% từ 697 lên 866 trên 1.151 PUT có nhánh. Trên tập 164 bài MBPP+, Qwen sinh test trực tiếp phát hiện sai khác lặp lại ở 274 trong 961 PUT đã vượt test cơ sở và nâng số PUT đạt C2 100\% từ 174 lên 429 trên 634 PUT có nhánh.
+% —> Khoá Luận đề xuất giải pháp ConceptTesting để sinh ra bộ kiểm thử chặt chẽ hơn. —> % Nêu ý tưởng tổng quát của giải pháp: các tests được sinh dựa trên các concepts -> các % concepts được sinh dựa trên các tiêu chí kiểm thử ….
+
+Khóa luận đề xuất giải pháp ConceptTesting để bổ sung ca kiểm thử chặt chẽ hơn cho những lời giải đã vượt bộ kiểm thử cơ sở. Từ đặc tả của benchmark và mã nguồn được sinh, giải pháp xây dựng concept theo các tiêu chí kiểm thử chức năng và luồng điều khiển để xác định tình huống cần thử. Giải pháp sinh đầu vào ban đầu theo tiêu chí chức năng, rồi dùng dấu vết thực thi để chọn tình huống cần thêm đầu vào theo luồng điều khiển. Các đầu vào được giữ lại đều được gộp vào một bộ kiểm thử bổ sung, mỗi đầu vào đi cùng đáp án từ chương trình tham chiếu của bài.
+
+
+%Tình bày tổng quát về kết quả thử nghiệm.%
+Trên 162 bài HumanEval đủ mẫu, bộ kiểm thử cơ sở loại 166 trong 1.620 chương trình sinh bởi Qwen3.5-27B-AWQ. Trên 1.454 chương trình còn lại, ConceptTesting và cách sinh đầu vào trực tiếp (Naive LLM) dùng cùng mô hình Qwen3.5-27B-AWQ để sinh ca kiểm thử, phát hiện sai khác lặp lại lần lượt ở 164 và 90 chương trình. Tính cả lượt chấm cơ sở, hai cách lần lượt loại 330 và 256 chương trình. Khi chấm nội bộ trên cùng tập mã, HumanEval+ đầy đủ của EvalPlus loại 126 chương trình.
+
+Trên MBPP+, bộ kiểm thử cơ sở loại 891 trong 3.041 chương trình. Trong 2.150 chương trình vượt qua, 10 chương trình thuộc một bài có lời nhắc vượt giới hạn token, nên chỉ 2.140 chương trình được chấm bổ sung. Với cùng mô hình Gemini 3.1 Flash-Lite, ConceptTesting và Naive LLM phát hiện sai khác lặp lại lần lượt ở 758 và 666 chương trình. Tính cả lượt chấm cơ sở, hai cách lần lượt loại 1.649 và 1.557 chương trình. Các kết quả ứng với ngân sách và quy tắc chấm của từng cấu hình. Để xác nhận lỗi chức năng, cần đối chiếu từng sai khác với đặc tả.
 
 \vspace*{.6cm}
-\textbf{Từ khóa}\quad sinh ca kiểm thử, khái niệm kiểm thử, phát hiện lỗi, benchmark sinh mã, mô hình ngôn ngữ lớn.
-
-\end{small}
+\textbf{Từ khóa}\quad sinh ca kiểm thử, tiêu chí kiểm thử, phát hiện lỗi, benchmark sinh mã, mô hình ngôn ngữ lớn.

@@ -1,0 +1,94 @@
+{
+  "tests": [
+    {
+      "args": "(11,)",
+      "kwargs": "{}",
+      "expected": "2971215073",
+      "input_key": "('dict', ((('str', \"'n'\"), ('int', '11')),))"
+    },
+    {
+      "args": "(12,)",
+      "kwargs": "{}",
+      "expected": "99194853094755497",
+      "input_key": "('dict', ((('str', \"'n'\"), ('int', '12')),))"
+    }
+  ],
+  "rejected": [
+    {
+      "index": 0,
+      "reason": "base_duplicate"
+    },
+    {
+      "index": 1,
+      "reason": "base_duplicate"
+    },
+    {
+      "index": 2,
+      "reason": "base_duplicate"
+    },
+    {
+      "index": 3,
+      "reason": "base_duplicate"
+    },
+    {
+      "index": 4,
+      "reason": "base_duplicate"
+    },
+    {
+      "index": 7,
+      "reason": "domain_or_reference_rejects",
+      "outcomes": [
+        {
+          "status": "invalid_domain",
+          "input_key": "('dict', ((('str', \"'n'\"), ('int', '-1')),))"
+        }
+      ]
+    },
+    {
+      "index": 8,
+      "reason": "domain_or_reference_rejects",
+      "outcomes": [
+        {
+          "status": "invalid_domain",
+          "input_key": "('dict', ((('str', \"'n'\"), ('int', '0')),))"
+        }
+      ]
+    },
+    {
+      "index": 9,
+      "reason": "domain_or_reference_rejects",
+      "outcomes": [
+        {
+          "status": "invalid_domain",
+          "input_key": "('dict', ((('str', \"'n'\"), ('int', '13')),))"
+        }
+      ]
+    },
+    {
+      "index": 10,
+      "reason": "domain_or_reference_rejects",
+      "outcomes": [
+        {
+          "status": "invalid_domain",
+          "input_key": "('dict', ((('str', \"'n'\"), ('int', '100')),))"
+        }
+      ]
+    },
+    {
+      "index": 11,
+      "reason": "domain_or_reference_rejects",
+      "outcomes": [
+        {
+          "status": "invalid_domain",
+          "input_key": "('dict', ((('str', \"'n'\"), ('int', '1000000')),))"
+        }
+      ]
+    }
+  ],
+  "arm_indices": {
+    "plain": [
+      0,
+      1
+    ]
+  }
+}

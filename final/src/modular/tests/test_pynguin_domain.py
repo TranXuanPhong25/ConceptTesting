@@ -19,7 +19,6 @@ def generated_batch(tmp_path, monkeypatch, contract):
 
 
 def test_full_trusted_contract_runs_in_shared_validator(tmp_path, monkeypatch):
-    # Assignment and helper calls cannot be represented by compile_domain.
     contract = '''\n    def permitted(value):\n        return value % 2 == 0\n    minimum = 0\n    assert isinstance(x, int) and x >= minimum and permitted(x)\n'''
     batch = generated_batch(tmp_path, monkeypatch, contract)
     assert batch['status'] == 'complete'

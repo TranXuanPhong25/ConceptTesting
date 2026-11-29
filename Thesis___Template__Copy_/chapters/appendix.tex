@@ -1,6 +1,8 @@
 \chapter{Trích đoạn prompt sinh đầu vào kiểm thử}
 \label{app:reproduction}
 
+Gói dữ liệu \texttt{src/results/plain-full164} trong kho mã đi kèm lưu tập PUT, đầu vào do Naive LLM sinh và kết quả chấm theo từng bài HumanEval. Hướng dẫn trong gói cho phép tính lại các số tổng hợp từ checkpoint hoặc chấm lại đầu vào đã lưu bằng cùng phiên bản bộ chấm.
+
 \begin{lstlisting}[numbers=none,breakatwhitespace=false,literate={—}{{\textemdash}}1]
 Use the supplied lean JSON Schema; catalogue and inputs contain no expected outputs.
 Set catalogue.status="applicable" whenever the technique applies (never use "not_applicable"/"unresolved" for test summaries).
@@ -23,9 +25,13 @@ Return ONE valid plain JSON object (no markdown fences, no expected outputs, JSO
 
 \end{lstlisting}
 
-Đoạn sau là hướng dẫn của ControlFlow theo nghĩa vụ dùng trong kết quả chính trên HumanEval.
+Phần tiếp theo trích lời nhắc của ControlFlow theo nghĩa vụ trong cấu hình chính trên HumanEval.
 
 \begin{lstlisting}[numbers=none,breakatwhitespace=false]
+Coverage below already includes the VF3 Hybrid inputs. The base input examples
+also include a compact VF3 sample.
+Use them to identify new semantic contrasts even in fully covered code.
+
 Give one novel, contract-valid seed for each feasible target within input_budget.
 For an arc, work backwards from its destination through every preceding guard in path.
 Use base_trace_gap to see which edge the base suite lacks and which exits it exercised.
@@ -43,7 +49,7 @@ Then spend remaining slots on distinct controls and contrasts for the spec and o
 including requirements the draft overlooked.
 \end{lstlisting}
 
-Đoạn cuối dùng cho ControlFlow gốc trong ablation một lượt.
+Phần cuối trích lời nhắc của ControlFlow gốc trong phép ablation với EP/BVA và DT một lượt.
 
 \begin{lstlisting}[numbers=none,breakatwhitespace=false]
 Discover testing CONCEPTS that help construct inputs for the supplied uncovered C1/C2 targets.

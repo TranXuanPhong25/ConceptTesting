@@ -5,9 +5,12 @@ import time
 
 from coverage.parser import PythonParser
 
-from ..call_builder import CallBuilder, entry_function
+from ..call_builder import entry_function
+from ..cohort import recorded_base_calls
 from ..common.membership import membership_row
-from ..control_flow.analysis import analyze
+from ..control_flow.analysis import analyze, control_flow_trace_job
+from ..control_flow.arm import ControlFlowArm
+from ..control_flow.tool_inputs import compact_prompt_prior_inputs
 from ..tool_sampling.ledger import predicate_status
 from final.src.runtime.artifacts import digest
 from final.src.runtime.execution import execute
@@ -50,24 +53,28 @@ class Evidence:
     def __init__(self, context, arm):
         self.context, self.arm = context, arm
         self.specification = context.task['prompt']
-        self.builder = CallBuilder.for_source(self.specification, context.task['entry_point'])
-        visible = set(context.packet['visible_put_ids'])
-        self.programs = [copy.deepcopy(p) for p in context.cohort_task['programs']
-                         if p['id'] in visible and p['base']['status'] == 'pass']
+        self.builder = context.call_builder
+        self.programs = [
+            copy.deepcopy(p)
+            for p in context.base_pass_programs(visible_only=True)
+        ]
         self.by_id = {p['id']: p for p in self.programs}
         self.base_keys, self.base_records, self.base_complete = set(), {}, {}
         self.analyses, self.errors, self.base_receipts = {}, [], []
         self.observations = {}
+        prior = context.extensions.get('prior_stage_inputs', ())
+        self.prior_calls = [self.standard_call(row) for row in prior]
+        self.base_keys.update(self.key(call) for call in self.prior_calls)
+        self.prior_reminder, self.prior_summary = compact_prompt_prior_inputs(list(prior))
         self.base_observations = 0
         self.predicate_checks, self.predicate_seconds = 0, 0
         self.predicate_results = {}
         # Controller dedup uses every recorded base call; prompt visibility remains separate.
-        for program in context.cohort_task['programs']:
-            for record in program['base'].get('calls', []):
-                try:
-                    self.base_keys.add(self.key(self.standard_call(record)))
-                except (ValueError, TypeError, KeyError, SyntaxError, RecursionError):
-                    pass
+        for record in recorded_base_calls(context.cohort_task['programs']):
+            try:
+                self.base_keys.add(self.key(self.standard_call(record)))
+            except (ValueError, TypeError, KeyError, SyntaxError, RecursionError):
+                pass
         for program in self.programs:
             identifier, base = program['id'], program['base']
             self.base_records[identifier] = []
@@ -92,6 +99,8 @@ class Evidence:
                             and 'coverage' in row for row in observations)):
                     base['coverage'] = {'lines': sorted({line for row in observations for line in row['coverage']['lines']}),
                         'arcs': [list(arc) for arc in sorted({tuple(arc) for row in observations for arc in row['coverage']['arcs']})]}
+            if self.prior_calls:
+                self.add_prior_observations(program)
             try:
                 analysis = analyze(program, context.task['entry_point'])
                 _add_static_def_use(program['code'], analysis)
@@ -106,7 +115,8 @@ class Evidence:
             analysis['executable_lines'] = sorted(line for line in parser.statements
                                                   if function.lineno < line <= function.end_lineno)
             coverage = base.get('coverage')
-            analysis['baseline_scope'] = 'recorded_calls_only; cached aggregate may lack per-input reach'
+            analysis['baseline_scope'] = ('recorded_base_and_vf3_calls' if self.prior_calls else
+                                          'recorded_calls_only; cached aggregate may lack per-input reach')
             analysis['base_inventory_complete'] = self.base_complete[identifier]
             analysis['line_coverage'] = [{'line': line, 'status': 'unknown' if coverage is None else
                 'hit' if line in coverage['lines'] else 'miss'} for line in analysis['executable_lines']]
@@ -118,6 +128,24 @@ class Evidence:
             self.analyses[identifier] = analysis
         self.programs = [p for p in self.programs if p['id'] in self.analyses]
         self.by_id = {p['id']: p for p in self.programs}
+
+    def add_prior_observations(self, program):
+        identifier = program['id']
+        path = self.context.task_directory + f'/{self.arm}/prior/{digest((identifier, self.prior_calls))}.json'
+        observations = self.context.artifacts.load_or_compute(path, lambda: ControlFlowArm().trace_prior(
+            self.context, program, self.prior_calls))
+        records = self.base_records[identifier]
+        for call, observation in zip(self.prior_calls, observations, strict=True):
+            records.append({'index': len(records), 'call': call, 'source': 'vf3_hybrid'})
+            self.observations[digest((identifier, program['code'], call))] = observation
+        coverage = program['base'].get('coverage')
+        if coverage is not None:
+            measured = [coverage, *(row['coverage'] for row in observations
+                                    if row.get('domain') == 'valid' and 'coverage' in row)]
+            program['base']['coverage'] = {
+                'lines': sorted({line for row in measured for line in row['lines']}),
+                'arcs': [list(arc) for arc in sorted({tuple(arc) for row in measured for arc in row['arcs']})],
+            }
 
     def standard_call(self, record):
         if not isinstance(record, dict):
@@ -135,17 +163,18 @@ class Evidence:
         return self.builder.build_values(dict(bound.arguments))
 
     def arguments(self, call):
-        bound = self.builder.signature.bind(*ast.literal_eval(call['args']), **ast.literal_eval(call['kwargs']))
-        bound.apply_defaults()
-        return dict(bound.arguments)
+        return self.builder.bind_call(call)
 
     def key(self, call):
         return repr(frozen_value(self.arguments(call)))
 
     def base_reminder(self):
-        seen, result = set(), []
+        result = [{key: row[key] for key in ('args', 'kwargs', 'source_stage')} for row in self.prior_reminder]
+        seen = {self.key(row) for row in result}
         for rows in self.base_records.values():
             for row in rows:
+                if row.get('source') == 'vf3_hybrid':
+                    continue
                 key = self.key(row['call'])
                 if key not in seen:
                     seen.add(key)
@@ -159,11 +188,17 @@ class Evidence:
         if base and self.base_observations >= 300:
             return {'domain': 'unknown', 'status': 'base_replay_budget_exhausted'}
         path = self.context.task_directory + f'/{self.arm}/traces/{key}.json'
-        result = self.context.artifacts.load_or_compute(path, lambda: execute({
-            'mode': 'control_flow', 'source': program['code'], 'entry': self.context.task['entry_point'],
-            'context': self.specification, 'contract': self.context.metadata.get('contract', ''),
-            'tests': [call], 'timeout': min(1, self.context.settings.timeout_seconds),
-            'seed': self.context.settings.input_seed})['tests'][0])
+        result = self.context.artifacts.load_or_compute(
+            path,
+            lambda: execute(
+                control_flow_trace_job(
+                    self.context,
+                    program,
+                    [call],
+                    timeout_cap=1,
+                )
+            )['tests'][0],
+        )
         self.observations[key] = result
         if base:
             self.base_observations += 1

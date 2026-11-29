@@ -1,0 +1,120 @@
+{
+  "tests": [
+    {
+      "status": "invalid_domain",
+      "input_key": "('dict', ((('str', \"'a'\"), ('float', '0.0')), (('str', \"'b'\"), ('float', '1.0')), (('str', \"'c'\"), ('float', '1.0'))))"
+    },
+    {
+      "status": "invalid_domain",
+      "input_key": "('dict', ((('str', \"'a'\"), ('float', '-5.0')), (('str', \"'b'\"), ('float', '10.0')), (('str', \"'c'\"), ('float', '10.0'))))"
+    },
+    {
+      "status": "ok",
+      "input_key": "('dict', ((('str', \"'a'\"), ('float', '1e-10')), (('str', \"'b'\"), ('float', '1.0')), (('str', \"'c'\"), ('float', '1.0'))))",
+      "expected": "0.0",
+      "duration": 6.283199945755769e-05
+    },
+    {
+      "status": "ok",
+      "input_key": "('dict', ((('str', \"'a'\"), ('float', '1.0')), (('str', \"'b'\"), ('float', '1.0')), (('str', \"'c'\"), ('float', '2.0'))))",
+      "expected": "-1",
+      "duration": 5.7856999774230644e-05
+    },
+    {
+      "status": "ok",
+      "input_key": "('dict', ((('str', \"'a'\"), ('float', '100.0')), (('str', \"'b'\"), ('float', '1.0')), (('str', \"'c'\"), ('float', '1.0'))))",
+      "expected": "-1",
+      "duration": 5.7200999435735866e-05
+    },
+    {
+      "status": "ok",
+      "input_key": "('dict', ((('str', \"'a'\"), ('float', '0.5')), (('str', \"'b'\"), ('float', '0.5')), (('str', \"'c'\"), ('float', '1.0'))))",
+      "expected": "-1",
+      "duration": 6.054299956304021e-05
+    },
+    {
+      "status": "ok",
+      "input_key": "('dict', ((('str', \"'a'\"), ('float', '7.0')), (('str', \"'b'\"), ('float', '24.0')), (('str', \"'c'\"), ('float', '25.0'))))",
+      "expected": "84.0",
+      "duration": 6.256300002860371e-05
+    },
+    {
+      "status": "ok",
+      "input_key": "('dict', ((('str', \"'a'\"), ('float', '5.0')), (('str', \"'b'\"), ('float', '5.0')), (('str', \"'c'\"), ('float', '8.0'))))",
+      "expected": "12.0",
+      "duration": 6.895900150993839e-05
+    },
+    {
+      "status": "ok",
+      "input_key": "('dict', ((('str', \"'a'\"), ('float', '3.0')), (('str', \"'b'\"), ('float', '3.0')), (('str', \"'c'\"), ('float', '5.0'))))",
+      "expected": "4.15",
+      "duration": 5.9240001064608805e-05
+    },
+    {
+      "status": "ok",
+      "input_key": "('dict', ((('str', \"'a'\"), ('float', '1.0')), (('str', \"'b'\"), ('float', '1.0')), (('str', \"'c'\"), ('float', '1.999'))))",
+      "expected": "0.03",
+      "duration": 5.9219999457127415e-05
+    },
+    {
+      "status": "ok",
+      "input_key": "('dict', ((('str', \"'a'\"), ('float', '10.0')), (('str', \"'b'\"), ('float', '10.0')), (('str', \"'c'\"), ('float', '10.0'))))",
+      "expected": "43.3",
+      "duration": 6.214499990164768e-05
+    },
+    {
+      "status": "ok",
+      "input_key": "('dict', ((('str', \"'a'\"), ('float', '1.5')), (('str', \"'b'\"), ('float', '2.0')), (('str', \"'c'\"), ('float', '2.5'))))",
+      "expected": "1.5",
+      "duration": 5.934999899182003e-05
+    },
+    {
+      "status": "ok",
+      "input_key": "('dict', ((('str', \"'a'\"), ('float', '0.1')), (('str', \"'b'\"), ('float', '0.2')), (('str', \"'c'\"), ('float', '0.25'))))",
+      "expected": "0.01",
+      "duration": 6.0369000493665226e-05
+    },
+    {
+      "status": "ok",
+      "input_key": "('dict', ((('str', \"'a'\"), ('float', '50.0')), (('str', \"'b'\"), ('float', '50.0')), (('str', \"'c'\"), ('float', '90.0'))))",
+      "expected": "980.75",
+      "duration": 6.165800004964694e-05
+    },
+    {
+      "status": "ok",
+      "input_key": "('dict', ((('str', \"'a'\"), ('float', '1.0')), (('str', \"'b'\"), ('float', '2.0')), (('str', \"'c'\"), ('float', '2.0'))))",
+      "expected": "0.97",
+      "duration": 6.833099905634299e-05
+    },
+    {
+      "status": "ok",
+      "input_key": "('dict', ((('str', \"'a'\"), ('float', '1000.0')), (('str', \"'b'\"), ('float', '1000.0')), (('str', \"'c'\"), ('float', '1000.0'))))",
+      "expected": "433012.7",
+      "duration": 6.19649999862304e-05
+    },
+    {
+      "status": "ok",
+      "input_key": "('dict', ((('str', \"'a'\"), ('float', '2.0')), (('str', \"'b'\"), ('float', '2.0')), (('str', \"'c'\"), ('float', '3.9'))))",
+      "expected": "0.87",
+      "duration": 6.520799979625735e-05
+    },
+    {
+      "status": "ok",
+      "input_key": "('dict', ((('str', \"'a'\"), ('float', '10.0')), (('str', \"'b'\"), ('float', '20.0')), (('str', \"'c'\"), ('float', '25.0'))))",
+      "expected": "94.99",
+      "duration": 6.349100112856831e-05
+    },
+    {
+      "status": "ok",
+      "input_key": "('dict', ((('str', \"'a'\"), ('float', '0.001')), (('str', \"'b'\"), ('float', '0.001')), (('str', \"'c'\"), ('float', '0.001'))))",
+      "expected": "0.0",
+      "duration": 5.9142999816685915e-05
+    },
+    {
+      "status": "ok",
+      "input_key": "('dict', ((('str', \"'a'\"), ('float', '13.0')), (('str', \"'b'\"), ('float', '14.0')), (('str', \"'c'\"), ('float', '15.0'))))",
+      "expected": "84.0",
+      "duration": 6.229000064195134e-05
+    }
+  ]
+}

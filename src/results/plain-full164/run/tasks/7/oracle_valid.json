@@ -1,0 +1,149 @@
+{
+  "tests": [
+    {
+      "args": "(['hello', 'world', 'python'], '')",
+      "kwargs": "{}",
+      "expected": "['hello', 'world', 'python']",
+      "input_key": "('dict', ((('str', \"'strings'\"), ('list', (('str', \"'hello'\"), ('str', \"'world'\"), ('str', \"'python'\")))), (('str', \"'substring'\"), ('str', \"''\"))))"
+    },
+    {
+      "args": "(['a', 'b', 'c'], 'abc')",
+      "kwargs": "{}",
+      "expected": "[]",
+      "input_key": "('dict', ((('str', \"'strings'\"), ('list', (('str', \"'a'\"), ('str', \"'b'\"), ('str', \"'c'\")))), (('str', \"'substring'\"), ('str', \"'abc'\"))))"
+    },
+    {
+      "args": "(['test', 'testing', 'tester'], 'est')",
+      "kwargs": "{}",
+      "expected": "['test', 'testing', 'tester']",
+      "input_key": "('dict', ((('str', \"'strings'\"), ('list', (('str', \"'test'\"), ('str', \"'testing'\"), ('str', \"'tester'\")))), (('str', \"'substring'\"), ('str', \"'est'\"))))"
+    },
+    {
+      "args": "(['', 'empty', 'non-empty'], 'empty')",
+      "kwargs": "{}",
+      "expected": "['empty', 'non-empty']",
+      "input_key": "('dict', ((('str', \"'strings'\"), ('list', (('str', \"''\"), ('str', \"'empty'\"), ('str', \"'non-empty'\")))), (('str', \"'substring'\"), ('str', \"'empty'\"))))"
+    },
+    {
+      "args": "(['123', '456', '789'], '5')",
+      "kwargs": "{}",
+      "expected": "['456']",
+      "input_key": "('dict', ((('str', \"'strings'\"), ('list', (('str', \"'123'\"), ('str', \"'456'\"), ('str', \"'789'\")))), (('str', \"'substring'\"), ('str', \"'5'\"))))"
+    },
+    {
+      "args": "(['hello world', 'hello', 'world'], 'hello')",
+      "kwargs": "{}",
+      "expected": "['hello world', 'hello']",
+      "input_key": "('dict', ((('str', \"'strings'\"), ('list', (('str', \"'hello world'\"), ('str', \"'hello'\"), ('str', \"'world'\")))), (('str', \"'substring'\"), ('str', \"'hello'\"))))"
+    },
+    {
+      "args": "(['aaa', 'aab', 'aac'], 'aa')",
+      "kwargs": "{}",
+      "expected": "['aaa', 'aab', 'aac']",
+      "input_key": "('dict', ((('str', \"'strings'\"), ('list', (('str', \"'aaa'\"), ('str', \"'aab'\"), ('str', \"'aac'\")))), (('str', \"'substring'\"), ('str', \"'aa'\"))))"
+    },
+    {
+      "args": "(['xyz', 'xzy', 'zxy'], 'x')",
+      "kwargs": "{}",
+      "expected": "['xyz', 'xzy', 'zxy']",
+      "input_key": "('dict', ((('str', \"'strings'\"), ('list', (('str', \"'xyz'\"), ('str', \"'xzy'\"), ('str', \"'zxy'\")))), (('str', \"'substring'\"), ('str', \"'x'\"))))"
+    },
+    {
+      "args": "(['start', 'middle', 'end'], 'dd')",
+      "kwargs": "{}",
+      "expected": "['middle']",
+      "input_key": "('dict', ((('str', \"'strings'\"), ('list', (('str', \"'start'\"), ('str', \"'middle'\"), ('str', \"'end'\")))), (('str', \"'substring'\"), ('str', \"'dd'\"))))"
+    },
+    {
+      "args": "(['alpha', 'beta', 'gamma'], 'al')",
+      "kwargs": "{}",
+      "expected": "['alpha']",
+      "input_key": "('dict', ((('str', \"'strings'\"), ('list', (('str', \"'alpha'\"), ('str', \"'beta'\"), ('str', \"'gamma'\")))), (('str', \"'substring'\"), ('str', \"'al'\"))))"
+    },
+    {
+      "args": "(['one', 'two', 'three'], 't')",
+      "kwargs": "{}",
+      "expected": "['two', 'three']",
+      "input_key": "('dict', ((('str', \"'strings'\"), ('list', (('str', \"'one'\"), ('str', \"'two'\"), ('str', \"'three'\")))), (('str', \"'substring'\"), ('str', \"'t'\"))))"
+    },
+    {
+      "args": "(['foo', 'bar', 'baz'], 'ba')",
+      "kwargs": "{}",
+      "expected": "['bar', 'baz']",
+      "input_key": "('dict', ((('str', \"'strings'\"), ('list', (('str', \"'foo'\"), ('str', \"'bar'\"), ('str', \"'baz'\")))), (('str', \"'substring'\"), ('str', \"'ba'\"))))"
+    },
+    {
+      "args": "(['dog', 'cat', 'bird'], 'o')",
+      "kwargs": "{}",
+      "expected": "['dog']",
+      "input_key": "('dict', ((('str', \"'strings'\"), ('list', (('str', \"'dog'\"), ('str', \"'cat'\"), ('str', \"'bird'\")))), (('str', \"'substring'\"), ('str', \"'o'\"))))"
+    },
+    {
+      "args": "(['red', 'green', 'blue'], 'ee')",
+      "kwargs": "{}",
+      "expected": "['green']",
+      "input_key": "('dict', ((('str', \"'strings'\"), ('list', (('str', \"'red'\"), ('str', \"'green'\"), ('str', \"'blue'\")))), (('str', \"'substring'\"), ('str', \"'ee'\"))))"
+    },
+    {
+      "args": "(['sun', 'moon', 'star'], 'n')",
+      "kwargs": "{}",
+      "expected": "['sun', 'moon']",
+      "input_key": "('dict', ((('str', \"'strings'\"), ('list', (('str', \"'sun'\"), ('str', \"'moon'\"), ('str', \"'star'\")))), (('str', \"'substring'\"), ('str', \"'n'\"))))"
+    },
+    {
+      "args": "(['apple', 'banana', 'cherry'], 'an')",
+      "kwargs": "{}",
+      "expected": "['banana']",
+      "input_key": "('dict', ((('str', \"'strings'\"), ('list', (('str', \"'apple'\"), ('str', \"'banana'\"), ('str', \"'cherry'\")))), (('str', \"'substring'\"), ('str', \"'an'\"))))"
+    },
+    {
+      "args": "(['quick', 'brown', 'fox'], 'qu')",
+      "kwargs": "{}",
+      "expected": "['quick']",
+      "input_key": "('dict', ((('str', \"'strings'\"), ('list', (('str', \"'quick'\"), ('str', \"'brown'\"), ('str', \"'fox'\")))), (('str', \"'substring'\"), ('str', \"'qu'\"))))"
+    },
+    {
+      "args": "(['lazy', 'dog', 'runs'], 'la')",
+      "kwargs": "{}",
+      "expected": "['lazy']",
+      "input_key": "('dict', ((('str', \"'strings'\"), ('list', (('str', \"'lazy'\"), ('str', \"'dog'\"), ('str', \"'runs'\")))), (('str', \"'substring'\"), ('str', \"'la'\"))))"
+    },
+    {
+      "args": "(['jump', 'over', 'fence'], 'f')",
+      "kwargs": "{}",
+      "expected": "['fence']",
+      "input_key": "('dict', ((('str', \"'strings'\"), ('list', (('str', \"'jump'\"), ('str', \"'over'\"), ('str', \"'fence'\")))), (('str', \"'substring'\"), ('str', \"'f'\"))))"
+    },
+    {
+      "args": "(['abc', 'def', 'ghi'], 'gh')",
+      "kwargs": "{}",
+      "expected": "['ghi']",
+      "input_key": "('dict', ((('str', \"'strings'\"), ('list', (('str', \"'abc'\"), ('str', \"'def'\"), ('str', \"'ghi'\")))), (('str', \"'substring'\"), ('str', \"'gh'\"))))"
+    }
+  ],
+  "rejected": [],
+  "arm_indices": {
+    "plain": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19
+    ]
+  }
+}

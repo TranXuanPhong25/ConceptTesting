@@ -67,8 +67,7 @@ def test_default_stage_executes_corrected_reference_not_original(tmp_path, numbe
     context.inputs_frozen = True
     run_reference_oracle(context)
     assert context.oracle["tests"][0]["expected"] == expected
-    record = context.artifacts.read(context.task_directory + "/reference_program.json")
-    assert record["source"] == "EvalPlus/HumanEval+" and record["version"] == "v0.1.10"
+    assert not context.artifacts.exists(context.task_directory + "/reference_program.json")
 
 
 def test_reference_provider_uses_its_loaded_package_without_drift_guards(tmp_path):
@@ -85,6 +84,11 @@ def test_modern_pipeline_defaults_to_evalplus_reference_programs(original_run, t
     cohort, _ = original_run
     pipeline = BenchmarkPipeline(cohort, ArtifactStore(tmp_path / "modern"), input_generator=FrozenFixtureGenerator())
     assert isinstance(pipeline.reference_programs, HumanEvalPlusReferencePrograms)
+    task = TASKS["HumanEval/97"]
+    pipeline.write_manifest([task])
+    oracle_stage = next(stage for stage in pipeline.artifacts.read("modular_manifest.json")["stages"]
+                        if stage["name"] == "reference_oracle")
+    assert oracle_stage["configuration"]["reference_programs"]["version"] == "v0.1.10"
 
 
 def test_rescore_reuses_exact_inputs_without_instantiating_a_model(original_run, tmp_path, monkeypatch):

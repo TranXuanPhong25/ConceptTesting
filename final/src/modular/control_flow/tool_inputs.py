@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 
 from ..call_builder import CallBuilder, input_identity
+from ..cohort import base_identity_keys
 from final.src.runtime.execution import ExecutionError, execute
 
 FOUR_TOOLS = ("crosshair", "pynguin", "utbot", "ghostwriter")
@@ -154,6 +155,7 @@ def load_four_tool_prior_inputs(
     validate_timeout: float = 2.0,
     seed: int = 271828,
     validator=None,
+    builder=None,
 ) -> dict:
     """Load unique, signature/domain-valid 4-tool inputs without ever reading oracle_replay.json."""
     runs_dir = Path(tool_runs_dir) if tool_runs_dir else default_tool_runs_dir(task["task_id"])
@@ -162,15 +164,8 @@ def load_four_tool_prior_inputs(
 
     task_number = int(task["task_id"].split("/")[1])
     task_dir = runs_dir / "tasks" / str(task_number)
-    builder = CallBuilder.for_source(task["prompt"], task["entry_point"])
-
-    base_keys: set[str] = set()
-    for program in programs:
-        for call in program.get("base", {}).get("calls", []):
-            try:
-                base_keys.add(repr(input_identity(builder.signature, call)))
-            except (ValueError, TypeError, SyntaxError, KeyError):
-                pass
+    builder = builder or CallBuilder.for_source(task["prompt"], task["entry_point"])
+    base_keys = base_identity_keys(builder.signature, programs)
 
     if not task_dir.is_dir():
         return {

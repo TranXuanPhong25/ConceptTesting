@@ -1,37 +1,51 @@
-\chapter*{Mở đầu}
-\phantomsection
-\addcontentsline{toc}{chapter}{Mở đầu}
+\chapter{Giới thiệu}
 \label{chap:introduction}
 
-\section*{Bối cảnh và lý do chọn đề tài}
+% flow để viết chương này giống với phần tóm tắt. Xem lại comment của mình trong phần  % tóm tắt.
+% Nhưng so với phần tóm tắt, phần này diễn giải chi tiết hơn các ý trong đó.
+Mô hình ngôn ngữ lớn (LLM) được dùng rộng rãi để sinh mã nguồn. Độ đúng chức năng của mã được đánh giá bằng cách chạy các ca kiểm thử và đối chiếu kết quả với đáp án mong đợi. HumanEval và MBPP là hai benchmark dùng để đánh giá khả năng sinh mã, với đặc tả và bộ kiểm thử có sẵn cho từng bài~\cite{chen2021evaluating,austin2021program}. Chỉ số pass@1 ước lượng xác suất một lời giải sinh ra vượt bộ kiểm thử. Năm 2025, OpenAI báo cáo o4-mini đạt pass@1 99,3\% ở mức suy luận cao trên HumanEval gốc~\cite{openaiSimpleEvals}. Su và cộng sự công bố riêng điểm HumanEval 96,95\% cho Qwen3.5-27B ở chế độ thông thường~\cite{su2026massiveactivations}.
 
-Năm 2025, OpenAI báo cáo o4-mini đạt 99,3\% trên bộ test gốc của HumanEval ở cấu hình suy luận cao~\cite{openaiSimpleEvals}, còn trong một đánh giá độc lập trên cùng benchmark, Su và cộng sự ghi nhận Qwen3.5-27B đạt 96,95\% ở cấu hình suy luận thông thường~\cite{su2026massiveactivations}. Trên MBPP+, leaderboard EvalPlus ghi nhận GPT-4o đạt pass@1 là 72,2\%~\cite{evalplusLeaderboard}, trong khi phép đo công bố tháng 10/2026 cho thấy GPT-6 Luna và Claude Haiku 5.5 ở mức suy luận trung bình lần lượt đạt 84,3\% và 84,7\%~\cite{li2026mercuryCoding}.
+Bộ kiểm thử cơ sở có thể bỏ sót những tình huống mà đặc tả yêu cầu xử lý. Vì vậy, một lời giải đã vượt qua toàn bộ các ca kiểm thử cơ sở vẫn có thể xử lý sai đầu vào chưa được thử. Chẳng hạn, bài HumanEval/125 yêu cầu tách từ theo khoảng trắng. Với cả \texttt{a b} và \texttt{a\textbackslash tb}, đáp án mong đợi là danh sách \texttt{['a', 'b']}. Một lời giải đã vượt bộ kiểm thử cơ sở lại trả số nguyên với chuỗi chứa tab (Mục~\ref{sec:concept-guidance}). Trên quy mô benchmark, EvalPlus cho thấy việc bổ sung ca kiểm thử có thể làm thay đổi điểm và thứ hạng mô hình~\cite{liu2023evalplus}.
 
-Một điểm số cao cho biết nhiều lời giải vượt qua các ca đã có. Để tìm hành vi mà bộ test còn bỏ sót, cần thử những đầu vào hợp lệ chưa xuất hiện trong bộ test. Chẳng hạn, HumanEval/125 yêu cầu tách từ theo khoảng trắng, nên cả \texttt{a b} lẫn \texttt{a\textbackslash tb} phải cho cùng danh sách \texttt{['a', 'b']}. Một lời giải vượt hết test cơ sở lại trả về số nguyên khi gặp tab (Mục~\ref{sec:concept-guidance}). Ở quy mô benchmark, EvalPlus cũng ghi nhận việc bổ sung ca kiểm thử có thể làm thay đổi điểm và thứ hạng mô hình~\cite{liu2023evalplus}.
+Khóa luận đề xuất ConceptTesting để xây dựng bộ kiểm thử chặt chẽ hơn cho những lời giải đã vượt bộ kiểm thử cơ sở. Giải pháp sinh ca kiểm thử bổ sung dựa trên các \textit{concept}. Mỗi concept mô tả một tình huống cần thử và nêu đặc điểm mà đầu vào cần có. Các tiêu chí kiểm thử giúp xác định những tình huống này từ đặc tả và mã nguồn. Ở bài tách từ, việc đối chiếu yêu cầu xử lý khoảng trắng với phép kiểm dấu cách trong mã gợi ra concept ``hai từ ngăn cách bằng một ký tự khoảng trắng khác dấu cách thường''. Dựa vào concept, LLM có thể chọn tab làm dấu phân cách để tạo một chuỗi cụ thể.
 
-Từ đặc tả, phân hoạch tương đương (EP) giúp chọn đầu vào đại diện cho từng lớp, phân tích giá trị biên (BVA) hướng việc thử sát cận và bảng quyết định (DT) làm rõ cách xử lý một tổ hợp điều kiện. Ở bài tách từ, EP gợi ý xét các loại dấu phân cách khác nhau, còn khi có mã nguồn, độ phủ cho biết bộ test cơ sở đã đi qua những lối rẽ nào trong phép kiểm dấu phân cách~\cite[ch.~5--6]{pham2014kiemthu}.
+ConceptTesting sinh đầu vào ban đầu theo các tiêu chí kiểm thử chức năng. Chẳng hạn, bảng quyết định gợi ý thử một chuỗi có cả khoảng trắng và dấu phẩy để kiểm tra quy tắc ưu tiên tách theo khoảng trắng. Dấu vết khi chạy các đầu vào ban đầu trên từng lời giải cho biết những dòng và cạnh nào đã được phủ. Với một dòng hoặc cạnh chưa phủ, LLM có thể lần theo các điều kiện rẽ nhánh trong mã để xây dựng concept và đề xuất đầu vào đi tới đích đó. Một ca kiểm thử bổ sung gồm đầu vào được giữ lại và đáp án thu được khi chạy chương trình tham chiếu với đầu vào đó.
 
-Mô hình ngôn ngữ lớn (LLM) có thể dùng cả đặc tả lẫn mã để đề xuất đầu vào; chẳng hạn, SymPrompt đưa thông tin đường thực thi vào yêu cầu sinh test, còn CoverUp dùng độ phủ đo được để sửa prompt~\cite{ryan2024symprompt,pizzorno2025coverup}. Tuy nhiên, việc chọn đầu vào và xác định đáp án cần căn cứ riêng, bởi nếu lấy hành vi của cài đặt đang kiểm làm đáp án, ca mới có thể lặp lại đúng lỗi cần phát hiện~\cite{mathews2024design}.
+\section{Phát biểu bài toán}
 
-Để tăng cường bộ test cơ sở theo hướng tách biệt hai bước này, khóa luận đề xuất ConceptTesting: phương pháp phân tích đặc tả, các PUT đã vượt base test và đường chạy để tìm lớp đầu vào, tổ hợp điều kiện hoặc nhánh chưa được thử, rồi chuyển những tình huống đó thành concept hướng dẫn mô hình chọn input. Mức tăng độ phủ và các sai khác lặp lại cho biết test mới đã bổ sung được gì cho lần chấm ban đầu.
+Khóa luận xét một benchmark sinh mã gồm \(K\) bài lập trình hàm. Bài \(k\) có đặc tả \(S_k\), bộ kiểm thử cơ sở \(T_{0,k}\) và chương trình tham chiếu \(f_{\mathrm{ref},k}\). Gọi \(P_{0,k}\) là tập \(N_k\) lời giải do mô hình sinh cho bài \(k\). Mỗi lời giải là một chương trình được kiểm thử (\textit{program under test}, PUT). Sau khi chấm \(P_{0,k}\) bằng \(T_{0,k}\), gọi \(n_{0,k}\) là số PUT bị loại và \(P_{\mathrm{pass},k}\) là tập PUT vượt qua bộ kiểm thử cơ sở. Trên toàn benchmark, số PUT ban đầu, số PUT bị loại ở bước cơ sở và số PUT còn lại lần lượt là
+\[
+    N=\sum_{k=1}^{K}N_k,\qquad
+    n_0=\sum_{k=1}^{K}n_{0,k},\qquad
+    \sum_{k=1}^{K}|P_{\mathrm{pass},k}|=N-n_0.
+\]
 
-\section*{Phát biểu bài toán}
+Sau bước sàng lọc bằng bộ kiểm thử cơ sở, khóa luận áp dụng và đánh giá ConceptTesting trên \(N-n_0\) PUT còn lại. Mục tiêu là sinh bộ kiểm thử bổ sung \(T_1\) để tìm sai khác với chương trình tham chiếu trên tập PUT này. Với bài \(k\), giải pháp ConceptTesting dùng \(S_k\), \(T_{0,k}\) và mã của các PUT trong \(P_{\mathrm{pass},k}\) để xây dựng concept theo các tiêu chí kiểm thử chức năng và luồng điều khiển. Các concept này hướng dẫn LLM sinh các bộ đối số. Mỗi bộ đối số \(x_{k,j}\) được giữ lại đi kèm đáp án tham chiếu \(y_{k,j}=f_{\mathrm{ref},k}(x_{k,j})\). Gọi \(M_k\) là số ca kiểm thử bổ sung của bài \(k\). Đầu ra \(T_1\) gồm các bộ kiểm thử theo bài
+\[
+    T_1=(T_{1,k})_{k=1}^{K},\qquad
+    T_{1,k}=\{(x_{k,j},y_{k,j})\}_{j=1}^{M_k}.
+\]
 
-Mỗi đề hàm Python là một \textit{task}, còn mỗi lời giải cần kiểm là một chương trình được kiểm thử (\textit{program under test}, PUT). Hệ thống nhận đặc tả, chữ ký, ràng buộc miền, test cơ sở và các PUT đã vượt bộ test đó, kể cả khi nhiều lời giải của cùng một task vẫn mắc chung một lỗi.
+Để đánh giá \(T_1\), bộ chấm chạy các ca trong \(T_{1,k}\) trên các PUT của \(P_{\mathrm{pass},k}\). Một PUT bị loại thêm nếu cùng một ca kiểm thử làm PUT thất bại ở cả hai lượt chấm (Mục~\ref{sec:evaluation-metrics}). Gọi \(n_1\) là tổng số PUT bị loại sau hai bước. Số PUT bị loại thêm trên benchmark là \(n_1-n_0\), với mỗi PUT được đếm một lần.
 
-Từ các dữ liệu trên, hệ thống sinh bộ đối số mới và lọc theo miền của task. Bộ test bổ sung được đánh giá theo hai tiêu chí: số PUT có đầu ra khác so với oracle và độ phủ của bộ test mới.
-\section*{Mục tiêu và câu hỏi nghiên cứu}
+Các PUT đã trượt bộ kiểm thử cơ sở vẫn bị loại dù kết quả chấm bổ sung ra sao. ConceptTesting vì thế dùng mã của các PUT còn lại để xây dựng concept và sinh đầu vào cho nhóm có thể bị loại thêm. Với cùng bộ \(T_1\), tập PUT bị loại gồm các PUT trượt bộ kiểm thử cơ sở và các PUT bị loại thêm. Tập này giống với kết quả thu được khi chạy \(T_1\) trên toàn bộ PUT ban đầu rồi gộp với kết quả của bộ kiểm thử cơ sở. Ở lượt chấm đầu tiên, nếu chạy đủ \(M_k\) ca của mỗi bài \(k\) trên từng PUT đủ điều kiện, số cặp PUT--ca kiểm thử cần chạy của bài đó giảm từ \(M_kN_k\) xuống \(M_k(N_k-n_{0,k})\). Số cặp giảm trên toàn benchmark là \(\sum_{k=1}^{K} M_kn_{0,k}\).
 
-\textit{Concept} là khái niệm, ý tưởng dùng để hướng dẫn mô hình sinh test. Về khái niệm, phân hoạch tương đương, giá trị biên và bảng quyết định cung cấp cách tìm tình huống trong đặc tả; về ý tưởng, một phép kiểm trong PUT cũng có thể gợi ra tình huống để kiểm thử. Chẳng hạn, một hàm xử lý khoảng trắng có thể chỉ tìm dấu cách thông thường; concept khi đó là thử một chuỗi có khoảng trắng thuộc loại khác như dấu tab để mô hình chuyển tình huống này thành đối số cụ thể (Mục~\ref{sec:concept-guidance} mô tả cách từng nhánh đưa hướng dẫn đó vào prompt).
+\section{Hướng tiếp cận và đóng góp của khóa luận}
 
-\begin{description}
-\item[RQ1.] Base test còn thiếu độ phủ trên bao nhiêu PUT? Sau khi thêm test của ConceptTesting, C1 và C2 tăng ra sao, có thêm bao nhiêu PUT bị phát hiện sai khác và điểm pass@k thay đổi thế nào?
-\item[RQ2.] ConceptTesting phát hiện chung và riêng bao nhiêu PUT khi đối chiếu với Naive LLM và với bộ test HumanEval+? Các sai khác phát hiện thêm thuộc loại nào?
-\item[RQ3.] Trong tập test hợp, mỗi nhánh phát hiện riêng bao nhiêu PUT? Trên HumanEval, khả năng phát hiện thay đổi thế nào khi dùng EP/BVA và DT V2, bỏ từng nhánh hoặc chỉ giữ input từ lượt sinh đầu của nhánh đó?
-\end{description}
+Phân hoạch tương đương và phân tích giá trị biên giúp chọn đầu vào đại diện hoặc sát cận. Bảng quyết định gợi ý những tổ hợp điều kiện cần thử cùng nhau. Hai nhánh EP/BVA và DT sinh đầu vào trước. ControlFlow dùng dấu vết thực thi của các đầu vào này để tìm những đường chạy còn thiếu trên PUT và sinh thêm đầu vào. Chương trình tham chiếu cung cấp đáp án cho các đầu vào được giữ lại để tạo bộ ca kiểm thử bổ sung.
 
-\section*{Phạm vi và cấu trúc khóa luận}
+Đóng góp của khóa luận là quy trình phối hợp các tiêu chí kiểm thử để xây dựng concept và sinh một bộ kiểm thử bổ sung cho mỗi bài. Thực nghiệm đối chiếu bộ kiểm thử hợp nhất với base test, Naive LLM và hai bộ kiểm thử của EvalPlus. Naive LLM sinh đầu vào trực tiếp từ đặc tả và mã PUT. Phân tích ablation đối chiếu các cấu hình của ConceptTesting trên cùng tập PUT (Mục~\ref{sec:research-questions}).
 
-HumanEval và MBPP là hai benchmark đánh giá độ đúng chức năng của mã Python sinh từ đặc tả. Khóa luận dùng chúng để đo khả năng phát hiện sai khác sau base test, với oracle lấy từ cài đặt tham chiếu HumanEval+ và MBPP+ (Mục~\ref{sec:code-benchmarks}). ConceptTesting gồm ba nhánh EP/BVA, DT và ControlFlow. Trên HumanEval, cấu hình chính và các phép ablation dùng Qwen để sinh test. Gemini dùng EP/BVA và DT một lượt cùng ControlFlow gốc cho các phép chấm bổ trợ. Trên MBPP, phép đối chiếu giữa ConceptTesting và Naive LLM dùng test của Gemini. Kết quả Naive LLM với Qwen được ghi riêng trên tập 164 bài.
+Trên 1.454 PUT HumanEval đã vượt base test, ConceptTesting phát hiện sai khác lặp lại ở 164 PUT, so với 90 của Naive LLM. Trên cùng tập mã, 106 PUT trượt khi chấm bằng HumanEval+-mini và 126 PUT trượt khi dùng bản đầy đủ. Bộ chấm nội bộ dành tối đa 45 giây trên mỗi PUT để chạy đủ các ca kiểm thử của từng bản HumanEval+ (Mục~\ref{sec:evalplus-comparison}). Trên MBPP+, ConceptTesting và Naive LLM lần lượt phát hiện sai khác ở 758 và 666 trong 2.140 PUT được chấm thêm. Kết quả tổng thể được trình bày ở Mục~\ref{sec:overall-results}.
 
-Cấu trúc phần còn lại gồm ba chương: Chương~\ref{chap:background} trình bày các kỹ thuật chọn ca và nghiên cứu liên quan, Chương~\ref{chap:method} mô tả yêu cầu cùng các bước xử lý của ConceptTesting, còn Chương~\ref{chap:experiment} trình bày cách cài đặt hệ thống, các ca demo và kết quả chấm trên hai benchmark.
+\section{Cấu Trúc Khóa Luận}
+
+Phần còn lại của khóa luận được tổ chức đi sâu vào các nội dung như sau:
+
+\textbf{Chương~\ref{chap:background}} trình bày cơ sở lý thuyết về sinh mã bằng mô hình ngôn ngữ lớn và cách đánh giá lời giải bằng bộ kiểm thử. Từ đó giải thích cách phân hoạch tương đương, phân tích giá trị biên và bảng quyết định giúp chọn đầu vào, cũng như cách độ phủ câu lệnh và độ phủ nhánh phản ánh phần mã đã được thực thi. Cuối cùng khảo sát những phương pháp tự động sinh ca kiểm thử và liên hệ chúng với hướng tiếp cận của khóa luận.
+
+\textbf{Chương~\ref{chap:method}} trình bày ý tưởng tổng quát của ConceptTesting, làm rõ concept là gì, cách dùng concept để sinh ca kiểm thử, cách hình thành concept từ các tiêu chí đã chọn và lý do cách tiếp cận này cải thiện bộ kiểm thử. Các mục tiếp theo mô tả ngữ cảnh chung, chi tiết quy trình sinh concept và đầu vào cho từng tiêu chí EP/BVA, DT và ControlFlow, cùng bước gán đáp án qua oracle và chấm PUT.
+
+\textbf{Chương~\ref{chap:experiment}} trình bày cách chuẩn bị tập mã và đối chiếu kết quả phát hiện sai khác, độ phủ của bộ kiểm thử ConceptTesting với các bộ đối sánh. Phép ablation khảo sát kết quả khi thay đổi cấu hình sinh hoặc tập đầu vào đem chấm. Phần cuối kiểm chứng bằng các công cụ sinh ca kiểm thử và đánh giá khả năng dùng lại bộ kiểm thử trên các tập mã khác.
+
+Phần \textbf{Kết luận và hướng phát triển} tổng hợp kết quả phát hiện sai khác và mức tăng độ phủ khi bổ sung ca kiểm thử dựa trên concept. Phần này nêu giới hạn của thực nghiệm và các hướng mở rộng tiếp theo cho khóa luận.

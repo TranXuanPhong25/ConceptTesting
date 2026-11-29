@@ -1,0 +1,147 @@
+{
+  "tests": [
+    {
+      "args": "([''],)",
+      "kwargs": "{}",
+      "expected": "''",
+      "input_key": "('dict', ((('str', \"'strings'\"), ('list', (('str', \"''\"),))),))"
+    },
+    {
+      "args": "(['', ''],)",
+      "kwargs": "{}",
+      "expected": "''",
+      "input_key": "('dict', ((('str', \"'strings'\"), ('list', (('str', \"''\"), ('str', \"''\")))),))"
+    },
+    {
+      "args": "(['', 'a'],)",
+      "kwargs": "{}",
+      "expected": "'a'",
+      "input_key": "('dict', ((('str', \"'strings'\"), ('list', (('str', \"''\"), ('str', \"'a'\")))),))"
+    },
+    {
+      "args": "(['a', ''],)",
+      "kwargs": "{}",
+      "expected": "'a'",
+      "input_key": "('dict', ((('str', \"'strings'\"), ('list', (('str', \"'a'\"), ('str', \"''\")))),))"
+    },
+    {
+      "args": "(['ab', 'a', 'abc', 'ab', 'abcd'],)",
+      "kwargs": "{}",
+      "expected": "'abcd'",
+      "input_key": "('dict', ((('str', \"'strings'\"), ('list', (('str', \"'ab'\"), ('str', \"'a'\"), ('str', \"'abc'\"), ('str', \"'ab'\"), ('str', \"'abcd'\")))),))"
+    },
+    {
+      "args": "(['z', 'zz', 'zzz', 'zzzz'],)",
+      "kwargs": "{}",
+      "expected": "'zzzz'",
+      "input_key": "('dict', ((('str', \"'strings'\"), ('list', (('str', \"'z'\"), ('str', \"'zz'\"), ('str', \"'zzz'\"), ('str', \"'zzzz'\")))),))"
+    },
+    {
+      "args": "(['hello', 'world', 'hi', 'goodbye'],)",
+      "kwargs": "{}",
+      "expected": "'goodbye'",
+      "input_key": "('dict', ((('str', \"'strings'\"), ('list', (('str', \"'hello'\"), ('str', \"'world'\"), ('str', \"'hi'\"), ('str', \"'goodbye'\")))),))"
+    },
+    {
+      "args": "(['a', 'bb', 'ccc', 'ddddd'],)",
+      "kwargs": "{}",
+      "expected": "'ddddd'",
+      "input_key": "('dict', ((('str', \"'strings'\"), ('list', (('str', \"'a'\"), ('str', \"'bb'\"), ('str', \"'ccc'\"), ('str', \"'ddddd'\")))),))"
+    },
+    {
+      "args": "(['test', 'testing', 'tests', 'tester'],)",
+      "kwargs": "{}",
+      "expected": "'testing'",
+      "input_key": "('dict', ((('str', \"'strings'\"), ('list', (('str', \"'test'\"), ('str', \"'testing'\"), ('str', \"'tests'\"), ('str', \"'tester'\")))),))"
+    },
+    {
+      "args": "(['one', 'two', 'three', 'four', 'five'],)",
+      "kwargs": "{}",
+      "expected": "'three'",
+      "input_key": "('dict', ((('str', \"'strings'\"), ('list', (('str', \"'one'\"), ('str', \"'two'\"), ('str', \"'three'\"), ('str', \"'four'\"), ('str', \"'five'\")))),))"
+    },
+    {
+      "args": "(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'],)",
+      "kwargs": "{}",
+      "expected": "'a'",
+      "input_key": "('dict', ((('str', \"'strings'\"), ('list', (('str', \"'a'\"), ('str', \"'b'\"), ('str', \"'c'\"), ('str', \"'d'\"), ('str', \"'e'\"), ('str', \"'f'\"), ('str', \"'g'\"), ('str', \"'h'\"), ('str', \"'i'\"), ('str', \"'j'\")))),))"
+    },
+    {
+      "args": "(['short', 'medium', 'longer', 'longest'],)",
+      "kwargs": "{}",
+      "expected": "'longest'",
+      "input_key": "('dict', ((('str', \"'strings'\"), ('list', (('str', \"'short'\"), ('str', \"'medium'\"), ('str', \"'longer'\"), ('str', \"'longest'\")))),))"
+    },
+    {
+      "args": "(['x', 'xx', 'xxx', 'xxxx', 'xxxxx'],)",
+      "kwargs": "{}",
+      "expected": "'xxxxx'",
+      "input_key": "('dict', ((('str', \"'strings'\"), ('list', (('str', \"'x'\"), ('str', \"'xx'\"), ('str', \"'xxx'\"), ('str', \"'xxxx'\"), ('str', \"'xxxxx'\")))),))"
+    },
+    {
+      "args": "(['alpha', 'beta', 'gamma', 'delta', 'epsilon'],)",
+      "kwargs": "{}",
+      "expected": "'epsilon'",
+      "input_key": "('dict', ((('str', \"'strings'\"), ('list', (('str', \"'alpha'\"), ('str', \"'beta'\"), ('str', \"'gamma'\"), ('str', \"'delta'\"), ('str', \"'epsilon'\")))),))"
+    },
+    {
+      "args": "(['1', '12', '123', '1234', '12345'],)",
+      "kwargs": "{}",
+      "expected": "'12345'",
+      "input_key": "('dict', ((('str', \"'strings'\"), ('list', (('str', \"'1'\"), ('str', \"'12'\"), ('str', \"'123'\"), ('str', \"'1234'\"), ('str', \"'12345'\")))),))"
+    },
+    {
+      "args": "(['a', 'aa', 'aaa', 'aaaa', 'aaaaa', 'aaaaaa'],)",
+      "kwargs": "{}",
+      "expected": "'aaaaaa'",
+      "input_key": "('dict', ((('str', \"'strings'\"), ('list', (('str', \"'a'\"), ('str', \"'aa'\"), ('str', \"'aaa'\"), ('str', \"'aaaa'\"), ('str', \"'aaaaa'\"), ('str', \"'aaaaaa'\")))),))"
+    },
+    {
+      "args": "(['ab', 'cd', 'ef', 'gh', 'ij'],)",
+      "kwargs": "{}",
+      "expected": "'ab'",
+      "input_key": "('dict', ((('str', \"'strings'\"), ('list', (('str', \"'ab'\"), ('str', \"'cd'\"), ('str', \"'ef'\"), ('str', \"'gh'\"), ('str', \"'ij'\")))),))"
+    },
+    {
+      "args": "(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k'],)",
+      "kwargs": "{}",
+      "expected": "'a'",
+      "input_key": "('dict', ((('str', \"'strings'\"), ('list', (('str', \"'a'\"), ('str', \"'b'\"), ('str', \"'c'\"), ('str', \"'d'\"), ('str', \"'e'\"), ('str', \"'f'\"), ('str', \"'g'\"), ('str', \"'h'\"), ('str', \"'i'\"), ('str', \"'j'\"), ('str', \"'k'\")))),))"
+    },
+    {
+      "args": "(['short', 'shorter', 'shortest'],)",
+      "kwargs": "{}",
+      "expected": "'shortest'",
+      "input_key": "('dict', ((('str', \"'strings'\"), ('list', (('str', \"'short'\"), ('str', \"'shorter'\"), ('str', \"'shortest'\")))),))"
+    }
+  ],
+  "rejected": [
+    {
+      "index": 0,
+      "reason": "base_duplicate"
+    }
+  ],
+  "arm_indices": {
+    "plain": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18
+    ]
+  }
+}

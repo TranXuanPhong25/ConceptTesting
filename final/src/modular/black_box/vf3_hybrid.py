@@ -9,15 +9,12 @@ import re
 from pydantic import ValidationError
 from final.src.runtime.contracts import bound_call_key
 
-from ..call_builder import CallBuilder
 from ..calls import structured_format
 from ..cohort import base_call_keys
-from .catalogue import bound_arguments, observe_catalogue, validate_catalogue
+from .catalogue import observe_catalogue, validate_catalogue
 from .catalogue_response import read_catalogue_response
 from ..input_prompts import render_input_prompt
 from ..response_json import load_response_json
-from ..tool_sampling.membership import evaluate
-from ..tool_sampling.trusted_domain import compile_domain
 from .vf3_hybrid_schema import build_response_type, membership_errors
 from ..arm_names import VF3_INPUTS_PER_ROUND
 from ..common import InputGenerationMethod
@@ -34,6 +31,7 @@ Prioritize fault-revealing edge cases and contrasting inputs that exercise your 
 
 ROUND2_REASONING_INSTRUCTION = (
     "ROUND 2 — FREE REASONING & BLIND-SPOT AUDIT (NO STRICT JSON SCHEMA).\n"
+    "Feedback shows catalogue matches before the benchmark contract is checked.\n"
     "Return ONE valid plain JSON object (no markdown fences, no expected outputs, JSON literals only in arguments — no arithmetic like a + b): "
     '{"catalogue": {"gap_classes_or_rules": [...]}, "inputs": [{"arguments": {...}, "covers": [...]}]}.\n'
     "1. Cover any missed_targets or unknown_targets listed below.\n"
@@ -48,7 +46,7 @@ ROUND2_REASONING_INSTRUCTION = (
 
 
 def _record_key(builder, record):
-    return bound_call_key(bound_arguments(builder, record))
+    return bound_call_key(builder.bind_call(record))
 
 
 def _encode_json_value(value, depth=0):
@@ -142,7 +140,6 @@ def _unhit_and_error_feedback(round0_feedback):
         "missed_targets": missed,
         "unknown_targets": unknown,
         "metadata_errors": round0_feedback.get("metadata_errors", []),
-        "invalid_input_count": sum(1 for r in round0_feedback.get("admission", []) if r.get("status") == "invalid"),
     }
     if round0_feedback.get("errored_condition_details"):
         payload["errored_conditions"] = round0_feedback["errored_condition_details"]
@@ -193,15 +190,30 @@ class StructuredCatalogueArm(InputGenerationMethod):
     def build_prompt(self, packet):
         return render_input_prompt(packet, "catalogue")
 
-    def response_type(self, task):
-        return build_response_type(task, self.build_catalogue_type)
+    def response_type(
+        self,
+        task,
+        *,
+        builder=None,
+    ):
+        return build_response_type(
+            task,
+            self.build_catalogue_type,
+            builder=builder,
+        )
 
     @abstractmethod
     def build_catalogue_type(self, arguments_model, annotations, type_map):
         """Build the technique-specific catalogue in the strict response schema."""
 
     @abstractmethod
-    def normalize_catalogue(self, value, *, task):
+    def normalize_catalogue(
+        self,
+        value,
+        *,
+        task,
+        builder=None,
+    ):
         """Convert a validated catalogue to the saved measurement format."""
 
     @abstractmethod
@@ -235,9 +247,17 @@ class StructuredCatalogueArm(InputGenerationMethod):
             result['response_repairs'] = repairs
         return result, raw.get('catalogue')
 
-    def _novel_inputs(self, context, batch, previous=()):
-        builder = CallBuilder.for_source(context.task["prompt"], context.task["entry_point"])
-        base_keys = base_call_keys(context.cohort_task, builder.signature)
+    def _novel_inputs(
+        self,
+        context,
+        batch,
+        previous=(),
+        *,
+        base_keys=None,
+    ):
+        builder = context.call_builder
+        if base_keys is None:
+            base_keys = base_call_keys(context.cohort_task, builder.signature)
         seen = {_record_key(builder, row) for row in previous}
         retained, rejected = [], list(batch.get("rejected", []))
         for index, row in enumerate(batch.get("inputs", [])):
@@ -252,25 +272,13 @@ class StructuredCatalogueArm(InputGenerationMethod):
         return {**batch, "inputs": retained, "rejected": rejected}
 
     def _feedback(self, context, batch):
-        builder = CallBuilder.for_source(context.task["prompt"], context.task["entry_point"])
-        domain_rule = compile_domain(context.metadata.get("contract", ""), builder.signature.parameters)
-        valid_indices, fallback_indices, admission = [], [], []
-        for index, record in enumerate(batch["inputs"]):
-            status, reason = "unknown", domain_rule["status"]
-            if domain_rule["status"] == "supported":
-                try:
-                    ok = evaluate(domain_rule["expression"], dict(bound_arguments(builder, record)))
-                    status, reason = ("valid", None) if ok else ("invalid", "trusted_domain_rejects")
-                except (ValueError, TypeError, ArithmeticError, LookupError, SyntaxError) as error:
-                    reason = f"{type(error).__name__}:{str(error)[:150]}"
-            if status == "valid":
-                valid_indices.append(index)
-            if status != "invalid":
-                fallback_indices.append(index)
-            admission.append({"input_index": index, "status": status, "reason": reason})
-
-        measured_indices = valid_indices if domain_rule["status"] == "supported" else fallback_indices
-        observed = observe_catalogue(batch, context.task, measured_indices)
+        indices = range(len(batch["inputs"]))
+        observed = observe_catalogue(
+            batch,
+            context.task,
+            indices,
+            builder=context.call_builder,
+        )
         targets = []
         for section in ("classes", "boundaries", "original_rules"):
             for row in observed.get(section, []):
@@ -286,7 +294,10 @@ class StructuredCatalogueArm(InputGenerationMethod):
 
         return {
             "phase": "pre_freeze_no_oracle",
-            "admission": admission,
+            "admission": [
+                {"input_index": index, "status": "pending", "reason": "deferred_reference"}
+                for index in indices
+            ],
             "targets": targets,
             "errored_condition_details": {
                 row["id"]: row["errors"][:2] for row in observed.get("conditions", []) if row.get("errors")
@@ -302,7 +313,8 @@ class StructuredCatalogueArm(InputGenerationMethod):
 
     def _run_round1(self, context, *, call_name):
         settings = context.settings
-        schema_model = self.response_type(context.task)
+        builder = context.call_builder
+        schema_model = self.response_type(context.task, builder=builder)
         response = context.calls.complete(
             context.task_number,
             call_name,
@@ -326,9 +338,17 @@ class StructuredCatalogueArm(InputGenerationMethod):
 
         payload = validated.model_dump(mode="json")
         result = self._decode_input_records(payload["inputs"], context, finish_reason=response.finish_reason)
-        normalized = self.normalize_catalogue(payload["catalogue"], task=context.task)
+        normalized = self.normalize_catalogue(
+            payload["catalogue"],
+            task=context.task,
+            builder=builder,
+        )
         catalogue, cat_errors = validate_catalogue(normalized, self.sections)
-        mem_errors = membership_errors(catalogue, context.task) if catalogue is not None else list(cat_errors)
+        mem_errors = (
+            membership_errors(catalogue, context.task, builder=builder)
+            if catalogue is not None
+            else list(cat_errors)
+        )
         cat_status = "catalogue_invalid" if cat_errors else catalogue.status
         result.update(
             catalogue=catalogue.model_dump(mode="json") if catalogue is not None else None,
@@ -382,9 +402,11 @@ class StructuredCatalogueArm(InputGenerationMethod):
     def generate(self, context):
         if context.calls is None or context.packet is None:
             raise RuntimeError("A structured catalogue arm requires prepared context and model calls")
+        base_keys = base_call_keys(context.cohort_task, context.call_builder.signature)
         first = self._novel_inputs(
             context,
             self._run_round1(context, call_name=f"{self.name}_initial"),
+            base_keys=base_keys,
         )
 
         directory = f"{context.task_directory}/{self.name}"
@@ -418,6 +440,7 @@ class StructuredCatalogueArm(InputGenerationMethod):
                     messages=messages,
                 ),
                 inputs,
+                base_keys=base_keys,
             )
             inputs.extend(second["inputs"])
             merged_repairs = list(first.get("response_repairs", [])) + [

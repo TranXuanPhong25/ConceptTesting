@@ -27,8 +27,7 @@ Every semantic obligation binds an EXACT program_id and executable original line
 verbatim from the specification; explain the operation's possible mismatch, activation relation,
 construction instruction and a correct-use counterexample. A hypothesis is not a confirmed bug.
 Return data only; no expected outputs, assertions, executable Python, st.* calls or imports.
-Optional predicate is a boolean input expression using exact parameter names, len/sum/min/max/abs,
-distinct_count, comparisons, Boolean operators and bounded indexing. Use "" when unsupported.
+Optional predicate is a Python boolean expression over the function parameters. Use comparisons, and/or/not, len/sum/min/max/abs, distinct_count, and guarded indexing. Use an empty predicate when unsupported.
 Predicates describe input scenarios, never claim transformed local state from inputs alone.
 An unsupported predicate still permits direct construction from the scenario/instruction; its
 semantic membership remains unknown. Do not drop useful direct attempts because metadata is uncertain.
@@ -61,7 +60,7 @@ def saved_messages(context, evidence, phase, input_budget):
     request = record['messages']
     payload = json.loads(request[-1]['content'])
     if (payload.get('phase') != phase or payload.get('specification') != evidence.specification
-            or payload.get('trusted_contract') != context.metadata.get('contract', '')
+            or payload.get('trusted_contract', '') != context.metadata.get('contract', '')
             or payload.get('parameter_names') != list(evidence.builder.signature.parameters)
             or payload.get('input_budget') != input_budget):
         raise ValueError('frozen_request_task_mismatch')
@@ -265,9 +264,15 @@ def messages(
         'parameter_names': list(evidence.builder.signature.parameters), 'input_budget': input_budget,
         'programs': programs.copy(), 'analysis': analyses.copy(), 'coverage_targets': list(targets),
         'obligations': prompt_obligations, 'soft_examples': SOFT_EXAMPLES}
+    if not payload['trusted_contract'].strip():
+        del payload['trusted_contract']
     if seed_feedback is not None:
         payload['seed_feedback'] = [row.copy() for row in seed_feedback]
     payload['base_inputs_do_not_repeat'] = evidence.base_reminder()
+    if evidence.prior_summary['total_prior_inputs']:
+        payload['prior_stage_summary'] = evidence.prior_summary
+        payload['response_contract'] += (' The baseline coverage includes VF3 inputs. Use the remaining gaps and '
+                                         'choose scenarios beyond the earlier VF3 calls.')
     request = fit_request(context, payload, protect_owners=phase == 'construct')
     if not targets or phase != 'propose':
         return request

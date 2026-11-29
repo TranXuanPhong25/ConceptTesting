@@ -1,0 +1,204 @@
+"""Readable entry point. Replay is the safe default and never creates a model."""
+import argparse
+import json
+import os
+import time
+from contextlib import nullcontext, contextmanager
+from pathlib import Path
+
+from final.src.benchmarks.datasets import DatasetLoader
+from .artifacts import ArtifactStore
+from .calls import RecordedModelCalls
+from .pipeline import BenchmarkPipeline
+from .context import DEFAULT_CONTEXT_TOKENS, DEFAULT_INPUT_TOKENS, PipelineSettings
+from . import available_arms, default_arms, selected_arms
+from final.src.runtime.artifacts import save
+
+
+def positive_integer(value):
+    number = int(value)
+    if number < 1:
+        raise argparse.ArgumentTypeError("Expected a positive integer")
+    return number
+
+
+@contextmanager
+def pynguin_native_lock():
+    import fcntl
+    path = Path(__file__).resolve().parents[2] / 'out/.boundary_native.lock'
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open('a+') as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        yield
+
+
+def load_options(arguments=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--mode", choices=("replay", "run"), default="replay")
+    parser.add_argument("--cohort", type=Path, default=Path("final/out/cohorts/qwen35_27b_humaneval164/cohort.json"))
+    parser.add_argument("--artifacts", type=Path, default=Path("final/out/modular_pipeline"))
+    parser.add_argument("--arms", nargs="+", choices=[arm.name for arm in available_arms()],
+                        help="Input methods include plain (default), control_flow and control_flow_4tool")
+    parser.add_argument("--tool-runs-dir", type=Path,
+                        help="Optional 4-tool saved artifact directory for control_flow_4tool")
+    parser.add_argument("--input-tokens", type=positive_integer, default=DEFAULT_INPUT_TOKENS,
+                        help=f"Completion tokens per call (default: {DEFAULT_INPUT_TOKENS})")
+    parser.add_argument("--context-tokens", type=positive_integer, default=DEFAULT_CONTEXT_TOKENS)
+    parser.add_argument("--model-backend", choices=("qwen", "vertex", "openrouter"),
+                        help="Live transport; defaults to FINAL_MODEL_BACKEND or existing Qwen backend")
+    parser.add_argument("--model-name", help="Model ID for the selected live backend")
+    parser.add_argument("--tool-config", type=Path,
+                        help="Opt-in tool pipeline JSON: {budgets: {...}, preparations: optional task map}")
+    parser.add_argument("--pynguin-config", type=Path, help="Opt-in PynguinSettings JSON; upstream input baseline")
+    parser.add_argument("--task-ids", nargs="+", help="Explicit subset, e.g. HumanEval/0 HumanEval/18")
+    parser.add_argument("--input-budget", type=positive_integer, default=20,
+                        help="Input budget per arm per task. VF3 uses a fixed budget.")
+    options = parser.parse_args(arguments)
+    return parser, options
+
+
+def load_pipeline_settings(parser, options):
+    if options.pynguin_config and (options.tool_config or options.arms):
+        parser.error('--pynguin-config cannot be combined with other generator options')
+    tool_config = pynguin_settings = None
+    if options.pynguin_config:
+        from .pynguin import PynguinSettings
+        pynguin_settings = PynguinSettings(**json.loads(options.pynguin_config.read_text()))
+        if options.input_budget > 20:
+            parser.error('Pynguin requires --input-budget <=20')
+    if options.tool_config:
+        if options.arms:
+            parser.error("--tool-config cannot be combined with --arms")
+        document = json.loads(options.tool_config.read_text())
+        if not isinstance(document, dict) or set(document) - {"budgets", "preparations", "semantic_controls"}:
+            parser.error("Tool config accepts budgets, optional preparations and semantic_controls only")
+        tool_config = document
+    if options.tool_runs_dir is not None and 'control_flow_4tool' not in (options.arms or ()):
+        parser.error('--tool-runs-dir requires control_flow_4tool in --arms')
+    arms = None
+    if tool_config is None and pynguin_settings is None:
+        arms = selected_arms(options.arms, tool_runs_dir=options.tool_runs_dir) if options.arms else default_arms()
+    if options.input_tokens + 128 >= options.context_tokens:
+        parser.error("Completion reserve must leave prompt context")
+    settings = PipelineSettings(
+        input_budget=options.input_budget,
+        input_tokens=options.input_tokens,
+        context_tokens=options.context_tokens,
+    )
+    if options.pynguin_config:
+        pynguin_settings.validate_environment()
+    return settings, arms, tool_config, pynguin_settings
+
+
+def construct_pipeline(
+    parser,
+    options,
+    artifacts,
+    settings,
+    arms,
+    tool_config,
+    pynguin_settings,
+):
+    calls = None
+    model = None
+    if artifacts.exists("manifest.json") or (artifacts.exists("status.json") and not artifacts.exists("modular_manifest.json")):
+        parser.error("Use a new --artifacts directory for a modular run")
+    requires_model = arms is not None or (tool_config is not None and tool_config.get('preparations') is None)
+    if requires_model:
+        from final.src.models import create_model
+        model = create_model(
+            backend=options.model_backend,
+            model_name=options.model_name,
+            context=options.context_tokens,
+        )
+        calls = RecordedModelCalls(model, artifacts)
+    pipeline = BenchmarkPipeline(
+        options.cohort,
+        artifacts,
+        calls=calls,
+        arms=arms,
+        tool_config=tool_config,
+        pynguin_settings=pynguin_settings,
+        settings=settings,
+        dataset=DatasetLoader('HE-py'),
+    )
+    return pipeline
+
+
+def prepare_pipeline(parser, options):
+    dataset = DatasetLoader('HE-py')
+    tasks = dataset.load_tasks()
+    if options.task_ids:
+        requested_ids = set(options.task_ids)
+        known_ids = {task["task_id"] for task in tasks}
+        unsupported_ids = requested_ids - known_ids
+        if unsupported_ids:
+            parser.error(f"Unsupported task IDs: {', '.join(sorted(unsupported_ids))}")
+        tasks = [task for task in tasks if task["task_id"] in requested_ids]
+    metadata = dataset.load_metadata()
+    return tasks, metadata
+
+
+def main(arguments=None):
+    parser, options = load_options(arguments)
+    if options.mode == "replay":
+        from .reporting import Reporter
+        summary = Reporter.summarize_saved(ArtifactStore(options.artifacts, read_only=True), options.task_ids)
+        results = json.dumps(
+            {
+                "mode": "replay",
+                "scored_tasks": summary["scored_tasks"],
+                "arms": summary["arms"],
+            },
+            indent=2,
+        )
+        print(results)
+        return 0
+    settings, arms, tool_config, pynguin_settings = load_pipeline_settings(parser, options)
+    tasks, metadata = prepare_pipeline(parser, options)
+    artifacts = ArtifactStore(options.artifacts)
+    pipeline = construct_pipeline(
+        parser,
+        options,
+        artifacts,
+        settings,
+        arms,
+        tool_config,
+        pynguin_settings,
+    )
+    status_path = artifacts.path("status.json")
+    status = {"state": "running", "pid": os.getpid(), "updated_utc": time.time()}
+    save(status_path, status)
+    try:
+        native_lock = nullcontext()
+        if options.pynguin_config:
+            native_lock = pynguin_native_lock()
+        with native_lock:
+            summary = pipeline.run(tasks, metadata)
+    except BaseException as error:
+        details = error.details() if hasattr(error, "details") else None
+        status.update(
+            state="interrupted",
+            error_type=type(error).__name__,
+            error=details,
+            updated_utc=time.time(),
+        )
+        save(status_path, status)
+        raise
+    status.update(
+        state="complete",
+        updated_utc=time.time(),
+        scored_tasks=summary["scored_tasks"],
+    )
+    save(status_path, status)
+    result = {
+        "mode": options.mode,
+        "scored_tasks": summary["scored_tasks"],
+        "arms": summary["arms"],
+    }
+    print(json.dumps(result, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

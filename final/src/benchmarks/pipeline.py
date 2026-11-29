@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import ast
+from concurrent.futures import ThreadPoolExecutor
 import fcntl
 import json
 import math
@@ -435,6 +436,8 @@ def run_benchmark(
     base_tracer=None,
     arm_factories=None,
     default_tool_runs_dir=None,
+    use_saved_base=False,
+    generation_workers=1,
 ):
     if store.read_only:
         if calls is not None:
@@ -450,22 +453,24 @@ def run_benchmark(
     store.write('adapter_manifest.json', manifest)
     standard_arms = [arm for arm in config['arms'] if arm not in CONTROL_FLOW_ARMS]
     cf_arms = [arm for arm in config['arms'] if arm in CONTROL_FLOW_ARMS]
-    prepared = []
-    for task in tasks:
+
+    def prepare_task(task):
         number = int(task['task_id'].split('/')[1]); prefix = f'tasks/{number}'
         programs = cohort.get(task['task_id'], [])
-        passing = []
-        # Limit input generation and evaluation to PUTs that pass the original tests.
-        for program in programs:
-            baseline = store.load_or_compute(f'{prefix}/base/{program["id"]}.json',
-                lambda program=program: executor(task, program['code'], [], timeout=config['timeout_seconds'], base=True))
-            if baseline['status'] in ('unsupported_environment','infrastructure_error'):
-                raise RuntimeError(baseline['status'] + ': ' + task['task_id'])
-            if baseline['status']=='ok' and baseline['tests']==[{'status':'ok'}]:
-                passing.append(program)
+        if use_saved_base:
+            passing = [{'id':str(program['id']), 'code':program['code']}
+                       for program in programs if program['base']['status'] == 'pass']
+        else:
+            passing = []
+            for program in programs:
+                baseline = store.load_or_compute(f'{prefix}/base/{program["id"]}.json',
+                    lambda program=program: executor(task, program['code'], [], timeout=config['timeout_seconds'], base=True))
+                if baseline['status'] in ('unsupported_environment','infrastructure_error'):
+                    raise RuntimeError(baseline['status'] + ': ' + task['task_id'])
+                if baseline['status']=='ok' and baseline['tests']==[{'status':'ok'}]:
+                    passing.append(program)
         if not passing:
-            prepared.append((task, [], None))
-            continue
+            return task, [], None
         # Reuse saved inputs on resume and replay. Generate only when there is no saved batch.
         if store.exists(prefix+'/inputs.json'):
             batches = store.read(prefix+'/inputs.json')
@@ -510,10 +515,23 @@ def run_benchmark(
             if not batches.get('skip'):
                 batches = {arm: batches[arm] for arm in config['arms']}
             store.write(prefix+'/inputs.json', batches)
-        prepared.append((task, passing, batches))
-        save(store.path('progress.json'), {
-            'phase': 'generation', 'task_id': task['task_id'], 'prepared_tasks': len(prepared), 'total_tasks': len(tasks),
-        })
+        return task, passing, batches
+
+    def record_prepared(rows):
+        prepared = []
+        for task, programs, batches in rows:
+            prepared.append((task, programs, batches))
+            save(store.path('progress.json'), {
+                'phase': 'generation', 'task_id': task['task_id'],
+                'prepared_tasks': len(prepared), 'total_tasks': len(tasks),
+            })
+        return prepared
+
+    if generation_workers > 1:
+        with ThreadPoolExecutor(max_workers=generation_workers) as pool:
+            prepared = record_prepared(pool.map(prepare_task, tasks))
+    else:
+        prepared = record_prepared(map(prepare_task, tasks))
     # The evaluation loop only starts after all input batches are saved.
     results = []
     for task, programs, batches in prepared:
@@ -547,14 +565,4 @@ def run_benchmark(
     for cf_arm in cf_arms:
         summary[cf_arm] = _summarize_control_flow_batches(prepared, cf_arm)
     store.write('result_digest.json', summary)
-    store.path('REPORT.md').write_text(render(summary))
     return summary
-
-
-def render(summary):
-    return ('# MBPP\n\nKết quả là số PUT có sai khác với reference qua hai lần execution; '
-        ''
-        'Full natural-language spec completeness, coverage, semantic grounding và lọc base duplicates còn pending.\n\n'
-        f"Dataset: {summary['dataset']}; {summary['tasks']} task; {summary['evaluated_base_pass']} base-pass PUT.\n\n"
-        'Mỗi arm có input budget theo task; valid_inputs đếm input memberships, detected đếm PUT. '
-        'Không suy gain từ tổng input khác nhau.\n\n```json\n' + json.dumps(summary, ensure_ascii=False, indent=2) + '\n```\n')

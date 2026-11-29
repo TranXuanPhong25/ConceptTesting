@@ -1,0 +1,15 @@
+{
+  "messages": [
+    {
+      "role": "system",
+      "content": "You generate valid Python function inputs to expose implementation bugs."
+    },
+    {
+      "role": "user",
+      "content": "Generate up to 20 distinct new calls to expose specification violations\nin these base-passing implementations. INPUTS ONLY: no assertions or expected outputs.\nThe reference supplies outputs later. Use the specification/domain, not majority correctness.\nDo not repeat base inputs. Fewer valid calls are better than padding.\nReturn JSON: {\"inputs\":[{\"arguments\":{\"parameter_name\":\"a value of the correct type\"}}]}.\narguments maps the EXACT function parameter names to JSON values. A list parameter needs a\nnested JSON array as its value; a string parameter needs a string value. Do not write Python\nargs/kwargs strings, parentheses, expressions, multiplication or arithmetic inside values.\nThe call builder handles argument ordering, singleton tuple commas and literal serialization.\nOnly for actual tuple/set values, use {\"__python_type__\":\"tuple\",\"items\":[1,2]}\nor {\"__python_type__\":\"set\",\"items\":[1,2]}. Unused default parameters may be omitted.\n\nSPECIFICATION:\n\n\ndef triangle_area(a, h):\n    \"\"\"Given length of a side and high return area for a triangle.\n    >>> triangle_area(5, 3)\n    7.5\n    \"\"\"\n\nINPUT DOMAIN CONTRACT:\n\n    assert isinstance(a, (int, float)) and isinstance(h, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n    assert a > 0 and h > 0, \"invalid inputs\" # $_CONTRACT_$\n\nORIGINAL BASE TESTS:\n\n\nMETADATA = {}\n\n\ndef check(candidate):\n    assert candidate(5, 3) == 7.5\n    assert candidate(2, 2) == 2.0\n    assert candidate(10, 8) == 40.0\n\n\nBASE-PASSING IMPLEMENTATIONS (original line labels):\n[{\"id\":2,\"code\":\"1: import math\\n3: def triangle_area(a, h):\\n8:     product = float(a) * float(h)\\n9:     return math.fsum([product / 2])\"},{\"id\":8,\"code\":\"1: def triangle_area(a, h):\\n6:     def compute_area(base, height):\\n7:         return (base * height) / 2\\n8:     return compute_area(a, h)\"},{\"id\":7,\"code\":\"1: def triangle_area(a, h):\\n6:     return float(a * h) / 2.0\"},{\"id\":1,\"code\":\"1: def triangle_area(a, h):\\n6:     return a * h * 0.5\"},{\"id\":0,\"code\":\"1: def triangle_area(a, h):\\n6:     return (a * h) / 2\"},{\"id\":4,\"code\":\"1: def triangle_area(a, h):\\n6:     product = a * h\\n8:     if product % 2 != 0:\\n9:         return (product >> 1) + 0.5\\n10:     return float(product >> 1)\"},{\"id\":6,\"code\":\"1: import math\\n3: def triangle_area(a, h):\\n8:     return math.prod([a, h]) / 2\"},{\"id\":5,\"code\":\"1: from operator import mul, truediv\\n3: def triangle_area(a, h):\\n8:     return truediv(mul(a, h), 2)\"},{\"id\":9,\"code\":\"1: def triangle_area(a, h):\\n6:     return (lambda base, height: (base * height) / 2)(*[(a, h)][0])\"},{\"id\":3,\"code\":\"1: def triangle_area(a, h):\\n6:     calc = lambda x, y: (x * y) / 2\\n7:     return calc(a, h)\"}]\n\n"
+    }
+  ],
+  "temperature": 0.7,
+  "max_tokens": 4096,
+  "seed": 314204
+}

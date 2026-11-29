@@ -5,6 +5,8 @@ import ast
 import copy
 import inspect
 import math
+from functools import lru_cache
+from typing import Any, Optional, Union
 
 MAX_CONTAINER_ITEMS = 1000
 MAX_LITERAL_CHARACTERS = 16000
@@ -73,12 +75,16 @@ def input_signature(function):
     return inspect.Signature(parameters)
 
 
-def input_identity(signature, record):
+def bind_call_arguments(signature, record):
     arguments = ast.literal_eval(record["args"])
     keywords = ast.literal_eval(record["kwargs"])
     bound = signature.bind(*arguments, **keywords)
     bound.apply_defaults()
-    return bound_input_identity(bound.arguments)
+    return dict(bound.arguments)
+
+
+def input_identity(signature, record):
+    return bound_input_identity(bind_call_arguments(signature, record))
 
 
 def bound_input_identity(arguments):
@@ -124,72 +130,64 @@ def decode_value(value, depth=0):
     return value
 
 
-def validate_annotation(annotation, depth=0):
-    if not isinstance(annotation, str) or depth > 8:
+CONTAINER_TYPES = {"list": list, "List": list, "dict": dict, "Dict": dict,
+                   "set": set, "Set": set, "tuple": tuple, "Tuple": tuple}
+# Float parameters admit Python ints of any size without coercion.
+ANNOTATION_TYPES = {"Any": Any, "int": int, "float": int | float, "bool": bool,
+                    "str": str, "None": type(None), **CONTAINER_TYPES}
+GENERIC_TYPES = {**CONTAINER_TYPES, "Optional": Optional, "Union": Union}
+GENERIC_ARITY = {list: 1, set: 1, dict: 2, Optional: 1}
+
+
+def _annotation_type(node, depth=0):
+    if depth > 8:
         raise ValueError("unsupported_type_annotation")
-    node = ast.parse(annotation, mode="eval").body
     if isinstance(node, ast.Constant) and isinstance(node.value, str):
-        return validate_annotation(node.value, depth + 1)
+        return _annotation_type(ast.parse(node.value, mode="eval").body, depth + 1)
     if isinstance(node, ast.BinOp) and isinstance(node.op, ast.BitOr):
-        validate_annotation(ast.unparse(node.left), depth + 1)
-        validate_annotation(ast.unparse(node.right), depth + 1)
-        return
-    if isinstance(node, ast.Constant) and node.value is None:
-        return
-    name = ast.unparse(node.value if isinstance(node, ast.Subscript) else node).removeprefix("typing.")
+        return Union[_annotation_type(node.left, depth + 1), _annotation_type(node.right, depth + 1)]
     if not isinstance(node, ast.Subscript):
-        if name not in {"Any", "int", "float", "bool", "str", "None", "list", "List", "dict", "Dict", "set", "Set", "tuple", "Tuple"}:
-            raise ValueError("unsupported_type_annotation:" + annotation)
-        return
-    arguments = list(node.slice.elts) if isinstance(node.slice, ast.Tuple) else [node.slice]
-    arg_count = {"list": 1, "List": 1, "set": 1, "Set": 1, "dict": 2, "Dict": 2, "Optional": 1}
-    if name not in {*arg_count, "tuple", "Tuple", "Union"} or (name in arg_count and len(arguments) != arg_count[name]):
-        raise ValueError("unsupported_type_annotation:" + annotation)
-    for index, argument in enumerate(arguments):
-        if name in ("tuple", "Tuple") and len(arguments) == 2 and index == 1 and isinstance(argument, ast.Constant) and argument.value is Ellipsis:
-            continue
-        validate_annotation(ast.unparse(argument), depth + 1)
+        name = ast.unparse(node).removeprefix("typing.")
+        if name in ANNOTATION_TYPES:
+            return ANNOTATION_TYPES[name]
+        raise ValueError("unsupported_type_annotation:" + name)
+
+    name = ast.unparse(node.value).removeprefix("typing.")
+    base = GENERIC_TYPES.get(name)
+    arguments = node.slice.elts if isinstance(node.slice, ast.Tuple) else [node.slice]
+    if base is None or len(arguments) != GENERIC_ARITY.get(base, len(arguments)):
+        raise ValueError("unsupported_type_annotation:" + ast.unparse(node))
+    if (base is tuple and len(arguments) == 2 and isinstance(arguments[1], ast.Constant)
+            and arguments[1].value is Ellipsis):
+        return tuple[_annotation_type(arguments[0], depth + 1), ...]
+    types = tuple(_annotation_type(argument, depth + 1) for argument in arguments)
+    return Optional[types[0]] if base is Optional else base[types]
+
+
+@lru_cache(maxsize=256)
+def _annotation_adapter(annotation):
+    from pydantic import TypeAdapter
+
+    try:
+        return TypeAdapter(_annotation_type(ast.parse(annotation, mode="eval").body))
+    except TypeError as error:
+        raise ValueError("unsupported_type_annotation:" + annotation) from error
+
+
+def validate_annotation(annotation):
+    if not isinstance(annotation, str):
+        raise ValueError("unsupported_type_annotation")
+    _annotation_adapter(annotation)
 
 
 def matches_annotation(value, annotation):
-    """Interpret supported type syntax as data; never evaluate annotations or coerce inputs."""
-    node = ast.parse(annotation, mode="eval").body
-    if isinstance(node, ast.Constant) and isinstance(node.value, str):
-        return matches_annotation(value, node.value)
-    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.BitOr):
-        return matches_annotation(value, ast.unparse(node.left)) or matches_annotation(value, ast.unparse(node.right))
-    if isinstance(node, ast.Constant) and node.value is None:
-        return value is None
-    name = ast.unparse(node.value if isinstance(node, ast.Subscript) else node).removeprefix("typing.")
-    if name == "Any":
-        return True
-    primitives = {"int": int, "float": float, "bool": bool, "str": str, "None": type(None)}
-    if name in primitives:
-        return type(value) in (int, float) if name == "float" else type(value) is primitives[name]
-    if isinstance(node, ast.Subscript):
-        arguments = list(node.slice.elts) if isinstance(node.slice, ast.Tuple) else [node.slice]
-        if name in ("Optional", "Union"):
-            return (name == "Optional" and value is None) or any(
-                matches_annotation(value, ast.unparse(arg)) for arg in arguments)
-    containers = {"list": list, "List": list, "dict": dict, "Dict": dict,
-                  "set": set, "Set": set, "tuple": tuple, "Tuple": tuple}
-    if name not in containers:
-        raise ValueError("unsupported_type_annotation:" + annotation)
-    if type(value) is not containers[name]:
+    from pydantic import ValidationError
+
+    try:
+        _annotation_adapter(annotation).validate_python(value, strict=True)
+    except ValidationError:
         return False
-    if not isinstance(node, ast.Subscript):
-        return True
-    if name in ("dict", "Dict") and len(arguments) == 2:
-        return all(matches_annotation(key, ast.unparse(arguments[0])) and
-                   matches_annotation(item, ast.unparse(arguments[1])) for key, item in value.items())
-    if name in ("tuple", "Tuple"):
-        if len(arguments) == 2 and isinstance(arguments[1], ast.Constant) and arguments[1].value is Ellipsis:
-            return all(matches_annotation(item, ast.unparse(arguments[0])) for item in value)
-        return len(value) == len(arguments) and all(
-            matches_annotation(item, ast.unparse(arg)) for item, arg in zip(value, arguments))
-    if len(arguments) != 1:
-        raise ValueError("unsupported_type_annotation:" + annotation)
-    return all(matches_annotation(item, ast.unparse(arguments[0])) for item in value)
+    return True
 
 
 class CallBuilder:
@@ -214,21 +212,23 @@ class CallBuilder:
             signature = signature.replace(parameters=parameters)
         return cls(signature)
 
+    def bind_call(self, record):
+        return bind_call_arguments(self.signature, record)
+
     def validate_call(self, record):
-        bound = self.signature.bind(*ast.literal_eval(record["args"]), **ast.literal_eval(record["kwargs"]))
-        bound.apply_defaults()
-        self.build_values(bound.arguments)
-        return bound.arguments
+        arguments = self.bind_call(record)
+        self.build_values(arguments)
+        return arguments
 
     def decode_arguments(self, arguments):
         if not isinstance(arguments, dict) or set(arguments) - set(self.signature.parameters):
             raise ValueError("unknown_or_invalid_parameters")
         return {name: decode_value(value) for name, value in arguments.items()}
 
-    def build(self, arguments, *, guidance_id=None):
-        return self.build_values(self.decode_arguments(arguments), guidance_id=guidance_id)
+    def build(self, arguments):
+        return self.build_values(self.decode_arguments(arguments))
 
-    def build_values(self, arguments, *, guidance_id=None):
+    def build_values(self, arguments):
         # VALIDATION START: named values bind to exactly the declared interface.
         if set(arguments) - set(self.signature.parameters):
             raise ValueError("unknown_parameters")
@@ -255,4 +255,4 @@ class CallBuilder:
         if len(args_literal) > MAX_LITERAL_CHARACTERS or len(kwargs_literal) > MAX_LITERAL_CHARACTERS:
             raise ValueError("argument_literal_size_limit")
         # VALIDATION END: named values bind to exactly the declared interface.
-        return {"args": args_literal, "kwargs": kwargs_literal, "guidance_id": guidance_id}
+        return {"args": args_literal, "kwargs": kwargs_literal}

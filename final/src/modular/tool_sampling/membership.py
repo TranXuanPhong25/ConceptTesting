@@ -24,7 +24,6 @@ METHODS={'isupper','islower','isalpha','isalnum','isdigit','isdecimal','isnumeri
          'split','rsplit','splitlines','replace','join','removeprefix','removesuffix',
          'issubset','issuperset','isdisjoint','union','intersection','difference',
          'symmetric_difference','keys','values','items','get'}
-BOOLEAN_METHODS={'isupper','islower','isalpha','isalnum','isdigit','isdecimal','isnumeric','isspace','isascii','istitle','startswith','endswith','issubset','issuperset','isdisjoint'}
 NODES=predicates.NODES+(ast.Is,ast.IsNot,ast.Mult,ast.Div,ast.FloorDiv,ast.Mod,ast.Pow,
     ast.BitAnd,ast.BitOr,ast.BitXor,
     ast.IfExp,ast.Slice,ast.Attribute,ast.keyword,ast.GeneratorExp,ast.ListComp,ast.SetComp,

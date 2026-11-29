@@ -37,7 +37,7 @@ EP_BVA_EXAMPLE = (
 
 
 EP_BVA_R1_INSTRUCTION = """Set status="applicable" with one shared catalogue.nominal, unique class IDs E1, E2.. and boundary IDs B1, B2.. (never reuse IDs across sections), and spec-derived boundaries.
-Every class predicate MUST be pure executable Python boolean syntax ONLY over exact parameter names (NO English prose, NO undefined loop vars like i — use any/all generators and guard empty sequences/indices).
+Every class predicate must be a Python boolean expression over exact parameter names. Use any/all generators for sequence checks and guard empty sequences and indices.
 For boundaries: use transform="length" (upper=null when unbounded, never invent upper=30), numeric_kind="discrete" with explicit values for unbounded discrete points (never both lower=null and upper=null), and positive step for floats.
 Include nominal and single-fault boundary inputs alongside broader fault-revealing edge cases."""
 
@@ -56,7 +56,7 @@ class HybridMeasuredClass(Schema):
     predicate: str = Field(
         min_length=1,
         max_length=2048,
-        description="Pure executable Python boolean expression over exact parameter names; no English prose.",
+        description="Python boolean expression over exact parameter names.",
     )
     fault_hypothesis: str | None = Field(default=None, min_length=1, max_length=240)
 
@@ -171,12 +171,19 @@ class EpBvaArm(StructuredCatalogueArm):
         applicable = create_model("ApplicableHybridCatalogue", __base__=Schema, **applicable_fields)
         return Union[applicable, non_applicable]
 
-    def normalize_catalogue(self, value, *, task):
+    def normalize_catalogue(
+        self,
+        value,
+        *,
+        task,
+        builder=None,
+    ):
         catalogue = copy.deepcopy(value)
         for item in catalogue.setdefault("classes", []):
             item["description"] = (item.get("fault_hypothesis") or item["predicate"])[:160]
 
-        parameters = CallBuilder.for_source(task["prompt"], task["entry_point"]).signature.parameters
+        builder = builder or CallBuilder.for_source(task["prompt"], task["entry_point"])
+        parameters = builder.signature.parameters
         shared_nominal = catalogue.pop("nominal", None)
         for boundary in catalogue.setdefault("boundaries", []):
             tested = boundary["parameter"]

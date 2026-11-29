@@ -1,0 +1,26 @@
+{
+  "task_id": "HumanEval/138",
+  "visible_put_ids": [
+    2,
+    1,
+    8,
+    5,
+    7,
+    6,
+    9,
+    4,
+    3,
+    0
+  ],
+  "prompt_tokens": {
+    "plain": 931
+  },
+  "prompt_blocks": {
+    "intro": "Generate up to 20 small, distinct new calls to expose specification violations\nin these base-passing implementations. INPUTS ONLY: no assertions or expected outputs.\nThe reference supplies outputs later. Use the specification/domain, not majority correctness.\nDo not repeat base inputs. Keep floats finite, integers bounded, strings/lists modest\n(normally <=30 elements), and execution under 3 seconds. Fewer valid calls are better than padding.\n",
+    "plain_intro": "Generate up to 20 distinct new calls to expose specification violations\nin these base-passing implementations. INPUTS ONLY: no assertions or expected outputs.\nThe reference supplies outputs later. Use the specification/domain, not majority correctness.\nDo not repeat base inputs. Fewer valid calls are better than padding.\n",
+    "catalogue_intro": "Generate up to 20 small, distinct new calls to expose specification violations\nin these base-passing implementations. Return inputs with a compact catalogue; no assertions or expected outputs.\nThe reference supplies outputs later. Use the specification/domain, not majority correctness.\nDo not repeat base inputs. Keep floats finite, integers bounded, strings/lists modest\n(normally <=30 elements), and execution under 3 seconds. Fewer valid calls are better than padding.\n",
+    "output": "Return JSON: {\"inputs\":[{\"arguments\":{\"parameter_name\":\"a value of the correct type\"}}]}.",
+    "arguments": "arguments maps the EXACT function parameter names to JSON values. A list parameter needs a\nnested JSON array as its value; a string parameter needs a string value. Do not write Python\nargs/kwargs strings, parentheses, expressions, multiplication or arithmetic inside values.\nThe call builder handles argument ordering, singleton tuple commas and literal serialization.\nOnly for actual tuple/set values, use {\"__python_type__\":\"tuple\",\"items\":[1,2]}\nor {\"__python_type__\":\"set\",\"items\":[1,2]}. Unused default parameters may be omitted.\n\n",
+    "task_context": "SPECIFICATION:\n\ndef is_equal_to_sum_even(n):\n    \"\"\"Evaluate whether the given number n can be written as the sum of exactly 4 positive even numbers\n    Example\n    is_equal_to_sum_even(4) == False\n    is_equal_to_sum_even(6) == False\n    is_equal_to_sum_even(8) == True\n    \"\"\"\n\nINPUT DOMAIN CONTRACT:\n\n    assert type(n) == int, \"invalid inputs\" # $_CONTRACT_$\n\nORIGINAL BASE TESTS:\ndef check(candidate):\n    assert candidate(4) == False\n    assert candidate(6) == False\n    assert candidate(8) == True\n    assert candidate(10) == True\n    assert candidate(11) == False\n    assert candidate(12) == True\n    assert candidate(13) == False\n    assert candidate(16) == True\n\nBASE-PASSING IMPLEMENTATIONS (original line labels):\n[{\"id\":2,\"code\":\"1: def is_equal_to_sum_even(n):\\n8:     is_even = n % 2 == 0\\n9:     is_large_enough = n >= 4 * 2\\n10:     return is_even and is_large_enough\"},{\"id\":1,\"code\":\"1: def is_equal_to_sum_even(n):\\n8:     return (n >= 8) and ((n & 1) == 0)\"},{\"id\":8,\"code\":\"1: def is_equal_to_sum_even(n):\\n8:     base_sum = sum((2, 2, 2, 2))\\n9:     diff = n - base_sum\\n10:     return diff >= 0 and diff % 2 == 0\"},{\"id\":5,\"code\":\"1: def is_equal_to_sum_even(n):\\n8:     return bool([True for _ in range(1) if n >= 8 and n % 2 == 0])\"},{\"id\":7,\"code\":\"1: def is_equal_to_sum_even(n):\\n11:     half = n // 2\\n12:     return half >= 4 and 2 * half == n\"},{\"id\":6,\"code\":\"1: def is_equal_to_sum_even(n):\\n11:     if n < 8:\\n12:         return False\\n13:     return (n - 8) % 2 == 0\"},{\"id\":9,\"code\":\"1: def is_equal_to_sum_even(n):\\n9:     return (n & 1 == 0) and (n >= 8)\"},{\"id\":4,\"code\":\"1: def is_equal_to_sum_even(n):\\n8:     if n % 2 != 0:\\n9:         return False\\n10:     if n < 8:\\n11:         return False\\n12:     return True\"},{\"id\":3,\"code\":\"1: def is_equal_to_sum_even(n):\\n8:     remainder = n - 8\\n9:     return remainder >= 0 and remainder % 2 == 0\"},{\"id\":0,\"code\":\"1: def is_equal_to_sum_even(n):\\n8:     if n < 8:\\n9:         return False\\n10:     return n % 2 == 0\"}]\n"
+  }
+}

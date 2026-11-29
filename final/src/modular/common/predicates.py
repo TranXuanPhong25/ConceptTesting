@@ -2,8 +2,9 @@
 from __future__ import annotations
 
 import ast
+import inspect
 import math
-from ..call_builder import MAX_CONTAINER_ITEMS, entry_function
+from ..call_builder import MAX_CONTAINER_ITEMS, entry_function, input_signature
 
 
 def bounded(value):
@@ -179,51 +180,6 @@ def expression(text, names):
     return tree
 
 
-def validate_projection_types(text, types):
-    """Catch the common raw-string/numeric confusion without executing inputs."""
-    tree = expression(text, types)
-
-    def kind(node):
-        if isinstance(node, ast.Name):
-            return types.get(node.id)
-        if isinstance(node, ast.Constant):
-            return {int: "int", float: "float", str: "str", bool: "bool"}.get(type(node.value))
-        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
-            if node.func.id in {'overlapping_occurrences','any_multiple','any_type','any_in','all_in','any_not_in',
-                                'chars_in','all_in_range','is_numeric','is_instance','all_instance','all_type',
-                                'is_finite_numeric_string','is_int','is_float','is_bool','is_str','is_list'}:
-                return 'bool'
-            if node.func.id == "split":
-                return "list[str]"
-            if node.func.id in {"float", "int", "len", "floor", "ceil", 'numeric_value', 'distinct_count'}:
-                return "float" if node.func.id in {"float", 'numeric_value'} else "int"
-        if isinstance(node, ast.Subscript):
-            container = kind(node.value)
-            if container == "str":
-                return "str"
-            if container in {"list[str]", "list[int]", "list[float]"}:
-                return container[5:-1]
-        if isinstance(node, ast.UnaryOp):
-            return kind(node.operand)
-        if isinstance(node, ast.BinOp):
-            left, right = kind(node.left), kind(node.right)
-            if "str" in (left, right) and {left, right} & {"int", "float"}:
-                raise ValueError("explicit_numeric_projection_required")
-            return "float" if "float" in (left, right) else left
-        return None
-
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Compare):
-            for left, right in zip([node.left, *node.comparators], node.comparators):
-                if {kind(left),kind(right)} & {'bool'} and {kind(left),kind(right)} & {'int','float'}:
-                    raise ValueError('bool_numeric_projection_confusion')
-                if {kind(left), kind(right)} & {"str"} and {kind(left), kind(right)} & {"int", "float"}:
-                    raise ValueError("explicit_numeric_projection_required")
-        elif isinstance(node, ast.BinOp):
-            kind(node)
-    return tree
-
-
 def evaluate(text, arguments):
     tree = expression(text, arguments)
     result = eval(compile(tree, "<bucket-predicate>", "eval"),
@@ -233,15 +189,30 @@ def evaluate(text, arguments):
     return result
 
 
-def declared_types(source, entry):
-    function = entry_function(source, entry)
+SUPPORTED_DECLARED_TYPES = {
+    "int",
+    "bool",
+    "float",
+    "str",
+    "list",
+    "list[int]",
+    "list[float]",
+    "list[str]",
+}
+
+
+def declared_types_from_signature(signature):
     result = {}
-    for arg in function.args.posonlyargs + function.args.args + function.args.kwonlyargs:
-        if arg.annotation is not None:
-            text = ast.unparse(arg.annotation).replace("typing.", "").replace("List[", "list[")
+    for name, parameter in signature.parameters.items():
+        if parameter.annotation is not inspect.Parameter.empty:
+            text = str(parameter.annotation).replace("typing.", "").replace("List[", "list[")
             if text == "list[Any]":
                 text = "list"
-            if text not in {"int", "bool", "float", "str", "list", "list[int]", "list[float]", "list[str]"}:
+            if text not in SUPPORTED_DECLARED_TYPES:
                 raise ValueError("unsupported_declared_type:" + text)
-            result[arg.arg] = text
+            result[name] = text
     return result
+
+
+def declared_types(source, entry):
+    return declared_types_from_signature(input_signature(entry_function(source, entry)))

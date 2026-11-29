@@ -33,6 +33,7 @@ def test_builder_rejects_wrong_argument_and_nested_types(annotation, value):
     ('Optional[int]', None), ('int | str', 'a'),
     ('typing.List[typing.List[int]]', [[1], []]),
     ('tuple[int, ...]', (1, 2, 3)), ('tuple[int, str]', (1, 'a')),
+    ('tuple[()]', ()), ('float', 10**400),
     ("'list[int]'", [1]),
 ])
 def test_builder_preserves_valid_values_without_coercion(annotation, value):
@@ -100,21 +101,26 @@ def test_reference_rejection_keeps_raw_indices_and_catalogue_survivors(tmp_path,
     invalid = {'args': '(True,)', 'kwargs': '{}'}
     context.inputs = {'arms': {'a': {'inputs': [invalid, valid], 'catalogue_status': 'valid'},
                                'b': {'inputs': [valid, invalid]}}}
-    reference = SimpleNamespace(record_source_info=False, for_task=lambda *args: {
+    reference = SimpleNamespace(for_task=lambda *args: {
         'context': task['prompt'], 'source': '', 'entry': 'f', 'contract': ''})
     calls = []
+
     def execute(job):
         calls.append(job)
         assert job['tests'] == [valid, valid]
         return {'tests': [{'status': 'ok', 'expected': '3', 'input_key': 'three'}] * 2}
     monkeypatch.setattr('final.src.modular.reference_oracle.execute', execute)
-    run_reference_oracle(context, reference_programs=reference)
-    assert len(calls) == 2
+    result = run_reference_oracle(context, reference_programs=reference)
+    assert len(calls) == 1
+    assert not context.artifacts.exists("tasks/1/oracle_1.json")
     assert len(context.oracle['tests']) == 1
     assert context.oracle['arm_indices'] == {'a': [0], 'b': [0]}
     assert [row['index'] for row in context.oracle['rejected']] == [0, 3]
     assert context.oracle['catalogue_valid_input_indices'] == {'a': [1]}
     assert context.inputs['arms']['a']['inputs'] == [invalid, valid]
+    context.artifacts.path("tasks/1/oracle_valid.json").unlink()
+    assert run_reference_oracle(context, reference_programs=reference) == result
+    assert len(calls) == 1
 
 
 def test_unannotated_humaneval_inputs_reach_reference_with_contract(tmp_path, monkeypatch):
@@ -176,16 +182,19 @@ def test_oracle_reports_output_limit_without_losing_other_inputs(tmp_path):
     assert rejected['index'] == 0 and rejected['reason'] == 'reference_output_limit'
     assert rejected['outcomes'] == [
         {'status': 'error', 'reason': 'reference_output_limit', 'output_chars': 200002, 'max_output_chars': 200000}
-    ] * 2
+    ]
+    # A saved oracle from the two-pass runtime retains both rejection observations.
+    result_path = "tasks/1/oracle_valid.json"
+    rejected["outcomes"] *= 2
+    context.artifacts.write_metadata(result_path, result)
+    assert run_reference_oracle(context, reference_programs=TaskReferencePrograms()) == result
 
 
 def test_model_any_cannot_override_a_declared_integer():
     from final.src.modular.tool_sampling.ledger import CandidateLedger
-    from final.src.modular.tests.test_tool_sampling import builder, model
-    raw = model()
-    raw['types']['a'] = 'any'
-    raw['domain'] = 'True'
-    row = CandidateLedger('Toy/1', 'fixture', builder(), raw).add(
+    builder = CallBuilder.for_source('def f(a: int, b: int):\n    pass\n', 'f')
+    raw = {'types': {'a': 'any', 'b': 'int'}, 'targets': []}
+    row = CandidateLedger('Toy/1', 'fixture', builder, raw).add(
         {'arguments': {'a': '2,3', 'b': 0}}, {'tool': 'direct'})
     assert row['standard_args'] is None
     assert row['primary_error']['code'] == 'type_mismatch'

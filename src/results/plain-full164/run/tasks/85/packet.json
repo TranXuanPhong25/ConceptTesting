@@ -1,0 +1,26 @@
+{
+  "task_id": "HumanEval/85",
+  "visible_put_ids": [
+    8,
+    9,
+    7,
+    6,
+    4,
+    1,
+    0,
+    3,
+    2,
+    5
+  ],
+  "prompt_tokens": {
+    "plain": 1115
+  },
+  "prompt_blocks": {
+    "intro": "Generate up to 20 small, distinct new calls to expose specification violations\nin these base-passing implementations. INPUTS ONLY: no assertions or expected outputs.\nThe reference supplies outputs later. Use the specification/domain, not majority correctness.\nDo not repeat base inputs. Keep floats finite, integers bounded, strings/lists modest\n(normally <=30 elements), and execution under 3 seconds. Fewer valid calls are better than padding.\n",
+    "plain_intro": "Generate up to 20 distinct new calls to expose specification violations\nin these base-passing implementations. INPUTS ONLY: no assertions or expected outputs.\nThe reference supplies outputs later. Use the specification/domain, not majority correctness.\nDo not repeat base inputs. Fewer valid calls are better than padding.\n",
+    "catalogue_intro": "Generate up to 20 small, distinct new calls to expose specification violations\nin these base-passing implementations. Return inputs with a compact catalogue; no assertions or expected outputs.\nThe reference supplies outputs later. Use the specification/domain, not majority correctness.\nDo not repeat base inputs. Keep floats finite, integers bounded, strings/lists modest\n(normally <=30 elements), and execution under 3 seconds. Fewer valid calls are better than padding.\n",
+    "output": "Return JSON: {\"inputs\":[{\"arguments\":{\"parameter_name\":\"a value of the correct type\"}}]}.",
+    "arguments": "arguments maps the EXACT function parameter names to JSON values. A list parameter needs a\nnested JSON array as its value; a string parameter needs a string value. Do not write Python\nargs/kwargs strings, parentheses, expressions, multiplication or arithmetic inside values.\nThe call builder handles argument ordering, singleton tuple commas and literal serialization.\nOnly for actual tuple/set values, use {\"__python_type__\":\"tuple\",\"items\":[1,2]}\nor {\"__python_type__\":\"set\",\"items\":[1,2]}. Unused default parameters may be omitted.\n\n",
+    "task_context": "SPECIFICATION:\n\ndef add(lst):\n    \"\"\"Given a non-empty list of integers lst. add the even elements that are at odd indices..\n\n\n    Examples:\n        add([4, 2, 6, 7]) ==> 2 \n    \"\"\"\n\nINPUT DOMAIN CONTRACT:\n\n    assert len(lst) > 0, \"invalid inputs\" # $_CONTRACT_$\n    assert all(type(x) == int for x in lst), \"invalid inputs\" # $_CONTRACT_$\n\nORIGINAL BASE TESTS:\ndef check(candidate):\n\n    # Check some simple cases\n    assert candidate([4, 88]) == 88\n    assert candidate([4, 5, 6, 7, 2, 122]) == 122\n    assert candidate([4, 0, 6, 7]) == 0\n    assert candidate([4, 4, 6, 8]) == 12\n\n    # Check some edge cases that are easy to work out by hand.\n    \n\nBASE-PASSING IMPLEMENTATIONS (original line labels):\n[{\"id\":8,\"code\":\"1: from functools import reduce\\n3: def add(lst):\\n4:     return reduce(\\n5:         lambda acc, idx: acc + lst[idx] if lst[idx] % 2 == 0 else acc,\\n6:         range(1, len(lst), 2),\\n7:         0\\n8:     )\"},{\"id\":9,\"code\":\"1: def add(lst):\\n2:     def recursive_sum(sub_lst):\\n3:         if not sub_lst:\\n4:             return 0\\n5:         head = sub_lst[0]\\n6:         return (head if head % 2 == 0 else 0) + recursive_sum(sub_lst[1:])\\n8:     return recursive_sum(lst[1::2])\"},{\"id\":7,\"code\":\"1: from itertools import islice\\n3: def add(lst):\\n4:     return sum(x for x in islice(lst, 1, None, 2) if x % 2 == 0)\"},{\"id\":6,\"code\":\"1: def add(lst):\\n2:     total = 0\\n3:     i = 1\\n4:     while i < len(lst):\\n5:         if lst[i] % 2 == 0:\\n6:             total += lst[i]\\n7:         i += 2\\n8:     return total\"},{\"id\":4,\"code\":\"1: def add(lst):\\n2:     def helper(index, current_sum):\\n3:         if index >= len(lst):\\n4:             return current_sum\\n5:         if index % 2 == 1 and lst[index] % 2 == 0:\\n6:             current_sum += lst[index]\\n7:         return helper(index + 1, current_sum)\\n8:     return helper(0, 0)\"},{\"id\":1,\"code\":\"1: def add(lst):\\n2:     total = 0\\n3:     for i, x in enumerate(lst):\\n4:         if i % 2 == 1 and x % 2 == 0:\\n5:             total += x\\n6:     return total\"},{\"id\":0,\"code\":\"1: def add(lst):\\n2:     return sum(x for x in lst[1::2] if x % 2 == 0)\"},{\"id\":3,\"code\":\"1: def add(lst):\\n2:     return sum(x for x, i in zip(lst[1::2], range(1, len(lst), 2)) if x % 2 == 0)\"},{\"id\":2,\"code\":\"1: def add(lst):\\n2:     return sum(lst[i] for i in range(1, len(lst), 2) if lst[i] % 2 == 0)\"},{\"id\":5,\"code\":\"1: def add(lst):\\n2:     return sum([lst[i] for i in range(1, len(lst), 2) if lst[i] % 2 == 0])\"}]\n"
+  }
+}

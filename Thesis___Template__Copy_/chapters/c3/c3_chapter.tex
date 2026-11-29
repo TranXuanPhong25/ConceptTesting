@@ -1,88 +1,91 @@
-\chapter{Phân tích và thiết kế hệ thống}
+\chapter{Giải pháp sinh ca kiểm thử dựa trên concept}
 \label{chap:method}
 
-Mỗi nhánh của ConceptTesting đưa cho mô hình một cách đọc dữ liệu của task: có nhánh yêu cầu tìm lớp đầu vào và các biên, có nhánh đặt câu hỏi về tổ hợp điều kiện hoặc quan hệ giữa các đối số để mô hình chọn lời gọi cụ thể. Hình~\ref{fig:architecture} minh họa cách dữ liệu đi qua các nhánh rồi tới bước chấm.
+\section{Ý tưởng tổng quát của ConceptTesting}
 
-\section{Yêu cầu hệ thống}
+\subsection{Concept và cách sinh ca kiểm thử dựa trên concept}
 
-Đầu vào của hệ thống là đặc tả hàm, chữ ký, bộ test cơ sở, cài đặt tham chiếu và bộ PUT của mỗi task. Phần chuẩn bị chuẩn hóa các thành phần này thành ngữ cảnh chung để pipeline áp dụng từng concept khi chọn input; trong đó, đường chạy của test cơ sở cung cấp mốc cho ControlFlow và phép đo coverage, còn oracle cung cấp đáp án để bộ chấm xác nhận sai khác.
+Trong ConceptTesting, một \textit{concept} là mô tả có cấu trúc về một tình huống cần kiểm thử cho bài toán đang xét. Tùy theo tiêu chí kiểm thử, mô tả này nêu đặc điểm hoặc biểu thức điều kiện trên đầu vào, một mốc biên quanh bộ đối số danh định, một tổ hợp điều kiện cần kiểm tra thứ tự ưu tiên, hoặc một vị trí rẽ nhánh và yêu cầu cần đối chiếu trên mã PUT, kèm gợi ý cách dựng bộ đối số. Ở bài tách từ HumanEval/125, concept ``hai từ ngăn cách bằng một ký tự khoảng trắng khác dấu cách thường'' định hướng LLM chọn chuỗi cụ thể \texttt{a\textbackslash tb}. Oracle chạy chương trình tham chiếu trên chuỗi này để lấy đáp án \texttt{['a', 'b']}. Cặp \texttt{("a\textbackslash tb", ['a', 'b'])} tạo thành một ca kiểm thử bổ sung hoàn chỉnh.
 
-Về mặt thực thi, mã Python cần chạy trong môi trường cô lập với giới hạn thời gian rõ ràng; đồng thời, các nhánh phải chốt bộ đối số trước khi tham chiếu cung cấp đáp án, để bộ chấm sau đó chỉ nhận những input hợp lệ và có kết quả tham chiếu ổn định.
+Từ tầng concept, ConceptTesting tạo bộ ca kiểm thử bổ sung qua ba bước liên kết nhau:
+\begin{enumerate}
+    \item \textbf{Dùng concept làm tầng suy luận trung gian để dựng bộ đối số:} với nhóm tiêu chí chức năng (EP/BVA và DT), lược đồ JSON ở lượt đầu đặt danh mục concept trước danh sách đầu vào và yêu cầu gắn nhãn liên kết (\texttt{covers}), buộc LLM phân rã bài toán thành các lớp, mốc biên hoặc quy tắc trước khi điền bộ đối số ban đầu; sang lượt hai, mô hình sinh bổ sung cho các concept còn trống và rà thêm điểm mù nằm ngoài danh mục lượt đầu. Với tiêu chí luồng điều khiển (ControlFlow), LLM dựng đầu vào cho các đích C1/C2 chưa phủ cùng các concept nghĩa vụ theo đặc tả, kết hợp công cụ lấy mẫu Hypothesis sinh thêm giá trị từ miền dữ liệu mô tả trong concept.
+    \item \textbf{Tự kiểm chứng đầu vào trên concept và dấu vết PUT:} giải pháp tự đánh giá các đầu vào vừa sinh trên danh mục concept hoặc chạy thử lấy dấu vết thực thi trên PUT thay vì tin ngay nhãn mô hình tự khai báo, qua đó chỉ ra những concept còn thiếu hoặc chưa có bằng chứng để đưa vào lượt gọi tiếp theo.
+    \item \textbf{Chốt đầu vào và gán đáp án qua oracle:} toàn bộ đầu vào hợp lệ và không trùng bộ kiểm thử cơ sở được chốt trước khi oracle kiểm tra và lấy đáp án từ chương trình tham chiếu, hợp thành bộ ca kiểm thử bổ sung cho từng bài.
+\end{enumerate}
 
-\section{Chuẩn bị dữ liệu thực nghiệm}
-\label{sec:put-generation}
+\subsection{Cách hình thành concept từ các tiêu chí kiểm thử}
 
-Trong bước chuẩn bị dữ liệu thực nghiệm, khóa luận tập hợp đặc tả, base test và các chương trình ứng viên (gọi chung là tập PUT) cho từng task; sau đó, pipeline ConceptTesting nhận ngữ cảnh của task cùng tập PUT đã chuẩn bị để sinh input bổ sung bằng EP/BVA, DT và ControlFlow.
+ConceptTesting xây dựng concept từ ngữ cảnh chung của từng bài, gồm đặc tả, chữ ký hàm, contract đầu vào, bộ kiểm thử cơ sở và mã các PUT đã vượt bộ kiểm thử cơ sở, kết hợp với dấu vết thực thi thu được trên từng PUT. Khóa luận lựa chọn ba tiêu chí nền tảng ở Chương~\ref{chap:background} là phân hoạch tương đương kết hợp phân tích giá trị biên (EP/BVA), bảng quyết định (DT) và độ phủ luồng điều khiển theo câu lệnh, nhánh (ControlFlow với C1/C2). Tổ hợp này nhắm tới ba nguồn sai lỗi bổ trợ nhau trong mã sinh bởi LLM: lệch quy tắc xử lý hoặc lệch đơn vị tại cận (EP/BVA), nhầm thứ tự ưu tiên khi nhiều điều kiện cùng xuất hiện (DT), và các lối rẽ hoặc dòng lệnh ít chạy trên từng cài đặt cụ thể (ControlFlow). Cả ba tiêu chí đều cho phép biểu diễn concept dưới dạng điều kiện hoặc đích đo được tự động trước khi gọi oracle; các tiêu chí đòi hỏi truy vết nhiều lượt như luồng dữ liệu (DFG) được dành cho hướng phát triển.
 
-\subsection{Sinh chương trình và sàng lọc bằng base test}
+Cách hình thành concept được chia theo hai hướng bổ trợ giữa LLM và công cụ phân tích:
+\begin{itemize}
+    \item \textbf{Nhóm tiêu chí chức năng (EP/BVA và DT):} LLM đọc đặc tả cùng mã PUT để lập \textit{danh mục concept} (\textit{concept catalogue}) kèm tập đầu vào ban đầu ở lượt đầu. Danh mục ghi các lớp hành vi có biểu thức kiểm được, các mốc biên quanh bộ đối số danh định, hoặc các điều kiện Boolean cùng từng hàng quy tắc quyết định. Sau đó, bộ đo tự động đối chiếu đầu vào lượt đầu với danh mục để lọc ra những concept chưa có đầu vào khớp và gửi chúng làm phản hồi cho lượt hai. Cách triển khai hai lượt này hiện thực hóa bài toán ở Chương~\ref{chap:introduction}: lượt đầu định hình không gian concept và kiểm thử sơ bộ, còn lượt hai vừa lấp các concept còn bỏ trống, vừa rà các điểm mù bị biểu thức lượt đầu mô hình hóa quá hẹp hoặc bỏ sót.
+    \item \textbf{Tiêu chí luồng điều khiển (ControlFlow):} thứ tự ngược lại. Công cụ phân tích dùng dấu vết chạy các đầu vào từ bộ kiểm thử cơ sở, EP/BVA và DT trên từng PUT để cập nhật mốc độ phủ C1/C2 trên đồ thị luồng điều khiển (CFG) và xác định các dòng, cạnh còn thiếu. ControlFlow giữ các đích C1/C2 thiếu này làm mục tiêu cấu trúc, đồng thời để LLM đọc mã PUT và đặc tả nhằm đề xuất \textit{concept nghĩa vụ theo đặc tả}, gắn một yêu cầu chức năng với dòng lệnh cụ thể trên PUT ngay cả khi dòng đó đã được phủ.
+\end{itemize}
 
-Prompt sinh PUT yêu cầu mô hình viết cài đặt Python hoàn chỉnh từ đặc tả công khai, giữ chữ ký hàm và xử lý cả các trường hợp biên. Mỗi lời giải đi kèm mô tả ngắn về cách làm. Khi có nhiều cách giải tự nhiên, mô hình được hướng dẫn thay đổi thuật toán, cấu trúc dữ liệu hoặc cách chia bài toán. Yêu cầu về tính đúng được giữ cho mọi lời giải.
+Bảng~\ref{tab:concept-overview} đối chiếu cách sinh concept, cách đo concept còn thiếu và cách dựng đầu vào của ba tiêu chí trong ConceptTesting.
 
-Với tập PUT của HumanEval được dùng trong các bảng kết quả, Qwen sinh theo lô và hướng tới tối đa mười PUT khác cấu trúc cho mỗi task. Các chương trình được kiểm tra cú pháp và đối chiếu qua cây cú pháp trừu tượng (AST). Bộ lọc chuẩn hóa những khác biệt hình thức như tên biến và chú thích để tránh giữ nhiều bản chỉ khác cách viết. Hai AST khác nhau vẫn có thể thực hiện cùng một thuật toán, nên bước này chỉ kiểm soát sự lặp về cấu trúc. Tập PUT của MBPP cũng được sinh theo lô và có thể có số lượng PUT khác nhau giữa các task.
-
-Sau đó, các PUT chạy base test trong môi trường cô lập và được chia thành nhóm đạt, trượt phép kiểm, phát sinh ngoại lệ hoặc quá giờ. Nhóm đạt là đối tượng để ConceptTesting tìm thêm input phân biệt hành vi. Các PUT trượt vẫn được tính trong điểm base và số lượng sàng lọc ở Bảng~\ref{tab:base-screen}.
-
-\subsection{Lý do dùng prompt sinh PUT theo lô}
-
-HumanEval chuẩn sinh nhiều completion độc lập từ chữ ký hàm và docstring, rồi chấm từng completion để ước lượng pass@k~\cite{chen2021evaluating,openaiHumanEvalScoring}. Trong thực nghiệm này, tập PUT được chủ động đa dạng hóa để đánh giá khả năng test phân biệt các cách cài đặt cùng vượt base test. Cho mô hình biết các cách giải đã có giúp hạn chế việc lặp lại cùng một mẫu mã. Gộp nhiều chương trình trong một phản hồi còn giảm phần ngữ cảnh phải gửi lặp lại so với việc gửi riêng từng yêu cầu.
-
-Với một hàm đơn giản, yêu cầu thêm cách giải có thể khiến mô hình viết mã phức tạp hoặc dễ sai hơn. Vì vậy, prompt ưu tiên cài đặt đúng và rõ ràng. Khóa luận tính pass@k trước và sau khi thêm test trên cùng một tập PUT. Các chương trình trong tập đã qua hướng dẫn đa dạng hóa và lọc trùng, nên điểm ở đây đo thay đổi do bộ test trên tập mã đó.
-
-\subsection{Lưu tập PUT dùng chung cho các nhánh}
-
-Trong tệp JSON lưu tập PUT, mỗi mã task đi kèm danh sách chương trình. Mỗi PUT có mã nhận diện, mã nguồn, mô tả cách giải và kết quả base test. Giữ cả PUT đạt lẫn PUT trượt giúp đếm đúng số chương trình đã sinh và số được chấm test bổ sung. Khi so các cấu hình chọn input, khóa luận dùng lại cùng bộ mã.
-
-\subsection{Chọn tập MBPP+ cho phép đối chiếu 164 task}
-\label{sec:mbpp-subset}
-
-Ngoài phép đánh giá trên 378 task MBPP+, khóa luận chọn một tập 164 task cho lần chạy Qwen. Mỗi task đòi hỏi ngữ cảnh chứa đặc tả và nhiều PUT, rồi có thể cần nhiều lượt gọi mô hình ở các nhánh. Giới hạn còn 164 task giúp kiểm soát chi phí token, thời gian và tài nguyên phục vụ mô hình, đồng thời đưa quy mô đánh giá về cùng số task với HumanEval. Mục tiêu là có một tập đối chiếu với quy mô và thành phần bài gần nhau trong khả năng ngân sách.
-
-Trước hết, 46 task trùng hoặc gần mục tiêu với HumanEval được loại để tập đối chiếu bổ sung bài toán khác. Từ 332 task còn lại, chọn 164 task bằng lấy mẫu phân tầng theo số tham số và cấu trúc AST như nhánh, vòng lặp và comprehension. Tỷ lệ lấy mẫu bám theo các nhóm của MBPP+ sau lọc, độc lập với kết quả chạy PUT. Các task được chọn giữ nguyên đặc tả và test của benchmark.
-
-Cách lấy mẫu này giữ thành phần của MBPP+ sau lọc khi giảm số bài, còn phân bố cấu trúc chưa khớp với HumanEval. Vì vậy, cùng 164 task chỉ bảo đảm quy mô bằng nhau; kết quả hai benchmark vẫn được báo riêng. Mục~\ref{sec:mbpp-qwen-plain} trình bày baseline trên tập đã chọn.
-
-\section{Ngữ cảnh đầu vào của pipeline}
-\label{sec:preparation}
-
-\begin{figure}[!htbp]
+\begin{table}[!htbp]
 \centering
-\includegraphics[width=\linewidth,height=.68\textheight,keepaspectratio]{diagrams/hinh2_1-danh-muc-concept.png}
-\caption[Pipeline ConceptTesting]{Pipeline ConceptTesting với ba nhánh sinh input độc lập trên dữ liệu của mỗi bài. Đề xuất từ ba nhánh được đưa về bước xử lý chung.}
+\caption{Tổng hợp cách sinh concept và đầu vào theo từng tiêu chí trong ConceptTesting}
+\label{tab:concept-overview}
+\small
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{.15\linewidth}>{\raggedright\arraybackslash}p{.27\linewidth}>{\raggedright\arraybackslash}p{.27\linewidth}>{\raggedright\arraybackslash}p{.25\linewidth}@{}}
+\toprule
+Tiêu chí & Cách sinh concept & Cách đo concept còn thiếu & Cách sinh đầu vào \\
+\midrule
+EP/BVA & LLM chia lớp hành vi kèm biểu thức, chọn đại lượng, cận biên và bộ đối số danh định thành danh mục concept. & Đánh giá biểu thức lớp và kiểm từng mốc biên trên đầu vào lượt đầu trước oracle. & LLM sinh đầu vào ban đầu cùng danh mục ở lượt một, rồi lấp lớp, biên thiếu và rà điểm mù ngoài danh mục ở lượt hai. \\
+DT & LLM trích 1--4 điều kiện Boolean và lập các hàng tổ hợp quy tắc gốc kèm trạng thái khả thi. & Đối chiếu giá trị \texttt{True} và \texttt{False} của từng hàng khả thi trên đầu vào lượt đầu. & LLM sinh đầu vào theo bảng ở lượt một, rồi bổ sung cho hàng còn trống và điểm mù tương tác ở lượt hai. \\
+ControlFlow & Công cụ tìm đích C1/C2 thiếu trên CFG; LLM đề xuất concept nghĩa vụ gắn yêu cầu đặc tả với dòng lệnh PUT. & Chạy thử trên PUT để tìm cạnh lệch đầu tiên của đích C1/C2 và kiểm biểu thức nghĩa vụ trên lời gọi đã có. & LLM sinh đầu vào thử cho đích ở lượt đề xuất, dựng đầu vào cho đích và nghĩa vụ ở lượt dựng; Hypothesis lấy mẫu từ miền của nghĩa vụ. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Hình~\ref{fig:architecture} minh họa trình tự phối hợp các tiêu chí trong ConceptTesting: hai nhánh chức năng (EP/BVA và DT) sinh và lọc đầu vào qua oracle trước, rồi chuyển các bộ đối số hợp lệ (không kèm đáp án tham chiếu hay kết quả chấm PUT) sang ControlFlow để cập nhật mốc độ phủ C1/C2, chọn đích còn thiếu và đề xuất concept nghĩa vụ. Sau bước oracle của ControlFlow, toàn bộ đầu vào hợp lệ của ba tiêu chí cùng đáp án tham chiếu được gộp thành một bộ ca kiểm thử bổ sung duy nhất để chấm mọi PUT đã vượt bộ kiểm thử cơ sở.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=.56\textheight,keepaspectratio]{diagrams/pipeline.pdf}
+\caption[Tổng quan giải pháp ConceptTesting]{ConceptTesting sinh concept và đầu vào theo tiêu chí chức năng (EP/BVA, DT) rồi lọc qua oracle trước; ControlFlow dùng dấu vết thực thi của các đầu vào này để chọn đích C1/C2 còn thiếu, sinh concept nghĩa vụ và đầu vào bổ sung trước khi gộp toàn bộ ca kiểm thử để chấm PUT.}
 \label{fig:architecture}
 \end{figure}
 
-Hệ thống đọc đề bài và thông tin miền từ benchmark, đồng thời lấy nguồn tham chiếu cho bước oracle. Ngữ cảnh của mỗi bài gồm đặc tả, chữ ký hàm, contract, base test và mã PUT. Trong thực nghiệm HumanEval, pipeline xử lý những bài có đủ mười cài đặt, trong đó ít nhất một cài đặt vượt base test.
+\subsection{Vì sao sinh ca kiểm thử theo concept tạo ra bộ kiểm thử tốt hơn}
 
-Danh mục concept (\textit{concept catalogue}) ghi các lớp tương đương và giá trị biên của EP/BVA, hoặc các điều kiện và quy tắc quyết định của DT. Hệ thống đối chiếu danh mục với các input đã sinh để xác định mục nào đã được thử và mục nào còn thiếu.
+So với cách yêu cầu LLM sinh đầu vào trực tiếp từ đặc tả và mã nguồn (Naive LLM), việc đi qua tầng concept mang lại bốn lợi thế chính.
 
-EP/BVA và DT dùng chung một ngữ cảnh. Hệ thống lược chú thích và docstring khỏi bản mã PUT gửi đi, rồi tính số token của ngữ cảnh và hướng dẫn để chừa chỗ cho phản hồi. Khi cần, hệ thống giảm số PUT được đưa vào ngữ cảnh. Các cấu hình dùng phản hồi từ danh mục concept giữ nguyên ngữ cảnh đã chọn và báo thiếu chỗ nếu prompt vượt giới hạn. ControlFlow dựng ngữ cảnh riêng từ các PUT có đích chưa phủ.
+Thứ nhất, concept phân chia không gian đầu vào có trình tự theo từng tiêu chí kiểm thử. Khi sinh trực tiếp, LLM thường tạo các ví dụ quen thuộc gần với bộ kiểm thử cơ sở và bỏ qua những tình huống ít gặp. Việc yêu cầu mô hình tường minh hóa lớp hành vi, cận biên, tổ hợp điều kiện và nhánh thực thi buộc quá trình sinh phải rà qua từng vùng dễ phát sinh lỗi.
 
-Các nhánh được chọn sinh input cho từng bài. Hệ thống chốt input của tất cả các bài trước khi chạy oracle. Trên HumanEval, sau hai lượt chạy tham chiếu, hệ thống gộp các input được giữ theo khóa chuẩn hóa và ghi các nhánh đã sinh từng input trước khi chấm PUT. Trong các bảng kết quả, ConceptTesting gồm EP/BVA, DT và ControlFlow. Kết quả chính trên HumanEval dùng biến thể ControlFlow theo nghĩa vụ trình bày ở Mục~\ref{sec:obligation-pipeline}. Naive LLM dùng ngữ cảnh chung để sinh đối số trực tiếp và được báo riêng làm baseline.
+Thứ hai, concept có cấu trúc cho phép đo điểm mù tự động trước khi chạy oracle. Nếu chỉ đọc danh sách đầu vào thô hoặc tin vào nhãn tự khai báo của mô hình, rất khó xác định bài toán còn thiếu tình huống nào. Khi mỗi concept gắn với biểu thức điều kiện, khoảng biên, hàng của bảng quyết định hoặc đích dòng, cạnh trên CFG, giải pháp tự đối chiếu được đầu vào đã sinh, chỉ ra những concept còn bỏ trống và đưa lại bản tóm tắt danh mục để mô hình tự rà thêm điểm mù nằm ngoài các biểu thức lượt đầu.
 
-\subsection{Khác biệt về ngữ cảnh giữa HumanEval và MBPP}
+Thứ ba, các nhóm concept kết hợp bổ trợ góc nhìn hộp đen từ đặc tả với góc nhìn hộp trắng từ mã PUT. EP/BVA nhắm tới từng lớp hành vi và mốc sát cận; DT xét tình huống nhiều điều kiện đã thử riêng nhưng có thể xung đột thứ tự ưu tiên khi xuất hiện cùng nhau. Ngay cả khi các tổ hợp chức năng đã được thử, dấu vết thực thi trên từng PUT vẫn có thể chỉ ra một lối rẽ chưa đi qua hoặc một dòng lệnh cần kiểm tra thêm bằng concept nghĩa vụ rút từ đặc tả.
 
-HumanEval cung cấp prompt theo dạng chữ ký hàm, docstring và entry point rõ ràng. Ngữ cảnh giữ phần mô tả hàm cùng chữ ký, rồi bổ sung contract, base test và mã PUT. MBPP cung cấp mô tả bài toán bằng văn bản cùng các test công khai; bước chuẩn bị bổ sung chữ ký để mô hình biết tên hàm và các tham số. Chỉ giao diện của hàm được dùng ở đây; thân lời giải tham chiếu được dành cho oracle.
+Thứ tư, tầng concept làm cầu nối giữa suy luận của LLM với các công cụ phân tích, lấy mẫu và giả thuyết lỗi bám sát mã nguồn. Khi đọc đồng thời đặc tả và mã các PUT đã vượt bộ kiểm thử cơ sở, mô hình ghi rõ giả thuyết lỗi (\texttt{fault\_hypothesis}) hoặc yêu cầu gắn dòng lệnh để tập trung vào chỗ cài đặt dễ lệch đặc tả; đồng thời, phần miền dữ liệu trong concept cho phép chuyển trực tiếp sang Hypothesis để lấy thêm mẫu và dùng \textit{coverage.py} cùng bộ đánh giá biểu thức để xác nhận bằng chứng thực thi.
 
-Prompt MBPP đặt mô tả, chữ ký và ví dụ thành các phần mà mô hình có thể đọc cùng nhau. EP/BVA, DT và ControlFlow gốc dùng các phần này theo cùng cách như trong cấu hình ablation một lượt trên HumanEval. Prompt chỉ đưa ràng buộc miền mà dữ liệu cho phép xác định. Phần đánh giá MBPP trình bày riêng mức kiểm miền thực tế.
+Bên cạnh vai trò định hướng đầu vào của concept, quy trình cũng tách bước sinh bộ đối số khỏi bước gán đáp án bằng chương trình tham chiếu, giúp bộ ca kiểm thử bổ sung tránh sai số do mô hình tự suy đoán kết quả. Các lợi thế trên phản ánh cơ chế thiết kế; hiệu quả thực tế vẫn phụ thuộc chất lượng concept mô hình lập ra và đi kèm chi phí thêm lượt gọi cùng lượng token, nên sẽ được kiểm chứng qua đánh giá tổng thể và phép phân tích thành phần ở Chương~\ref{chap:experiment}. Phần tiếp theo của chương lần lượt trình bày ngữ cảnh dùng chung để xây dựng concept (Mục~\ref{sec:preparation}), chi tiết cách sinh concept và đầu vào cho từng tiêu chí EP/BVA, DT và ControlFlow (Mục~\ref{sec:ep-bva}--\ref{sec:control-flow}), rồi bước chuẩn hóa, gán đáp án qua oracle và chấm PUT (Mục~\ref{sec:evaluation-pipeline}).
 
-\subsection{Ngữ cảnh và hướng dẫn theo concept}
+\section{Ngữ cảnh chung để xây dựng concept}
+\label{sec:preparation}
+
+\subsection{Thành phần ngữ cảnh trên HumanEval và MBPP+}
+
+Ngữ cảnh dùng để xây dựng concept gồm đặc tả bài toán, chữ ký hàm, contract đầu vào, bộ kiểm thử cơ sở và mã các PUT đã vượt bộ kiểm thử cơ sở. Thân cài đặt tham chiếu được tách riêng cho bước gán đáp án ở oracle. Đặc tả và contract xác định hành vi mong đợi và miền đầu vào hợp lệ; bộ kiểm thử cơ sở cho mô hình thấy các lời gọi đã được kiểm tra; mã các PUT gợi ý những chỗ cài đặt có thể hiểu sai đặc tả, chẳng hạn một phép so sánh chặt khiến giá trị tại cận đáng thử. Baseline Naive LLM cũng nhận cùng ngữ cảnh này nhưng sinh đầu vào trực tiếp mà không qua bước xây dựng concept.
+
+EP/BVA và DT dùng chung một ngữ cảnh đầu vào ở lượt đầu. Bước chuẩn bị lược bỏ chú thích và docstring khỏi mã PUT gửi cho mô hình, rồi ước lượng số token để dành chỗ cho phần phản hồi. Nếu vượt giới hạn cửa sổ ngữ cảnh, lời nhắc sẽ giảm số lượng PUT đưa vào. Ở lượt hai, lời nhắc giữ nguyên ngữ cảnh đã chọn của lượt đầu kèm phần phản hồi từ danh mục concept, và dừng bổ sung nếu vượt giới hạn cửa sổ ngữ cảnh. Riêng ControlFlow chuẩn bị ngữ cảnh gồm mã PUT có đánh số dòng, CFG, trạng thái độ phủ, các đích C1/C2 còn thiếu và lời gọi đã có từ bộ kiểm thử cơ sở, EP/BVA và DT ở lượt đề xuất, rồi rút gọn sang mã PUT gắn với đích hoặc concept nghĩa vụ kèm phản hồi đường chạy ở lượt dựng đầu vào.
+
+Đề HumanEval đã cung cấp sẵn chữ ký hàm và docstring, nên lời nhắc giữ nguyên hai phần này cùng contract, bộ kiểm thử cơ sở và mã PUT. Với MBPP+, đề gốc gồm mô tả bằng văn bản và các ca kiểm thử công khai; bước chuẩn bị ghép mô tả, ví dụ với chữ ký hàm để mô hình biết tên hàm và danh sách tham số, đồng thời chỉ nêu các ràng buộc đầu vào có thể xác định từ dữ liệu.
+
+\subsection{Minh họa ngữ cảnh trên HumanEval/125}
 \label{sec:concept-guidance}
 
-Trong ngữ cảnh đầu vào, đặc tả và contract xác định hành vi cùng miền input của bài, test cơ sở cho mô hình thấy những lời gọi đã có, còn mã PUT có thể gợi ra một cách hiểu sai đặc tả, chẳng hạn một phép so sánh chặt ở cận làm cho giá trị ngay tại cận đáng thử. Từ cùng ngữ cảnh này, Naive LLM sinh input trực tiếp thay vì đi qua bước hướng dẫn theo concept.
+Bài tách từ HumanEval/125 ở Chương~\ref{chap:introduction} nhận một chuỗi và áp dụng ba quy tắc trong Bảng~\ref{tab:word-split-rules}. Hàm ưu tiên tách theo khoảng trắng và chỉ tách theo dấu phẩy khi chuỗi thiếu khoảng trắng. Khi vắng cả hai dấu phân cách, hàm đếm chữ cái thường có chỉ số lẻ, với \texttt{a} ở vị trí 0.
 
-Ở lượt đầu, EP/BVA hướng mô hình tìm lớp đầu vào theo hành vi và chọn đại lượng cần thử quanh biên. DT hướng mô hình tìm các tổ hợp điều kiện có thể làm đổi hành động hoặc thứ tự ưu tiên. Giả thuyết về lỗi giúp chọn lớp hoặc quy tắc đáng thử ở cả hai nhánh. Với ControlFlow, hệ thống đối chiếu mã PUT với độ phủ cơ sở để đưa dòng, cạnh chưa phủ và đường gợi ý vào ngữ cảnh. Từ đường gợi ý, mô hình mô tả concept dưới dạng quan hệ giữa các đối số rồi đề xuất cách dựng input đưa PUT tới đích.
+Trong tập PUT đã vượt bộ kiểm thử cơ sở, PUT 4 đếm được hai từ khi tách \texttt{a\textbackslash tb} theo khoảng trắng, nhưng điều kiện rẽ nhánh trả danh sách từ lại đòi hỏi chuỗi phải chứa dấu cách thường. Do thiếu cả dấu cách thường lẫn dấu phẩy, chuỗi đi vào nhánh đếm và hàm trả về \texttt{1}, ứng với chữ \texttt{b}. Theo đặc tả, ký tự tab cũng là khoảng trắng nên đáp án phải là \texttt{['a', 'b']}. Khi đọc đồng thời đặc tả và mã PUT 4 trong ngữ cảnh, mô hình có cơ sở để hình thành concept về ký tự khoảng trắng khác dấu cách thường.
 
-Để hệ thống có thể kiểm các đề xuất, mô hình ghi giá trị dưới tên tham số tương ứng. Một mảng JSON dưới tên tham số danh sách biểu diễn một đối số. Tuple và set có thêm thẻ kiểu để khôi phục đúng đối tượng Python. Mô hình có thể gửi ít input hơn giới hạn để tránh lặp lời gọi.
-
-Sau lượt đầu, EP/BVA và DT loại lời gọi trùng nhau hoặc trùng test cơ sở rồi đối chiếu các đối số với danh mục concept. Khi contract có thể kiểm bằng biểu thức, phép đo chỉ dùng input thỏa contract. EP/BVA kiểm input thuộc lớp nào và đã chạm những mốc biên nào. DT tính giá trị các điều kiện trên đối số để xác định quy tắc khả thi nào đã được thử. Nếu còn đủ chỗ trong cửa sổ ngữ cảnh, lượt hai giữ nội dung ban đầu và thêm bản tóm tắt danh mục, các mục chưa phủ hoặc chưa xác định, các lỗi kiểm tra và input đã giữ. Dựa trên phản hồi này, mô hình được hướng dẫn sinh thêm ca cho các mục còn thiếu và rà các tình huống ngoài danh mục ban đầu. Hệ thống tiếp tục dùng danh mục lượt đầu làm mốc đo độ phủ.
-
-Với ControlFlow, hệ thống chạy thử các input trên PUT có đích. Nếu concept có biểu thức, hệ thống tính biểu thức đó trên các bộ đối số gắn với concept. Dấu vết thực thi cho biết input có thực sự đi qua dòng hoặc cạnh cần phủ hay không. Khi cùng một lô còn đích chưa chạm hoặc lỗi đọc phản hồi và còn lượt sửa, hệ thống gửi lại các đích còn thiếu, concept đã đọc và kết quả kiểm concept. Phản hồi kèm tối đa mười hai quan sát, mỗi quan sát ghi lời gọi đã thử, trạng thái kiểm miền, trạng thái thực thi và các đích đã chạm. Mô hình dùng thông tin này để sửa cách dựng input hoặc điều chỉnh quan hệ đã đề xuất. Sau khi chốt input, hệ thống mới lấy đáp án từ bản tham chiếu và chấm PUT.
-
-Bài HumanEval/125 ở phần Mở đầu nhận một chuỗi và dùng ba quy tắc trong Bảng~\ref{tab:word-split-rules}. Nếu chuỗi có khoảng trắng, hàm trả danh sách từ tách theo khoảng trắng. Nếu thiếu khoảng trắng nhưng có dấu phẩy, hàm tách theo dấu phẩy. Khi thiếu cả hai, hàm đếm chữ cái thường có chỉ số lẻ trong bảng chữ cái, với \texttt{a} ở vị trí 0.
-
-PUT 4 tách chuỗi theo khoảng trắng khi xét số phần, nhưng chỉ trả danh sách từ nếu chuỗi chứa dấu cách thường. Với \texttt{a\textbackslash tb}, thao tác tách cho hai từ. Phép kiểm dấu cách thường lại cho kết quả sai, và chuỗi cũng thiếu dấu phẩy, nên PUT chuyển sang nhánh đếm. Nó trả \texttt{1} vì chỉ có \texttt{b} mang chỉ số lẻ trong bảng chữ cái. Tab thuộc nhóm khoảng trắng nên đáp án theo đặc tả là \texttt{['a', 'b']}. Mục~\ref{sec:demo} trình bày cách ControlFlow chọn input để làm lộ sai khác này.
-
-Hình~\ref{fig:ep-bva} minh họa ngữ cảnh lượt đầu mà EP/BVA và DT dùng chung. Trong đó, mã của mười PUT chiếm 1.441 trong 1.764 token nội dung. Với ControlFlow, Hình~\ref{fig:cf-context} cho thấy kết quả chạy thử được đưa vào ngữ cảnh lượt sửa. Số token trên các hình chỉ tính phần nội dung minh họa. Hướng dẫn hệ thống và định dạng hội thoại dùng thêm token.
+Hình~\ref{fig:ep-bva} minh họa cấu trúc ngữ cảnh lượt đầu mà EP/BVA và DT dùng chung cho HumanEval/125, trong đó mã của mười PUT chiếm 1.441 trong 1.764 token nội dung. Số token trên hình chỉ tính phần nội dung phụ thuộc từng bài; phần chỉ dẫn chung và định dạng hội thoại dùng thêm token.
 
 \begin{figure}[!htbp]
 \centering
@@ -91,126 +94,118 @@ Hình~\ref{fig:ep-bva} minh họa ngữ cảnh lượt đầu mà EP/BVA và DT 
 \label{fig:ep-bva}
 \end{figure}
 
-\section{EP và BVA trong cơ chế sinh hai lượt}
+\section{Sinh concept theo phân hoạch tương đương và giá trị biên}
 \label{sec:ep-bva}
 
-\subsection{EP chọn lớp theo hành vi}
+Nhánh EP/BVA kết hợp hai tiêu chí hộp đen trong cùng một danh mục concept và dùng chung ngân sách sinh đầu vào. Danh mục ghi các lớp tương đương theo quy tắc xử lý của hàm, kèm biểu thức kiểm được, và các mốc biên gắn với bộ đối số danh định (\texttt{nominal}). Các lớp hướng dẫn mô hình chọn đầu vào đại diện. Các mốc biên hướng lượt sinh tới giá trị tại cận và sát cận, nơi dễ xảy ra lỗi lệch đơn vị.
 
-Cả ngày 31 tháng 4 lẫn ngày 31 tháng 5 đều truyền được dưới dạng chuỗi. Hàm kiểm tra ngày phải từ chối ngày thứ nhất và chấp nhận ngày thứ hai. Hai ca cần thuộc hai lớp dù từng trường ngày và tháng cùng nằm trong các khoảng số quen thuộc. Vì vậy, phần EP của prompt yêu cầu đọc quan hệ giữa các tham số, gom đầu vào theo quy tắc xử lý rồi chọn đại diện cho mỗi lớp.
+\subsection{Sinh concept lớp tương đương (EP)}
 
-Ví dụ về bộ lọc phiên bản đi kèm prompt cho thấy khi nào nên tách một lớp để kiểm một giả thuyết lỗi. Với ngưỡng từ 2.0, thêm bản chính thức 1.9 vào danh sách chỉ có bản thử 2.1a1 vẫn phải giữ 2.1a1. Bản 1.9 không qua ngưỡng, nên sau khi lọc vẫn chưa có bản chính thức phù hợp. Một cài đặt loại bản thử ngay khi thấy 1.9 sẽ cho kết quả khác giữa hai danh sách. Ví dụ lấy từ miền khác để mô hình áp dụng cách suy luận vào bài đang xét. Mô hình có thể lưu giả thuyết về thứ tự lọc cùng mô tả lớp~\cite{packagingVersions}.
+Lời nhắc EP yêu cầu LLM đọc đặc tả, contract và mã PUT để phân chia miền đầu vào thành các lớp dự kiến rời nhau theo quy tắc xử lý, thay vì chỉ chia theo kiểu dữ liệu bề mặt. Trong danh mục concept, mỗi lớp tương đương gồm mã định danh (\texttt{E1}, \texttt{E2}, \dots), biểu thức điều kiện đánh giá được trên đúng tên tham số (\texttt{predicate}) và giả thuyết lỗi tùy chọn (\texttt{fault\_hypothesis}). Với một hàm kiểm tra ngày, hai chuỗi đều đúng định dạng như ngày 31 tháng 4 và ngày 31 tháng 5 phải nằm ở hai lớp khác nhau vì quan hệ giữa ngày và tháng quyết định kết quả chấp nhận hay từ chối. Trên bài HumanEval/125, danh mục lượt đầu tách các lớp như \texttt{E1} (\texttt{' ' in txt}) kèm giả thuyết cài đặt chỉ kiểm dấu cách thường mà bỏ sót ký tự khoảng trắng khác như tab hay xuống dòng, \texttt{E2} (\texttt{',' in txt and ' ' not in txt}) cho nhánh dấu phẩy, và \texttt{E3} cho chuỗi không chứa hai dấu phân cách này; chính những biểu thức hẹp như \texttt{E1} cho thấy cần thêm lượt hai rà điểm mù ngoài danh mục ban đầu để kiểm các ký tự khoảng trắng khác dấu cách thường.
 
-\subsection{BVA chọn đại lượng và giữ bối cảnh}
+Mô hình có thể kết hợp giả thuyết về lỗi cài đặt để tách thêm lớp cần kiểm chứng. Ví dụ bộ lọc phiên bản trong lời nhắc minh họa cách suy luận này~\cite{packagingVersions}: với ngưỡng từ 2.0, danh sách chỉ gồm bản thử 2.1a1 và danh sách có thêm bản chính thức 1.9 đều phải giữ lại 2.1a1, vì 1.9 bị loại ở bước lọc nên không thể thay thế bản thử. Một cài đặt loại bản thử ngay khi thấy 1.9 trong đầu vào sẽ cho hai kết quả khác nhau trên hai danh sách này. Từ gợi ý đó, LLM tạo các concept lớp gắn với giả thuyết về thứ tự xử lý hoặc điều kiện lọc cho bài đang xét, rồi chọn bộ đối số đại diện cho từng lớp.
 
-Để thử cận ngày của tháng 4, thay ngày 29 bằng ngày 30 và giữ nguyên tháng, năm, vì đổi cả tháng có thể khiến hai lời gọi kiểm hai quy tắc khác nhau. Phần BVA của prompt yêu cầu mô hình làm tương tự với các lớp đã xác định: trước hết chọn đại lượng cần thử (có thể là giá trị số, độ dài chuỗi, số lần xuất hiện của một phần tử hoặc số chuyển từ chuỗi), cận theo đặc tả và một bộ đối số điển hình. Với cận nguyên hữu hạn, hướng dẫn ưu tiên giá trị tại cận và giá trị kề phía trong lớp, trong khi EP vẫn chọn đại diện ở bên trong lớp; cả hai phần dùng chung ngân sách và mô hình có thể giữ ca khác nếu ca đó phân biệt được một giả thuyết lỗi riêng.
+\subsection{Sinh concept giá trị biên (BVA)}
 
-Trường \texttt{covers} lưu liên kết do mô hình khai báo giữa một bộ đối số với lớp hoặc biên được nhắm tới. Khi gộp các input trùng, hệ thống giữ nguồn của liên kết. EP và BVA dùng chung một tập input trong cấu hình này, nên số PUT phát hiện được tính cho cả nhánh.
+Để sinh concept giá trị biên, lời nhắc BVA yêu cầu mô hình xác định ba yếu tố từ đặc tả và mã PUT: đại lượng cần kiểm tra, các cận hợp lệ của đại lượng đó và một bộ đối số danh định (\texttt{nominal}) dùng làm bối cảnh cố định. Mỗi concept biên trong danh mục mang mã định danh (\texttt{B1}, \texttt{B2}, \dots), tên tham số, phép biến đổi lấy đại lượng (giá trị trực tiếp, độ dài chuỗi hoặc danh sách, số lần xuất hiện của một phần tử kèm giá trị cần đếm, hoặc số đọc ra từ chuỗi), cùng hai cận hữu hạn hoặc danh sách mốc rời rạc. Trên bài HumanEval/125, concept biên \texttt{B1} đặt trên độ dài của \texttt{txt} với các mốc rời rạc \texttt{0, 1, 2, 25, 26} quanh bộ đối số danh định \texttt{"Hello world!"}.
 
-\subsection{Kiểm tra lớp, biên và vòng bổ sung điểm mù}
+Với mỗi cận nguyên hữu hạn, concept BVA ưu tiên kiểm tra đúng giá trị tại cận và giá trị kề phía trong lớp, trong khi giữ các tham số hoặc đại lượng độc lập khác ở bộ đối số danh định. Cách giữ bối cảnh cố định giúp cô lập tác động của phép so sánh tại biên, chẳng hạn đổi ngày từ 29 sang 30 trong cùng tháng 4 và cùng năm để kiểm tra quy tắc độ dài tháng. Trường \texttt{covers} trên mỗi đầu vào lưu mã định danh concept lớp hoặc biên mà mô hình dự định nhắm tới. Hai tiêu chí dùng chung ngân sách và có thể giữ thêm đầu vào nếu nó kiểm tra một giả thuyết lỗi mới. Khi gộp các đầu vào trùng nhau, nhánh giữ lại toàn bộ liên kết nguồn tới các concept tương ứng.
 
-Một input được gắn nhãn lớp vẫn cần thỏa điều kiện của lớp đó. Ở lượt đầu, EP/BVA dùng lược đồ JSON bắt buộc để mô hình trả về tối đa 20 input mới cùng danh mục concept (Hình~\ref{fig:ep-bva-dt-flow}). Danh mục ghi bộ đối số danh định dùng chung (\texttt{nominal}), các lớp rời nhau kèm điều kiện kiểm được và các biên rút từ đặc tả. Với đại lượng đếm, danh mục ghi giá trị cần đếm. Các trường mô tả lớp dài được lược bỏ.
+\subsection{Đo phủ danh mục và sinh bổ sung từ concept còn thiếu}
 
-Sau lượt đầu và trước khi gọi oracle, hệ thống kiểm miền, mã trùng và thứ tự cận, rồi đối chiếu danh mục concept với các input đã giữ để đo độ phủ. Nếu lớp khai báo tập giá trị, khoảng trên đại lượng xác định được hoặc biểu thức điều kiện, bộ đo tính trực tiếp trên đối số đã gắn tên; với lớp chỉ có mô tả bằng lời, nhãn giữ ở trạng thái chưa xác định. Một phần tử thay đổi trong danh sách có thể giữ nguyên độ dài nhưng làm đổi số lần xuất hiện của giá trị đang xét, nên khi kiểm BVA, bộ đo so cả các đại lượng rút ra từ cùng một tham số với bộ đối số danh định, tính mốc tại các cận hữu hạn, tìm giá trị kề và kiểm mốc trong bối cảnh đã khai báo. Với số thực, bước nhảy lấy từ đặc tả nếu có; nếu không, hệ thống dùng giá trị biểu diễn được liền kề.
+Để kiểm chứng tự động các concept mà mô hình đã lập, lượt đầu yêu cầu LLM trả về JSON theo lược đồ bắt buộc gồm một danh mục concept và tối đa 20 đầu vào mới (Hình~\ref{fig:ep-bva-dt-flow}). Danh mục ghi bộ đối số danh định dùng chung (\texttt{nominal}), danh sách concept lớp kèm biểu thức điều kiện kiểm được và danh sách concept biên rút từ đặc tả. Lược đồ lược bỏ các trường giải thích dài để dành ngân sách token cho biểu thức và bộ đối số.
 
-Ở lượt hai, nhánh giữ nguyên tiền tố ngữ cảnh của lượt đầu, bổ sung bản tóm tắt chỉ đọc về danh mục concept ở lượt đầu, danh sách các lớp hoặc biên chưa chạm, chưa xác định, lỗi metadata (không lặp lại mục tiêu đã phủ) cùng các input đã giữ. Lượt này chuyển sang JSON tự do (không áp \texttt{json\_schema} cứng) với tối đa 20 input mới khác biệt (tổng trần giữ lại 40 input mỗi task), để mô hình lấp nốt mục tiêu còn thiếu của lượt một và rà soát thêm các điểm mù ngoài khung lớp và biên đã khai báo. Danh mục của lượt đầu vẫn được giữ nguyên làm chuẩn đo phủ chính thức trên toàn bộ tập input hợp lệ từ cả hai lượt.
+Trước khi chuyển đầu vào sang oracle, nhánh EP/BVA kiểm tra cấu trúc danh mục, miền giá trị, mã định danh trùng và thứ tự cận, đồng thời loại các lời gọi trùng nhau hoặc trùng bộ kiểm thử cơ sở. Vì bước kiểm contract của benchmark được dời sang oracle, phép đo độ phủ trên các lời gọi không trùng của lượt đầu đóng vai trò tạm thời để dẫn lượt hai và chỉ được chốt lại trên tập đầu vào đã qua oracle. Bộ đo tự động đối chiếu từng đầu vào còn lại với danh mục concept dựa trên tập giá trị, khoảng đo được hoặc biểu thức điều kiện, thay vì chỉ dựa vào trường \texttt{covers}. Nếu biểu thức điều kiện gặp lỗi cú pháp hoặc không đánh giá được trên bộ đối số, trạng thái của lớp đó được giữ là chưa xác định.
+
+Với concept biên, bộ đo kiểm riêng từng giá trị tại cận hữu hạn và giá trị kề phía trong, kèm điều kiện các đại lượng liên quan khác giữ đúng giá trị danh định. Trong ví dụ về ngày hợp lệ, đầu vào ngày 30 tháng 4 phủ cận trên, nhưng vẫn cần thêm đầu vào ngày 29 của cùng tháng và năm để phủ giá trị kề phía trong. Khi hai đại lượng cùng lấy từ một tham số, bộ đo vẫn xét đồng thời cả hai: thay một phần tử trong danh sách có thể đổi số lần xuất hiện của giá trị cần đếm dù độ dài danh sách giữ nguyên. Với số thực, bộ đo dùng bước nhảy nêu trong đặc tả nếu có, hoặc giá trị biểu diễn được liền kề.
+
+Lượt hai giữ nguyên ngữ cảnh của lượt đầu và bổ sung phản hồi từ kết quả đo danh mục, gồm bản tóm tắt danh mục concept, các concept lớp và biên chưa phủ hoặc chưa xác định, các lỗi kiểm tra và danh sách đầu vào đã giữ. Nếu lời nhắc mới vẫn nằm trong cửa sổ ngữ cảnh, mô hình trả về JSON tự do gồm phần ghi chú điểm mù (\texttt{gap\_classes\_or\_rules}) trong trường \texttt{catalogue} cùng tối đa 20 đầu vào mới, nâng trần giữ lại lên 40 đầu vào mỗi bài. Nhờ đó, lượt hai vừa lấp các concept còn thiếu trong danh mục lượt đầu, vừa rà những hành vi hợp lệ nằm ngoài các biểu thức ban đầu để ghi nhận concept bổ sung và dựng đối số tương ứng. Phép đo độ phủ sau hai lượt vẫn dùng danh mục concept lượt đầu làm mốc cố định.
 
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth,height=.76\textheight,keepaspectratio]{diagrams/ep-bva-dt-flow.pdf}
-\caption{Luồng sinh input hai lượt của EP/BVA và DT.}
+\caption{Luồng sinh danh mục concept và đầu vào hai lượt của EP/BVA và DT.}
 \label{fig:ep-bva-dt-flow}
 \end{figure}
 
-\section{DT chọn đầu vào theo bảng quyết định}
+\section{Sinh concept theo bảng quyết định}
 \label{sec:dt}
 
-DT dùng ngữ cảnh chung ở Hình~\ref{fig:ep-bva} và đi theo nhánh DT ở Hình~\ref{fig:ep-bva-dt-flow}. Hướng dẫn sinh yêu cầu mô hình lập quy tắc từ các điều kiện có thể xuất hiện đồng thời. Một ca chỉ có khoảng trắng và một ca chỉ có dấu phẩy đều có thể đạt dù cài đặt ưu tiên sai khi gặp cả hai. Tổ hợp có cả hai dấu phân cách cần một ca riêng để kiểm thứ tự ưu tiên.
+Nhánh DT bổ sung cho EP/BVA bằng cách nhắm vào sự tương tác giữa nhiều điều kiện. Trong bài tách từ HumanEval/125, một chuỗi chỉ chứa khoảng trắng và một chuỗi chỉ chứa dấu phẩy đều có thể cho kết quả đúng, ngay cả khi PUT đặt sai thứ tự ưu tiên lúc hai dấu phân cách cùng xuất hiện. Nhánh DT dùng chung ngữ cảnh lượt đầu ở Hình~\ref{fig:ep-bva} và quy trình hai lượt ở Hình~\ref{fig:ep-bva-dt-flow}.
 
-Với mỗi tổ hợp, mô hình ghi nhận tính khả thi, mâu thuẫn với đặc tả hay tình trạng thiếu thông tin; việc ghi rõ tổ hợp mâu thuẫn giúp tránh sinh lời gọi không dùng được. Khi rút gọn bảng, chỉ nên gộp hai quy tắc nếu hành động và thứ tự giữ nguyên dưới cả hai giá trị của điều kiện định bỏ, còn khi nghi cài đặt ưu tiên sai, cần giữ hai input chỉ khác nhau ở điều kiện quyết định để phân biệt hai hành vi.
+\subsection{Sinh concept từ điều kiện và quy tắc quyết định}
 
-Trong ví dụ HTTP của prompt, thẻ phiên bản trong \texttt{If-None-Match} khớp tài nguyên ở cả hai lời gọi nhưng GET nhận mã 304 còn PUT nhận mã 412~\cite{fielding2022http}; vì đổi phương thức làm đổi hành động, hai trường hợp cần được giữ riêng. Ví dụ cũng có trường hợp sự xuất hiện của một điều kiện khiến điều kiện về thời gian mất tác dụng. Khi áp dụng vào một task khác, mô hình phải lấy điều kiện và hành động từ đặc tả của task đó.
+Trong nhánh DT, mỗi concept tương ứng với một hàng tổ hợp điều kiện gốc trong bảng quyết định, gồm tập biểu thức Boolean đánh giá được trên tên tham số (\texttt{C1} đến \texttt{Cn}), giá trị chân trị của hàng, trạng thái khả thi và giả thuyết lỗi (\texttt{fault\_hypothesis}) khi có. Ở lượt đầu, lời nhắc yêu cầu LLM trích từ một đến bốn điều kiện Boolean từ đặc tả và mã PUT, rồi liệt kê toàn bộ các hàng tổ hợp chân trị tương ứng (tối đa $2^4 = 16$ hàng). Trên bài HumanEval/125, mô hình trích bốn điều kiện \texttt{C1} (\texttt{' ' in txt}, kiểm dấu cách thường), \texttt{C2} (\texttt{',' in txt}), \texttt{C3} (\texttt{len(txt) == 0}) và \texttt{C4} (mọi chữ cái đều viết thường) để lập bảng gồm 16 hàng gốc (\texttt{R0000} đến \texttt{R1111}).
 
-Phản hồi lượt đầu của DT tuân theo lược đồ JSON bắt buộc gọn, với tối đa 20 input mới khác biệt. Mô hình tách từ một đến bốn điều kiện Boolean kèm biểu thức trên tên tham số và đánh dấu từng hàng là khả thi, mâu thuẫn hoặc chưa xác định. Một input khớp với một hàng khi mỗi biểu thức trả đúng giá trị \texttt{True} hoặc \texttt{False} mà hàng đó yêu cầu. Một giá trị khác với yêu cầu đủ để bác liên kết giữa input và hàng đó. Nếu còn biểu thức chưa đánh giá được và các giá trị đã tính đều khớp, kết quả đối chiếu vẫn chưa xác định. Trường \texttt{covers} lưu các nhãn do mô hình khai báo. Mẫu số độ phủ là số hàng gốc được đánh dấu khả thi.
+Mô hình gán cho từng hàng tổ hợp một trong ba trạng thái: khả thi, trái với đặc tả hoặc chưa xác định. Nhãn khả thi giúp tập trung lượt sinh vào những tổ hợp dựng được đầu vào hợp lệ. Khi trình bày ngắn gọn như ở Bảng~\ref{tab:word-split-rules}, hai tổ hợp có cùng hành động và cùng thứ tự ưu tiên có thể gộp thành một cột \(R_1\). Tuy nhiên, trong danh mục concept, DT lưu riêng từng tổ hợp gốc để đo độ phủ chính xác từng hàng và phát hiện rõ tổ hợp nào còn thiếu đầu vào. Chẳng hạn, với quy tắc ưu tiên ở HumanEval/125, tách riêng tổ hợp chứa đồng thời dấu cách và dấu phẩy giúp tránh dừng ở chuỗi chỉ có một dấu phân cách; trong thực tế, nếu lượt đầu đánh dấu nhầm các hàng có cả \texttt{C1 = True} và \texttt{C2 = True} là không khả thi, bước rà điểm mù ở lượt hai vẫn cho phép bổ sung concept ưu tiên dấu phân cách để kiểm tra tình huống xung đột này. Khi nghi PUT xử lý sai thứ tự ưu tiên, cặp đầu vào chỉ khác nhau ở đúng một điều kiện giúp phân biệt hai nhánh hành vi.
 
-Sau lượt đầu và trước bước oracle, hệ thống kiểm miền tin cậy, đo phủ quan sát các quy tắc khả thi và trích riêng danh sách quy tắc chưa chạm, chưa xác định cùng các điều kiện gặp lỗi thực thi (không lặp lại phần đã phủ). Khi contract kiểm được, phép đo dùng các input đã qua kiểm miền; ngược lại, kết quả đo chỉ mang tính tạm thời.
+Ví dụ HTTP trong lời nhắc minh họa cách trích concept điều kiện và thứ tự ưu tiên~\cite{fielding2022http}: khi thẻ trong \texttt{If-None-Match} khớp tài nguyên, phương thức GET nhận mã 304 còn PUT nhận mã 412; khi yêu cầu đã có \texttt{If-None-Match}, máy chủ bỏ qua \texttt{If-Modified-Since} ngay cả lúc thẻ không khớp. Dựa theo cách phân tích đó, LLM rút ra các điều kiện và quy tắc quyết định cho bài toán đang xét.
 
-Ở lượt hai, DT giữ nguyên tiền tố ngữ cảnh của lượt đầu và bổ sung bản tóm tắt chỉ đọc về bảng điều kiện, các quy tắc còn thiếu hoặc lỗi thực thi cùng tập input đã giữ. Lượt này cũng dùng JSON tự do (không ép \texttt{json\_schema} cứng và không yêu cầu chép lại bảng quy tắc) với tối đa 20 input mới khác biệt (tổng trần 40 input mỗi task) để bổ sung các tổ hợp điều kiện còn thiếu, đồng thời kiểm các tương tác biên và giả thuyết lỗi nằm ngoài bảng điều kiện lượt một. Bảng quy tắc lượt một giữ nguyên làm chuẩn đo phủ cho toàn bộ tập input hợp lệ sau khi gộp và loại trùng từ cả hai lượt.
+\subsection{Đo phủ bảng quyết định và sinh đầu vào bổ sung}
 
-\section{ControlFlow chọn đích trong mã nguồn}
+Lượt đầu của DT yêu cầu phản hồi JSON theo lược đồ gồm danh mục bảng quyết định (biểu thức các điều kiện Boolean, danh sách các hàng tổ hợp gốc kèm trạng thái) và tối đa 20 đầu vào mới có trường \texttt{covers}. Trước khi chạy oracle, nhánh loại bỏ lời gọi trùng nhau hoặc trùng bộ kiểm thử cơ sở, rồi tự động đối chiếu từng đầu vào còn lại với bảng quyết định.
+
+Một đầu vào được xác nhận khớp một hàng concept khi mọi biểu thức điều kiện đều trả đúng giá trị \texttt{True} hoặc \texttt{False} mà hàng đó yêu cầu. Chỉ một điều kiện cho giá trị lệch cũng đủ bác bỏ liên kết do mô hình khai báo. Nếu các biểu thức đã tính được đều khớp nhưng vẫn còn điều kiện chưa đánh giá được, trạng thái hàng giữ ở mức chưa xác định. Mẫu số đo độ phủ là tổng số hàng gốc được đánh dấu khả thi; vì bước kiểm contract được thực hiện tại oracle, kết quả đo trước oracle đóng vai trò tạm thời để dẫn lượt hai và được đo chốt lại trên tập đầu vào đã qua oracle.
+
+Từ phép đối chiếu trên, DT tạo phản hồi chỉ đọc gồm bản tóm tắt các điều kiện, những hàng khả thi còn thiếu đầu vào, các hàng chưa xác định, điều kiện gặp lỗi khi đánh giá và danh sách đầu vào đã giữ. Nếu cửa sổ ngữ cảnh còn chỗ, lượt hai giữ nguyên ngữ cảnh lượt đầu kèm phần phản hồi này để LLM trả về JSON tự do gồm phần rà điểm mù (\texttt{gap\_classes\_or\_rules}) và tối đa 20 đầu vào mới, nâng tổng trần lên 40 đầu vào mỗi bài. Ở bước này, mô hình vừa sinh đầu vào lấp những hàng concept còn trống, vừa rà các tương tác điều kiện bị biểu thức lượt đầu mô hình hóa quá hẹp hoặc bỏ sót (như bổ sung concept ưu tiên giữa dấu cách và dấu phẩy trên HumanEval/125). Sau khi loại trùng, DT dùng lại chính bảng quyết định của lượt đầu làm mốc đo độ phủ trên tập đầu vào hợp lệ của cả hai lượt.
+
+\section{Sinh concept theo luồng điều khiển}
 \label{sec:control-flow}
 
-\subsection{Tìm dòng và cạnh còn thiếu}
+Khác với hai nhánh chức năng vốn để LLM lập danh mục concept từ đặc tả trước rồi mới đo phủ, nhánh ControlFlow sử dụng dấu vết thực thi trên mã PUT để phát hiện khoảng trống trước, rồi mới yêu cầu LLM xây dựng concept gắn với từng PUT cụ thể. Nhánh giữ các đích C1/C2 chưa phủ trên CFG làm mục tiêu cấu trúc để sinh đầu vào thử, đồng thời xây dựng \textit{concept nghĩa vụ theo đặc tả} gắn một yêu cầu chức năng trong đặc tả với một dòng lệnh trên PUT để kiểm tra cả những phần mã đã được đi qua nhưng chưa thử kỹ.
 
-ControlFlow xét toàn bộ PUT đã vượt base test. Khi đã có số đo cơ sở, nhánh dùng tập dòng và cạnh đã quan sát. Nếu thiếu số đo, nhánh thử lại tối đa 300 lời gọi cơ sở đã ghi cho mỗi PUT. Trạng thái độ phủ vẫn là chưa xác định nếu phép đo chưa đủ. Nếu cấu hình cấp thêm một tập input, nhánh chạy các input đó để cập nhật mốc độ phủ trước khi tìm đích còn thiếu.
+\subsection{Xác định đích C1/C2 còn thiếu trên CFG}
 
-\textit{coverage.py} đọc mã nguồn để lấy các dòng có thể thực thi, cạnh chuyển dòng và số lối ra. ControlFlow nhóm các cạnh theo dòng xuất phát rồi duyệt theo chiều rộng từ lệnh đầu tiên trong thân hàm sau chuỗi mô tả. Với mỗi dòng mới trong phạm vi hàm, nhánh giữ đường đầu tiên tìm được. Dòng thực thi có đường tới và chưa được test cơ sở chạy qua trở thành đích C1. Từ một dòng có nhiều lối ra, cạnh nào chưa được đi qua là đích C2. Mỗi đích đi kèm PUT, vị trí, đoạn mã và đường gợi ý. Đường tìm trên đồ thị vẫn có thể chứa hai điều kiện mâu thuẫn khi chuyển thành giá trị cụ thể.
+ControlFlow phân tích mã của các PUT đã vượt bộ kiểm thử cơ sở. Nhánh gộp độ phủ cơ sở (dùng lại dấu vết sẵn hoặc chạy lại tối đa 300 lời gọi cơ sở đã lưu khi thiếu mốc) với các dòng và cạnh quan sát được khi chạy đầu vào qua oracle của EP/BVA và DT trên PUT của cùng bài. Khi đã có dấu vết cho đúng cặp mã PUT và bộ đối số, nhánh dùng lại kết quả đo sẵn. Trường hợp dấu vết vẫn thiếu, trạng thái độ phủ được ghi là chưa xác định.
 
-\subsection{Prompt khám phá, chạy thử và sửa đề xuất}
+Công cụ \textit{coverage.py} trích danh sách các dòng có thể thực thi, các cạnh chuyển dòng và số lối ra tại từng dòng. ControlFlow nhóm các cạnh theo dòng xuất phát rồi duyệt theo chiều rộng từ lệnh đầu tiên trong thân hàm sau docstring, giữ đường đi đầu tiên tìm thấy tới mỗi dòng mới. Trong các vị trí còn thiếu so với mốc độ phủ, mỗi dòng có đường tới trở thành một đích C1, còn mỗi cạnh xuất phát từ dòng có nhiều lối ra trở thành một đích C2. Mỗi đích đi kèm mã PUT sở hữu, vị trí trong mã và đường gợi ý trên CFG. Vì đồ thị luồng điều khiển chỉ phản ánh cấu trúc tĩnh, một đường gợi ý vẫn có thể chứa các điều kiện khó hoặc không thể thỏa đồng thời bằng một bộ đối số.
 
-ControlFlow xếp đích theo thứ tự phân tích. Để tạo một lô, nhánh lấy tối đa sáu đích đầu danh sách sao cho đích, đường gợi ý, mã PUT liên quan và tối đa mười hai lời gọi cơ sở mỗi PUT cùng vừa cửa sổ ngữ cảnh. Các đích còn lại chuyển sang lô kế tiếp. Một đích chỉ bị bỏ khi gửi riêng vẫn vượt giới hạn. Mỗi lô nhận một lượt sinh đầu. Nếu còn lượt sửa và lô cuối vẫn có đích chưa chạm hoặc lỗi, phản hồi được gửi lại cho lô đó.
-
-Chẳng hạn, ở HumanEval/125, lượt đầu chứa mã PUT 4, các lời gọi cơ sở và đích C2 \(8\rightarrow12\). Phần phản hồi ở lượt sửa chiếm 1.044 trong 1.741 token nội dung vì có thêm concept, kết quả kiểm và các lời gọi đã thử (Hình~\ref{fig:cf-context}).
-
-\begin{figure}[!htbp]
-\centering
-\includegraphics[scale=.70]{diagrams/control-flow-context.pdf}
-\caption{Các khối ngữ cảnh của ControlFlow ở lượt sửa trên HumanEval/125.}
-\label{fig:cf-context}
-\end{figure}
-
-Một bộ đối số có thể thỏa phép so sánh cuối mà vẫn bị chặn bởi điều kiện trước đó. Ở lượt đầu, mô hình dùng mã đích và số dòng để tìm vị trí, lần qua các điều kiện trước đó rồi mô tả concept bằng một quan hệ trên input và cách dựng đối số thỏa quan hệ ấy. Phản hồi có thể thêm biểu thức trên tham số và miền lấy mẫu. Khi quan hệ chỉ diễn đạt được bằng lời, trường biểu thức có thể để trống. Một biểu thức hằng đúng không giới hạn được input.
-
-\begin{figure}[!htbp]
-\centering
-\includegraphics[width=\linewidth,height=.70\textheight,keepaspectratio]{diagrams/control-flow.pdf}
-\caption{Vòng phản hồi ControlFlow. Thông tin về miền, kết quả kiểm concept và đường chạy giúp mô hình sửa đề xuất.}
-\label{fig:cf-mechanism}
-\end{figure}
-
-Bộ giải mã đối chiếu mã đích, dòng và chữ ký trước khi nhận các trường của concept, đồng thời yêu cầu biểu thức dùng cú pháp được phép, phụ thuộc vào tham số và miền lấy mẫu gắn đúng tên tham số của hàm. Hypothesis có thể lấy thêm mẫu từ mô tả đó, chẳng hạn danh sách có giới hạn độ dài và kiểu phần tử. Một input trực tiếp vẫn được xét dù mô tả concept đi kèm có lỗi; nếu cả hai nguồn đưa cùng bộ đối số, hệ thống thử một lần và lưu cả hai nguồn. Sau khi bỏ lời gọi trùng với test cơ sở, lượt chạy ưu tiên input trực tiếp trong phần ngân sách còn lại.
-
-Sau khi chạy thử input trên các PUT sở hữu đích, nhánh so dòng và cạnh đã đi qua với vị trí C1/C2. Ngân sách mặc định là 64 lượt quan sát input--PUT cho đề xuất của mô hình, và nhánh có thể tăng ngân sách để dự trữ một lượt quan sát cho mỗi PUT ở mỗi lô mới, còn Hypothesis có tối đa 40 lượt lấy mẫu dùng chung trong một bài. Lượt sửa nhận các đích còn thiếu, lỗi giải mã, kết quả kiểm concept và tối đa mười hai quan sát gồm đối số, tình trạng miền, trạng thái chạy và các đích đã chạm (Hình~\ref{fig:cf-mechanism}).
-
-Dựa trên các dòng và cạnh quan sát được khi chạy PUT, ControlFlow ưu tiên input hợp lệ phủ thêm đích rồi dùng chỗ còn lại cho các input hợp lệ khác. Số input tối đa là mức lớn hơn giữa ngân sách đã cấu hình và số đích đã xếp lô cộng 10.
-
-\section{Kết hợp nghĩa vụ theo đặc tả với đích cấu trúc}
+\subsection{Sinh concept nghĩa vụ theo đặc tả và dựng đầu vào bổ sung}
 \label{sec:obligation-pipeline}
 
-Một dòng đã được phủ vẫn có thể thực hiện sai một yêu cầu của đề bài. Chẳng hạn, test có thể đã đi qua phép cộng nhưng chưa thử hai phần tử bằng nhau trong bài yêu cầu tính mọi lần xuất hiện. Ở cấu hình kết hợp nghĩa vụ theo đặc tả dùng cho kết quả chính trên HumanEval, ControlFlow dùng đặc tả và mã PUT để mô tả điều kiện kích hoạt tình huống đó. Nhánh đồng thời dùng đích C1/C2 để tìm thêm đường chạy mà test cơ sở chưa đi qua.
+Các đích C1/C2 cho biết những đoạn mã mà bộ đầu vào hiện có chưa đi qua. Tuy nhiên, một dòng đã được phủ vẫn có thể xử lý sai với một bộ đối số khác. Chẳng hạn, trên bài HumanEval/125, ngay cả khi EP/BVA và DT đã phủ hết các đích C1/C2 của bài, nhánh vẫn đề xuất concept nghĩa vụ \texttt{O3} gắn yêu cầu đếm chữ cái thường có vị trí lẻ với dòng 26 của PUT~3 (lời gọi đệ quy ở nhánh đếm), yêu cầu thử chuỗi không chứa dấu cách hay dấu phẩy nhưng trộn chữ số với chữ thường để kiểm tra xem phép đệ quy có bỏ qua đúng ký tự không phải chữ cái hay không. Nhờ mở rộng sang \textit{concept nghĩa vụ theo đặc tả}, mỗi nghĩa vụ gắn một yêu cầu rút từ đặc tả với một dòng lệnh thực thi trên PUT, giúp giải pháp tiếp tục sinh thêm đầu vào bổ sung cả khi mọi đích C1/C2 đã được phủ (Hình~\ref{fig:obligation-pipeline}).
 
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=.94\linewidth,height=.66\textheight,keepaspectratio]{diagrams/obligation.pdf}
-\caption{Hai lượt sinh ở cấu hình kết hợp nghĩa vụ theo đặc tả và đích C1/C2.}
+\caption{ControlFlow cập nhật độ phủ sau EP/BVA và DT để chọn đích C1/C2, đề xuất concept nghĩa vụ theo đặc tả và dựng đầu vào bổ sung.}
 \label{fig:obligation-pipeline}
 \end{figure}
 
-Ở lượt đề xuất, mô hình dùng đặc tả, contract, tên tham số, mã PUT có số dòng, CFG và các lời gọi cơ sở. Nhánh chọn tối đa sáu đích luân phiên giữa các PUT được đưa vào ngữ cảnh. Mô hình đề xuất tối đa sáu nghĩa vụ. Với mỗi nghĩa vụ, nó trích một yêu cầu của đề, gắn vào dòng thực thi của một PUT rồi nêu tình huống, cách dựng input và một trường hợp mà thao tác đó là đúng. Ví dụ đối chiếu giúp phân biệt hai yêu cầu như đếm mọi lần xuất hiện và đếm các giá trị khác nhau. Khi có đích C1/C2, phản hồi đặt input cụ thể ở đầu để bộ đọc còn có thể giữ các bản ghi đối số hoàn chỉnh nếu phần mô tả phía sau bị lỗi.
+Quy trình gồm hai lượt: lượt đề xuất concept và lượt dựng đầu vào. Ở lượt đề xuất, mô hình đọc đặc tả, contract, tên tham số, mã PUT có đánh số dòng, CFG và một số lời gọi đã có từ bộ kiểm thử cơ sở, EP/BVA và DT. Ngoài CFG, ngữ cảnh lượt đề xuất bổ sung thông tin phân tích tĩnh về vị trí gán và sử dụng biến chỉ với vai trò gợi ý đọc mã, còn mốc độ phủ và việc chọn đích cấu trúc vẫn hoàn toàn dựa trên CFG. Nhánh chọn tối đa sáu đích C1/C2 luân phiên giữa các PUT nằm trong cửa sổ ngữ cảnh. Từ ngữ cảnh này, mô hình đề xuất tối đa sáu concept nghĩa vụ. Mỗi concept nghĩa vụ có cấu trúc gồm mã PUT và số dòng thực thi (\texttt{program\_id}, \texttt{line}), yêu cầu trích từ đặc tả (\texttt{requirement}), mẫu biểu thức hoặc thao tác nghi ngại trên mã (\texttt{pattern}), kịch bản và cách dựng đối số (\texttt{scenario}, \texttt{instruction}), trường hợp đối chiếu (\texttt{counterexample}), kèm biểu thức điều kiện trên đối số (\texttt{predicate}) và miền lấy mẫu (\texttt{strategies}) nếu biểu diễn được. Với nghĩa vụ \texttt{O3} ở HumanEval/125 nêu trên, biểu thức điều kiện kiểm chuỗi dài hơn hai ký tự, không có dấu cách hay dấu phẩy, đồng thời chứa cả chữ số lẫn chữ thường, còn miền lấy mẫu hướng dẫn Hypothesis sinh chuỗi dài 5--8 ký tự từ bảng \texttt{abc123}. Khi bài còn đích C1/C2, mô hình đặt các đầu vào thử cho đích ở phần đầu phản hồi để bộ giải mã vẫn thu được bộ đối số hoàn chỉnh nếu phần mô tả phía sau bị lỗi. Nếu phản hồi lượt đề xuất không đọc được, nhánh cho phép gọi lại mô hình tối đa một lần.
 
-Đối với nghĩa vụ có biểu thức trên đối số, hệ thống kiểm hai điều kiện trên các lời gọi cơ sở: đối số phải thỏa biểu thức và dấu chạy phải tới dòng đã gắn; khi thiếu biểu thức hoặc dấu chạy, kết quả là chưa xác định. Với mỗi đích C1/C2, hệ thống có thể thử một input mới từ lượt đầu trên PUT sở hữu đích rồi chuyển trạng thái đích sang lượt dựng input: nếu đã chạy xong và trượt đích, phản hồi chỉ ra cạnh đầu tiên trong đường gợi ý chưa quan sát được cùng các lối ra đã thấy để mô hình giữ các điều kiện trước và đổi đối số tại chỗ rẽ cần thử.
+Giữa hai lượt, ControlFlow kiểm chứng tự động cả đích cấu trúc lẫn concept nghĩa vụ. Với mỗi concept nghĩa vụ có biểu thức điều kiện, nhánh đối chiếu các lời gọi đã có xem có lời gọi nào vừa thỏa biểu thức vừa thực sự đi qua dòng đã gắn hay không; nếu thiếu biểu thức hoặc dấu vết thì giữ trạng thái chưa xác định. Với mỗi đích C1/C2, nhánh chạy thử tối đa một đầu vào mới từ lượt đề xuất trên PUT sở hữu đích. Nếu lần chạy kết thúc bình thường nhưng chưa chạm đích, bộ đo trích ra cạnh đầu tiên chưa quan sát trên đường gợi ý cùng những lối ra đã thấy tại điểm rẽ đó. Phản hồi này giúp mô hình biết cần giữ nguyên các điều kiện trước đó và chỉ điều chỉnh đối số tại đúng điểm rẽ bị lệch.
 
-Nếu phản hồi đầu chưa đọc được, hệ thống có thể yêu cầu tạo lại một lần. Lượt dựng input ưu tiên giữ mã của PUT sở hữu đích hoặc nghĩa vụ và nhận phần mô tả đã rút gọn để còn chỗ cho các bộ đối số. Mô hình thử đích còn thiếu trước, sau đó dùng ngân sách còn lại cho ca đối chiếu theo đặc tả. Hệ thống kiểm miền, bỏ trùng với lời gọi cơ sở và thử các input trên PUT liên quan trong tối đa 64 lượt quan sát, tính cả các lượt thử trước đó. Nó ưu tiên input chạm thêm đích hoặc nghĩa vụ. Giới hạn hai mươi input áp dụng cho phần mô hình sinh. Mẫu Hypothesis từ các miền có thể diễn giải được dùng ngân sách lấy mẫu riêng và vẫn chịu giới hạn quan sát chung. Các input cuối đi qua cùng quy trình oracle. Trong lần chạy chính trên HumanEval, prompt còn yêu cầu xét độ sâu đệ quy, mức tăng chi phí theo kích thước đầu vào, độ chính xác số thực và giả định về chuỗi hoặc bảng mã. Khi các lời gọi cơ sở đã chạm toàn bộ nghĩa vụ được chọn, nhánh vẫn giữ các nghĩa vụ đó để dựng thêm input đối chiếu.
+Ở lượt dựng đầu vào, ngữ cảnh giữ lại mã PUT gắn với đích hoặc concept nghĩa vụ và rút gọn mô tả để dành chỗ cho việc sinh đối số. ControlFlow chuyển sang lượt này các đích C1/C2 chưa phủ kèm dấu vết cạnh lệch và các concept nghĩa vụ chưa được thử hoặc chưa xác định từ tập lời gọi hiện có (như nghĩa vụ \texttt{O3} trên HumanEval/125, sau đó được phủ bởi các đầu vào như \texttt{'a1b2c'}); nếu mọi nghĩa vụ đều đã có lời gọi thỏa, nhánh dùng lại chúng để dựng đầu vào đối chiếu mới. Mô hình dựng đầu vào cho các đích C1/C2 trước, sau đó dành phần ngân sách còn lại cho các concept nghĩa vụ nhằm đối chiếu hành vi của PUT với đặc tả, ưu tiên các tình huống dễ làm lộ sai số, lỗi làm tròn hoặc giả định sai về chuỗi và bảng mã, đồng thời giữ kích thước đối số hợp lý.
 
-\section{Chốt dữ liệu, tạo oracle và xác nhận sai khác}
+Sau lượt dựng, ControlFlow kiểm miền, loại lời gọi trùng với bộ kiểm thử cơ sở hoặc trùng đầu vào từ EP/BVA và DT, rồi chạy thử trên PUT liên quan trong giới hạn 64 lượt quan sát (tính cả lần thử giữa hai lượt). Lượt này giữ tối đa 20 đầu vào do mô hình sinh, cùng các mẫu bổ sung do Hypothesis lấy từ miền lấy mẫu mô tả trong concept (có ngân sách lấy mẫu riêng nhưng cùng chịu trần quan sát). Đầu vào phủ thêm một đích C1/C2 hoặc một concept nghĩa vụ mới được ưu tiên giữ lại trước khi đưa qua oracle chung.
+
+\section{Tạo bộ ca kiểm thử bổ sung và chấm PUT}
 \label{sec:evaluation-pipeline}
+
+Sau khi các tiêu chí sinh ra tập đầu vào ứng viên từ concept, giải pháp chuẩn hóa bộ đối số, loại trùng, gán đáp án bằng chương trình tham chiếu để tạo thành bộ ca kiểm thử bổ sung, rồi chấm trên toàn bộ tập PUT đã vượt bộ kiểm thử cơ sở (Hình~\ref{fig:task-flow}).
 
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=.95\linewidth,height=.63\textheight,keepaspectratio]{diagrams/evaluation.pdf}
-\caption{Hai lượt tham chiếu xác định đáp án, còn lượt chạy lại PUT xác nhận kết quả bất thường.}
+\caption{Trong cài đặt hiện hành trên HumanEval, oracle lấy đáp án qua một lượt chạy tham chiếu. Bộ chấm chạy lại PUT với đầu vào gây thất bại để xác nhận sai khác.}
 \label{fig:task-flow}
 \end{figure}
 
-Bộ giải mã thử đọc JSON trước. Khi cấu trúc phản hồi cho phép, nó có thể đọc literal Python dưới dạng dữ liệu. Hệ thống lấy chữ ký hàm từ cây cú pháp, gắn đối số theo tên và điền giá trị mặc định. Bước này cũng kiểm tham số thừa hoặc thiếu, độ lồng của dữ liệu và số thực hữu hạn. Hệ thống kiểm riêng trường \texttt{catalogue} chứa danh mục concept, nên một bộ đối số vẫn có thể được đem chấm khi trường mô tả quy tắc bị lỗi.
+\subsection{Giải mã, chuẩn hóa và tạo khóa loại trùng đầu vào}
 
-Để tạo khóa trên HumanEval, hệ thống gắn mỗi đối số vào tham số theo chữ ký hàm rồi điền giá trị mặc định. Quy tắc này áp dụng cho cả lời gọi base test và input đưa vào oracle. Với chữ ký minh họa \texttt{f(x, step=1)}, lời gọi \texttt{f(2)} và \texttt{f(step=1, x=2)} cùng gán \texttt{x=2} và \texttt{step=1}, nên có cùng khóa.
+Để mỗi đề xuất chuyển thành lời gọi hàm hợp lệ, mô hình ghi giá trị theo đúng tên tham số; một mảng JSON dưới tên tham số danh sách được đọc thành một đối số, còn tuple và set đi kèm thẻ kiểu để khôi phục đúng đối tượng Python. Mô hình cũng có thể trả ít đầu vào hơn giới hạn để tránh lặp lời gọi. Bộ giải mã đọc JSON trước và chỉ đọc literal Python khi cấu trúc phản hồi cho phép. Dựa vào chữ ký hàm trong cây cú pháp, bước chuẩn hóa gắn đối số theo tên tham số, điền giá trị mặc định và kiểm tra tham số thiếu hoặc thừa, độ lồng dữ liệu cùng tính hữu hạn của số thực. Danh mục concept trong trường \texttt{catalogue} được kiểm tra tách riêng, nên các bộ đối số hợp lệ vẫn được giữ lại ngay cả khi phần mô tả quy tắc gặp lỗi.
 
-Mỗi giá trị đi vào khóa cùng tên kiểu dữ liệu. Vì vậy, \texttt{True}, \texttt{1} và \texttt{1.0} có ba biểu diễn riêng. Với dữ liệu lồng nhau, hệ thống áp dụng quy tắc này cho từng phần tử, giữ thứ tự của list và tuple, rồi sắp các mục của dict và set theo biểu diễn đã chuẩn hóa. Chuỗi định danh vì thế ổn định cả khi thứ tự duyệt set hoặc thứ tự chèn vào dict thay đổi. Nếu đặc tả có xét thứ tự chèn vào dict, hai lời gọi chung khóa vẫn có thể cần kiểm riêng.
+Để không chấm lặp lại cùng một đầu vào giữa các tiêu chí hoặc trùng với bộ kiểm thử cơ sở, giải pháp chuẩn hóa mỗi bộ đối số thành khóa định danh:
+\begin{itemize}
+    \item \textbf{Trên HumanEval}, khóa được tạo từ bộ đối số đã gắn theo chữ ký và điền đủ giá trị mặc định cho cả bộ kiểm thử cơ sở lẫn đầu vào đưa vào oracle. Chẳng hạn, với \texttt{f(x, step=1)}, hai lời gọi \texttt{f(2)} và \texttt{f(step=1, x=2)} cùng ánh xạ về \texttt{x=2, step=1} nên có chung khóa. Mỗi giá trị mang kèm tên kiểu dữ liệu để phân biệt \texttt{True}, \texttt{1} và \texttt{1.0} ở mọi cấp lồng nhau. Phép chuẩn hóa giữ nguyên thứ tự phần tử của \texttt{list} và \texttt{tuple}, đồng thời sắp các mục của \texttt{dict} và \texttt{set} theo biểu diễn đã chuẩn hóa để khóa ổn định khi thứ tự duyệt thay đổi (nếu đặc tả phụ thuộc thứ tự chèn của \texttt{dict}, hai lời gọi chung khóa vẫn có thể cần xét riêng).
+    \item \textbf{Trên MBPP+}, bước chuẩn hóa kiểm chữ ký rồi chuyển bộ đối số có tên sang chuỗi JSON đã sắp khóa từng đối tượng, mã hóa UTF-8 và băm SHA-256. Cách này bất biến với thứ tự trường trong JSON, nhưng việc bỏ trống một tham số mặc định và ghi tường minh giá trị mặc định đó tạo ra hai khóa khác nhau.
+\end{itemize}
 
-Trước khi chạy thử, ControlFlow lọc đề xuất bằng khóa gồm tên tham số, kiểu và biểu diễn literal của giá trị đã gắn. Ở bước này, hai dict khác thứ tự chèn có thể được giữ để thử riêng. Bước gộp cuối dùng khóa đã chuẩn hóa tại oracle.
+\subsection{Gán đáp án qua oracle và chấm xác nhận sai khác}
 
-Trên MBPP, hệ thống kiểm chữ ký rồi ghi bộ đối số có tên thành JSON với khóa của mỗi đối tượng được sắp xếp. Chuỗi JSON được mã hóa bằng UTF-8 và băm SHA-256. Đổi thứ tự các trường vẫn cho cùng chuỗi để băm. Việc bỏ trống một đối số mặc định và ghi tường minh giá trị đó tạo hai biểu diễn JSON khác nhau trong phép gộp MBPP.
+Khi một lượt sinh kết thúc, giải pháp chốt danh sách đầu vào trước khi gọi oracle. Trong cài đặt hiện hành trên HumanEval, oracle kiểm ràng buộc miền rồi lấy đáp án từ một lượt chạy chương trình tham chiếu HumanEval+. Oracle giữ các lời gọi cho đáp án biểu diễn được trong thời hạn chạy, loại lời gọi trùng với bộ kiểm thử cơ sở, gộp phần còn lại theo khóa và lưu nguồn sinh. Chương~\ref{chap:experiment} ghi số lượt chạy tham chiếu trong các thực nghiệm đã thực hiện.
 
-Sau khi chốt input, hệ thống chuyển sang bước lấy đáp án bằng oracle (Hình~\ref{fig:task-flow}). Trên HumanEval, hệ thống kiểm ràng buộc của task rồi chạy bản tham chiếu HumanEval+ hai lần. Một input được giữ nếu cả hai lượt cho cùng khóa đối số, cùng đầu ra và lời gọi chưa xuất hiện trong test cơ sở. Các bản trùng được gộp theo khóa, kèm danh sách nhánh đã sinh input. Nếu có danh mục concept, hệ thống dùng các input còn lại để kiểm lớp, biên và quy tắc trước khi chấm PUT. Trên MBPP, hệ thống cũng chốt đối số trước khi chạy tham chiếu hai lần. Mục~\ref{sec:mbpp-results} ghi giới hạn của phép chấm về kiểm miền và lọc input trùng base test.
+Sau bước oracle của hai nhánh chức năng, EP/BVA và DT chuyển các bộ đối số hợp lệ (không kèm đáp án hay kết quả chấm PUT) sang ControlFlow để cập nhật mốc độ phủ. Các đầu vào mới do ControlFlow sinh tiếp tục đi qua cùng oracle, rồi được hợp với đầu vào hợp lệ của hai nhánh chức năng theo từng bài. Mỗi đầu vào hợp lệ đi kèm đáp án tham chiếu tạo thành một ca kiểm thử bổ sung. Với các nhánh chức năng, phép đo danh mục kiểm tra lại độ phủ lớp, biên và quy tắc trên đúng tập đầu vào đã qua oracle. Trên MBPP+, đầu vào cũng được chốt trước khi lấy đáp án. Mục~\ref{sec:mbpp-results} trình bày cách lấy đáp án và lọc đầu vào trong các lần chạy MBPP+.
 
-Bộ chấm chạy tập input hợp lệ trên mọi PUT vượt base test của bài theo quy tắc so sánh của task, gồm cả sai số cho phép với số thực. Nếu lượt đầu sai giá trị, sinh ngoại lệ hoặc quá giờ, bộ chấm chạy lại chính input đó với cùng seed. Hai lượt bất thường xác nhận một phát hiện. Hai trạng thái khác nhau được ghi nhận là thiếu ổn định. Một nhánh được tính là phát hiện PUT khi có ít nhất một input của nhánh đạt điều kiện xác nhận.
+Bộ chấm chạy toàn bộ các ca kiểm thử bổ sung trên mọi PUT đã vượt bộ kiểm thử cơ sở và đối chiếu kết quả thực tế với đáp án tham chiếu theo quy tắc của từng bài, có xét dung sai số thực khi áp dụng. Nếu lượt chạy đầu trả sai giá trị, phát sinh ngoại lệ hoặc quá giờ, bộ chấm chạy lại cùng đầu vào và seed ban đầu. Khi PUT thất bại ở cả hai lượt, chương trình đó được tính là phát hiện của bộ kiểm thử hợp nhất. Trường hợp trạng thái thay đổi giữa đạt, sai giá trị, ngoại lệ và quá giờ qua hai lượt được đánh dấu là thiếu ổn định, trong đó hai giá trị trả về sai khác nhau vẫn thuộc cùng trạng thái sai giá trị.

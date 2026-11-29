@@ -1,42 +1,42 @@
-\chapter{Cơ sở lý thuyết}
+\chapter{Cơ sở lý thuyết và các nghiên cứu liên quan}
 \label{chap:background}
 
-\section{Ca kiểm thử, miền đầu vào và oracle}
-\label{sec:testing-concepts}
-
-Với một hàm, ca kiểm thử ghi bộ đối số và đầu ra mong đợi~\cite[tr.~7--8]{pham2014kiemthu}. Khi xác định đầu vào, kiểm riêng từng đối số nhiều lúc chưa đủ: chẳng hạn cặp ngày 31, tháng 4 đều là số nguyên, nhưng kết hợp lại thì nằm ngoài miền ngày hợp lệ. Sau khi có đầu vào hợp lệ, \textit{test oracle} đảm nhận việc đối chiếu kết quả thực tế với yêu cầu của bài~\cite{istqb2024}.
-
-\section{Benchmark đánh giá sinh mã Python}
+\section{Sinh mã nguồn bằng mô hình ngôn ngữ lớn}
 \label{sec:code-benchmarks}
 
-Với HumanEval và MBPP, mô hình đọc yêu cầu viết một hàm Python, rồi bộ chấm chạy các unit test trên hàm trả về để kiểm tra hành vi. Hai bộ này thuộc nhóm benchmark đánh giá sinh mã bằng thực thi (\textit{execution-based code generation benchmarks})~\cite{chen2021evaluating,austin2021program}.
+Với một bài lập trình hàm, LLM nhận chữ ký và mô tả yêu cầu rồi sinh mã nguồn. Chữ ký quy định giao diện gọi hàm, còn đặc tả nêu hành vi hàm phải thực hiện. HumanEval và MBPP kiểm tra hành vi đó bằng cách chạy các ca kiểm thử trên từng lời giải~\cite{chen2021evaluating,austin2021program}.
 
-HumanEval gồm 164 bài do tác giả tự viết, mỗi bài có chữ ký hàm, docstring, lời giải tham chiếu và bộ unit test; trong khi đó, MBPP (\textit{Mostly Basic Programming Problems}) gồm 974 bài Python ngắn ở mức lập trình cơ bản, với mỗi bài gốc gồm một mô tả ngắn, một lời giải và ba ca kiểm thử~\cite{chen2021evaluating,austin2021program}.
+HumanEval gồm 164 bài do tác giả viết. Mỗi bài có chữ ký hàm, docstring, lời giải tham chiếu và các ca kiểm thử đơn vị. MBPP (\textit{Mostly Basic Programming Problems}) gồm 974 bài Python ở mức cơ bản. Mỗi bài gốc cung cấp một mô tả ngắn, một lời giải và ba ca kiểm thử~\cite{chen2021evaluating,austin2021program}.
 
-EvalPlus phát triển HumanEval+ và MBPP+ để tăng số ca kiểm tra độ đúng của mỗi lời giải~\cite{liu2023evalplus,evalplusMbppDataset}. Khóa luận lọc PUT bằng base test, rồi dùng cài đặt tham chiếu của các bộ dữ liệu mở rộng để lấy đáp án cho input do ConceptTesting sinh. Thiết lập này đo số cài đặt bị phát hiện thêm so với base test. Trên MBPP, lần chạy dùng tập 378 task của MBPP+ và các ca cơ sở đi kèm~\cite{mbppplusRelease}.
+Chỉ số pass@\(k\) ước lượng xác suất có ít nhất một lời giải vượt bộ kiểm thử khi chọn \(k\) lời giải cho một bài. Điểm này phụ thuộc vào cả chất lượng mã lẫn những hành vi mà bộ kiểm thử kiểm tra được. EvalPlus mở rộng HumanEval và MBPP thành HumanEval+ và MBPP+ để thử thêm các đầu vào mà bộ cơ sở ít hoặc chưa xét~\cite{chen2021evaluating,liu2023evalplus,evalplusMbppDataset}.
 
-\section{Kiểm thử chức năng}
+Bảng xếp hạng EvalPlus ghi nhận GPT-4o bản tháng 8/2024 đạt pass@1 72,2\% trên MBPP+ khi dùng giải mã tham lam~\cite{evalplusLeaderboard}. Trong báo cáo tháng 10/2026, Li tính tỷ lệ lời giải đạt trong năm mẫu của từng bài rồi lấy trung bình trên 378 bài MBPP+. Ở mức suy luận trung bình, GPT-6 Luna và Claude Haiku 5.5 lần lượt đạt pass@1 84,3\% và 84,7\% trong phép đo này~\cite{li2026mercuryCoding}.
+
+\section{Các tiêu chí kiểm thử}
 \label{sec:functional-techniques}
+\label{sec:testing-concepts}
 
-Kiểm thử chức năng lấy hành vi trong đặc tả làm căn cứ chọn ca. Theo cách tiếp cận hộp đen, người kiểm thử xác định giá trị cần đưa vào và kết quả cần quan sát từ các quy tắc của bài. Do đó, một bộ ca có thể dùng cho nhiều cài đặt cùng đặc tả~\cite[tr.~12--14]{pham2014kiemthu}.
+Một ca kiểm thử hàm gồm một bộ đối số và kết quả mong đợi~\cite[tr.~7--8]{pham2014kiemthu}. Tính hợp lệ có thể phụ thuộc vào cả bộ đối số. Chẳng hạn, ngày 31 và tháng 4 đều thuộc các khoảng chấp nhận được khi xét riêng, nhưng chúng ghép thành một ngày không tồn tại. Với bộ đối số đã chọn, \textit{oracle} giúp xác định kết quả thực tế có phù hợp với yêu cầu hay không~\cite{istqb2024}.
+
+Khi chọn đầu vào theo đặc tả, người kiểm thử có thể xét các lớp giá trị, các mốc sát biên hoặc tổ hợp điều kiện có thể đổi hành vi. Bộ kiểm thử chức năng vì thế có thể dùng cho nhiều cài đặt cùng đặc tả. Nếu có mã nguồn, luồng điều khiển còn cho biết những đường chạy cần thử trên từng cài đặt~\cite[tr.~12--14]{pham2014kiemthu}.
 
 \subsection{Phân hoạch tương đương}
 
-Phân hoạch tương đương (EP) chia miền thành các lớp rời nhau. Các giá trị trong cùng một lớp tuân theo cùng quy tắc xử lý, nên có thể chọn một giá trị đại diện để thử. Cần tách lớp khi tìm thấy điều kiện làm thay đổi quy tắc cần kiểm~\cite[tr.~131--133]{pham2014kiemthu}.
+Phân hoạch tương đương (EP) chia miền thành các lớp rời nhau. Mọi giá trị trong một lớp tuân theo cùng quy tắc xử lý, nên có thể chọn một giá trị đại diện để thử. Cần tách lớp khi tìm thấy điều kiện làm thay đổi quy tắc cần kiểm~\cite[tr.~131--133]{pham2014kiemthu}.
 
-Chẳng hạn, hai chuỗi \texttt{"a b"} và \texttt{"a,b"} dài bằng nhau nhưng thuộc hai lớp khác nhau: chuỗi đầu đại diện cho lớp tách theo khoảng trắng, còn chuỗi thứ hai đại diện cho lớp có dấu phẩy và thiếu khoảng trắng; riêng \texttt{"abc"} thuộc lớp thứ ba vì thiếu cả hai dấu phân cách.
+Trong bài tách từ, \texttt{"a b"} thuộc lớp tách theo khoảng trắng, còn \texttt{"a,b"} thuộc lớp tách theo dấu phẩy khi chuỗi thiếu khoảng trắng. Hai chuỗi cùng độ dài nhưng hàm xử lý chúng theo hai quy tắc khác nhau. Chuỗi \texttt{"abc"} đại diện cho lớp vắng cả hai dấu phân cách.
 
 \subsection{Phân tích giá trị biên}
 
-BVA thông thường lấy một bộ đối số danh định làm mốc (tức các giá trị điển hình trong miền), giữ nguyên các đối số khác rồi lần lượt đưa đại lượng đang xét về hai cận và hai giá trị kề phía trong, vì một lỗi so sánh lệch một đơn vị có thể chỉ xuất hiện ở các mốc này~\cite[tr.~122--126]{pham2014kiemthu}.
+Để thử một biên, BVA thông thường giữ các đối số khác ở giá trị điển hình, rồi thay đổi đại lượng đang xét. Với một khoảng hữu hạn, các mốc cần thử gồm hai cận và hai giá trị kề phía trong. Những mốc này có thể làm lộ một phép so sánh lệch đơn vị~\cite[tr.~122--126]{pham2014kiemthu}.
 
-Với tháng \(m\) trong khoảng từ 1 đến 12, ta giữ cố định ngày 15 và cùng một năm, lấy tháng 6 làm mốc rồi lần lượt thử 1, 2, 11 và 12; nếu trong mã dùng \(m < 12\) thay cho \(m \le 12\), ca tháng 12 sẽ làm lộ lỗi. Khi các đối số phụ thuộc nhau, cần kiểm lại cả bộ sau mỗi thay đổi vì giữ ngày 31 rồi đổi tháng sang 4 sẽ ra ngoài miền. Biến thể kiểm thử giá trị biên mạnh (\textit{robust BVA}) còn thử 0 và 13 để kiểm cách xử lý tháng ngoài miền theo đặc tả~\cite[tr.~123--126]{pham2014kiemthu}.
+Nếu tháng \(m\) nhận giá trị từ 1 đến 12, có thể giữ ngày 15 và cố định năm, lấy tháng 6 làm mốc rồi thử các tháng 1, 2, 11 và 12. Đầu vào với tháng 12 sẽ làm lộ lỗi nếu mã dùng \(m < 12\) thay cho \(m \le 12\). Khi các đối số phụ thuộc nhau, phải kiểm lại toàn bộ lời gọi sau mỗi lần đổi giá trị, như trường hợp ngày 31 tháng 4 đã nêu. Biến thể kiểm thử giá trị biên mạnh (\textit{robust BVA}) còn thử 0 và 13 để kiểm cách hàm xử lý tháng ngoài miền theo đặc tả~\cite[tr.~123--126]{pham2014kiemthu}.
 
 \subsection{Kiểm thử bằng bảng quyết định}
 
-Một cột trong bảng quyết định (DT) ghi một tổ hợp điều kiện và hành động phải thực hiện khi tổ hợp đó xảy ra. Muốn biến cột thành ca kiểm thử, cần tìm một đầu vào thỏa các điều kiện rồi quan sát xem hàm có thực hiện đúng hành động ghi trong cột hay không~\cite[tr.~141--144]{pham2014kiemthu}.
+Mỗi cột trong bảng quyết định (DT) nối một tổ hợp điều kiện với hành động tương ứng. Để kiểm thử cột đó, người kiểm thử chọn đầu vào thỏa tổ hợp rồi chạy hàm để xem hành động thực tế có khớp với bảng hay không~\cite[tr.~141--144]{pham2014kiemthu}.
 
-Trong bài HumanEval/125 ở phần Mở đầu, có khoảng trắng là đủ để chọn cách tách theo khoảng trắng, dù chuỗi có dấu phẩy hay không. Bảng~\ref{tab:word-split-rules} ghi chung hai tổ hợp này trong cột \(R_1\). Dấu gạch biểu thị điều kiện có thể nhận cả hai giá trị~\cite{istqb2024}. Với \(R_3\), hàm đếm chữ cái thường có chỉ số lẻ, bắt đầu đánh số từ \texttt{a} ở vị trí 0.
+Trong bài HumanEval/125 ở Chương~\ref{chap:introduction}, hàm ưu tiên tách theo khoảng trắng dù chuỗi có dấu phẩy hay không. Bảng~\ref{tab:word-split-rules} ghi chung hai tổ hợp này trong cột \(R_1\). Dấu gạch biểu thị điều kiện có thể nhận cả hai giá trị~\cite{istqb2024}. Với \(R_3\), hàm đếm chữ cái thường có chỉ số lẻ, bắt đầu đánh số từ \texttt{a} ở vị trí 0.
 
 \begin{table}[!htbp]
 \centering
@@ -55,14 +55,14 @@ Hành động & \makecell{Tách theo\\khoảng trắng} & \makecell{Tách theo\\
 \end{tabular}
 \end{table}
 
-\section{Kiểm thử luồng điều khiển}
+\subsection{Kiểm thử luồng điều khiển}
 \label{sec:control-flow-theory}
 
-\subsection{Đồ thị luồng điều khiển (CFG)}
+\subsubsection{Đồ thị luồng điều khiển (CFG)}
 
-Trong đồ thị luồng điều khiển (\textit{control-flow graph}, CFG), mỗi đỉnh là một câu lệnh hoặc một nhóm lệnh chạy liền nhau, còn cạnh hướng tới vị trí chương trình có thể chạy tiếp, trong đó mỗi điểm quyết định có một cạnh cho từng kết quả của điều kiện. Đường từ đỉnh vào đến đỉnh ra mô tả một thứ tự thực thi có thể có; để đi đúng đường đó, đầu vào phải thỏa các điều kiện ở những điểm rẽ dọc đường~\cite[tr.~156--158]{pham2014kiemthu}.
+Trong đồ thị luồng điều khiển (\textit{control-flow graph}, CFG), mỗi đỉnh biểu diễn một câu lệnh hoặc một nhóm lệnh thực thi liền nhau. Mỗi cạnh chỉ vị trí chương trình có thể chạy tiếp. Tại một điểm quyết định, các kết quả của điều kiện dẫn tới những cạnh khác nhau. Một đường trên đồ thị mô tả thứ tự thực thi có thể xảy ra. Để đi qua đường đó, đầu vào phải thỏa các điều kiện tại những điểm rẽ tương ứng~\cite[tr.~156--158]{pham2014kiemthu}.
 
-Hình~\ref{fig:cfg} minh họa một hàm nhận \(x\) và trả \texttt{kq}, khởi tạo \texttt{kq} bằng 0 rồi cập nhật giá trị khi \(x > 0\): với \(x = 1\), đường chạy là \(1\to2\to3\to4\), còn với \(x = 0\), chương trình đi theo cạnh \(2\to4\) và bỏ qua phép gán thứ hai.
+Hàm trong Hình~\ref{fig:cfg} nhận \(x\), khởi tạo \texttt{kq} bằng 0 và chỉ cập nhật biến này khi \(x > 0\). Với \(x = 1\), hàm đi theo đường \(1\to2\to3\to4\). Với \(x = 0\), cạnh \(2\to4\) đưa hàm thẳng tới lệnh trả về, bỏ qua phép gán thứ hai.
 
 \begin{figure}[!htbp]
 \centering
@@ -71,21 +71,27 @@ Hình~\ref{fig:cfg} minh họa một hàm nhận \(x\) và trả \texttt{kq}, kh
 \label{fig:cfg}
 \end{figure}
 
-\subsection{Độ phủ câu lệnh và độ phủ nhánh}
+\subsubsection{Độ phủ câu lệnh và độ phủ nhánh}
 
-Trong ví dụ trên, ca \(x = 1\) chạy cả bốn dòng nên đã đủ C1; để đạt C2, cần quan sát cả hai kết quả của quyết định ở dòng 2 bằng cách thêm ca \(x = 0\) đi qua cạnh sai. Nếu điều kiện được ghép từ nhiều điều kiện con, có đủ hai lối ra vẫn chưa cho biết từng điều kiện con đã được đánh giá với những giá trị nào~\cite[tr.~158--160]{pham2014kiemthu}.
+Lời gọi với \(x = 1\) chạy cả bốn dòng nên đạt C1 100\%. Để đạt C2 100\%, cần gọi thêm hàm với \(x = 0\) để đi qua lối ra còn lại của điều kiện ở dòng 2. Với một điều kiện ghép, cả hai lối ra có thể đã được phủ mà một số điều kiện con vẫn chưa được đánh giá ở đủ các giá trị~\cite[tr.~158--160]{pham2014kiemthu}.
 
-Trong hệ thống, ControlFlow dùng dòng thực thi để xấp xỉ C1 và cạnh chuyển dòng để đo C2~\cite{coverageBranchDocs}: công cụ tìm các cạnh có thể đi từ mã nguồn, rồi chọn những cạnh chưa được test cơ sở chạy qua làm đích sinh đầu vào ở Chương~\ref{chap:method}.
+Trong ConceptTesting, ControlFlow dùng tỷ lệ dòng đã chạy trên tổng số dòng có thể thực thi để xấp xỉ C1. Với C2, mẫu số gồm các cạnh xuất phát từ những dòng có nhiều lối ra và tử số đếm các cạnh trong số đó đã được đi qua~\cite{coverageBranchDocs}. Những dòng và cạnh còn thiếu cung cấp đích sinh đầu vào ở Chương~\ref{chap:method}.
 
-\section{Nghiên cứu liên quan}
+\section{Tự động sinh ca kiểm thử}
+
+Sinh ca kiểm thử tự động đòi hỏi cả đầu vào và đáp án. Hypothesis lấy mẫu đầu vào theo chiến lược mô tả miền. CrossHair biểu diễn tham số bằng biến ký hiệu và giải các điều kiện thu được trên đường chạy để tìm đầu vào cụ thể. Pynguin tìm kiếm các ca kiểm thử giúp tăng độ phủ của bộ kiểm thử~\cite{hypothesisIntroDocs,crosshairDocs,pynguinDocs}.
+
+Khi khó biểu diễn một tình huống bằng ràng buộc, LLM có thể đọc đặc tả và mã nguồn để đề xuất giá trị. Bộ sinh có thể đưa thêm thông tin về đường chạy hoặc độ phủ vào lời nhắc~\cite{ryan2024symprompt,pizzorno2025coverup}. Với đầu vào đã chọn, có thể chạy chương trình tham chiếu để lấy đáp án. Độ tin cậy của ca kiểm thử phụ thuộc vào mức độ chương trình tham chiếu và ràng buộc miền thể hiện đúng đặc tả~\cite{liu2023evalplus,mathews2024design}.
+
+\section{Các nghiên cứu liên quan}
 \label{sec:related-work}
 
-EvalPlus và ConceptTesting cùng dùng LLM để tìm đầu vào mà bộ test cơ sở chưa xét. Trong EvalPlus, ChatGPT đọc mã tham chiếu và sinh các input hạt giống, sau đó bộ sinh biến đổi các giá trị theo kiểu dữ liệu để mở rộng tập ca. Ràng buộc của bài giúp loại các input không hợp lệ, còn chương trình tham chiếu cung cấp đáp án~\cite[{\S}~2]{liu2023evalplus}. ConceptTesting hướng mô hình bằng lớp tương đương, giá trị biên, tổ hợp điều kiện và các đích chưa phủ trên PUT. Mục~\ref{sec:evalplus-comparison} đối chiếu hai bộ test trên cùng tập lời giải HumanEval.
+EvalPlus dùng ChatGPT để sinh đầu vào ban đầu từ mã tham chiếu, sau đó biến đổi các giá trị theo kiểu dữ liệu để mở rộng bộ kiểm thử. Ràng buộc của bài giúp loại đầu vào không hợp lệ, còn mã tham chiếu cung cấp đáp án~\cite[{\S}~2]{liu2023evalplus}. ConceptTesting hướng mô hình tới các lớp, biên, tổ hợp điều kiện và đích chưa phủ khi chọn đầu vào. Mục~\ref{sec:evalplus-comparison} dùng cùng tập lời giải HumanEval để đối chiếu hai cách bổ sung bộ kiểm thử.
 
-SDART của TS.Nguyễn Đức Anh và các đồng tác giả tìm thêm dữ liệu kiểm thử C++ bằng phân tích tĩnh khi chiến lược chọn đường khó phủ thêm nhánh~\cite{nguyen2019sdart}. Hai nghiên cứu kế tiếp đưa mô hình ngôn ngữ vào kiểm thử concolic theo các cách khác nhau: ConAgent dùng tác tử LLM để khởi tạo đối tượng Qt và sinh dữ liệu cho đường chứa lệnh chưa phủ~\cite{trong2026conagent}, còn ConAI chạy concolic rồi dùng mô hình nhỏ đã tinh chỉnh để sinh thêm input cho các đường được chọn~\cite{tran2026conai}.
+SDART của Nguyễn Đức Anh và các đồng tác giả dùng phân tích tĩnh để tìm thêm dữ liệu kiểm thử C++ khi chiến lược chọn đường khó phủ thêm nhánh~\cite{nguyen2019sdart}. Kiểm thử concolic kết hợp chạy chương trình với đầu vào cụ thể và thực thi ký hiệu để thu các ràng buộc trên đường chạy. Những ràng buộc này giúp tìm đầu vào đi theo đường khác. ConAgent dùng tác tử LLM để khởi tạo đối tượng Qt và hỗ trợ xử lý ràng buộc trên những đường còn lệnh chưa phủ~\cite{trong2026conagent}. ConAI chạy concolic trước, rồi dùng một mô hình nhỏ đã tinh chỉnh để sinh thêm đầu vào cho các đường được chọn~\cite{tran2026conai}.
 
-Ở hướng kết hợp trực tiếp LLM với độ phủ, SymPrompt đưa đường thực thi vào prompt, CoverUp chọn dòng hoặc nhánh chưa phủ rồi đưa phản hồi từ lượt chạy trước vào lần sửa test~\cite{ryan2024symprompt,pizzorno2025coverup}, còn DeepMOSA dùng thuật toán di truyền trên Python và gọi mô hình ngôn ngữ cho các nhánh còn thiếu khi độ phủ ngừng tăng~\cite{dao2026deepmosa}. Tương tự hướng tiếp cận này, ConceptTesting dùng độ phủ để chọn đích trong ControlFlow, nhưng đánh giá hiệu quả bằng số PUT có sai khác lặp lại trên input mới.
+SymPrompt mô tả đường thực thi trong lời nhắc. CoverUp dùng kết quả đo độ phủ để hướng dẫn lượt sinh tiếp theo~\cite{ryan2024symprompt,pizzorno2025coverup}. DeepMOSA dùng thuật toán di truyền để tìm đầu vào cho mã Python và gọi LLM cho các nhánh còn thiếu khi độ phủ ngừng tăng~\cite{dao2026deepmosa}. ConceptTesting dùng độ phủ quan sát được từ các đầu vào sinh theo tiêu chí chức năng để chọn đích cho bước sinh bổ sung. Khóa luận dùng bộ kiểm thử hợp nhất sau bước này để đếm số lời giải có sai khác lặp lại.
 
-Khóa luận đối chiếu thêm với các suite do CrossHair, Pynguin, UTBot Python và Hypothesis Ghostwriter sinh từ mã PUT. Kết quả của bốn công cụ được báo riêng để xem chúng có tìm được lời gọi khiến một PUT đã vượt base test cho kết quả khác với tham chiếu hay không~\cite{crosshairDocs,pynguinDocs,utbotPythonDocs,hypothesisIntroDocs}.
+Khóa luận dùng thêm các đầu vào kiểm thử do CrossHair, Pynguin, UTBot Python và Hypothesis Ghostwriter sinh từ mã lời giải~\cite{crosshairDocs,pynguinDocs,utbotPythonDocs,hypothesisIntroDocs}. Phép kiểm chứng gom đầu vào theo từng bài và thử trên các lời giải cùng bài, rồi báo riêng số lời giải đã vượt bộ kiểm thử cơ sở có sai khác với tham chiếu.
 
-Về vấn đề oracle, Mathews và Nagappan ghi nhận trường hợp oracle chấp nhận hành vi sai của chương trình~\cite{mathews2024design}. Để bước chấm độc lập với giả định của mô hình sinh test, ConceptTesting chốt input trước khi chạy tham chiếu và chỉ tính vào số PUT bị phát hiện những sai khác lặp lại qua hai lượt.
+Ngay cả khi bộ sinh tìm được đầu vào đáng thử, oracle vẫn có thể chấp nhận hành vi sai, như Mathews và Nagappan đã ghi nhận~\cite{mathews2024design}. ConceptTesting chốt đầu vào trước khi chạy chương trình tham chiếu để đáp án độc lập với giả định của mô hình. Bộ chấm xác nhận sai khác khi cùng một đầu vào làm lời giải thất bại ở cả hai lượt chạy.

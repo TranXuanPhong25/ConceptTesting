@@ -1,13 +1,13 @@
 """Adaptive concept discovery with bounded, domain-checked coverage feedback."""
-import ast
 import copy
 import time
 from dataclasses import asdict, dataclass
 from functools import wraps
 
-from ..call_builder import CallBuilder, input_identity
+from ..call_builder import input_identity
+from ..cohort import base_identity_keys
 from ..common import InputGenerationMethod
-from .analysis import analyze, hit
+from .analysis import analyze, control_flow_trace_job, hit
 from .prompts import INSTRUCTION, messages
 from .schema import parse_response
 from .tool_inputs import (
@@ -121,18 +121,15 @@ class ControlFlowArm(InputGenerationMethod):
     @staticmethod
     def trace(context, program, records):
         observations = []
+        timeout_cap = context.extensions.get("trace_timeout_cap", 1)
         for record in records:
             result = execute(
-                {
-                    "mode": "control_flow",
-                    "source": program["code"],
-                    "entry": context.task["entry_point"],
-                    "context": context.task["prompt"],
-                    "contract": context.metadata.get("contract", ""),
-                    "tests": [record],
-                    "timeout": min(context.extensions.get("trace_timeout_cap", 1), context.settings.timeout_seconds),
-                    "seed": context.settings.input_seed,
-                }
+                control_flow_trace_job(
+                    context,
+                    program,
+                    [record],
+                    timeout_cap=timeout_cap,
+                )
             )
             observations.extend(result['tests'])
         return observations
@@ -144,6 +141,8 @@ class ControlFlowArm(InputGenerationMethod):
         if "trace" in self.__dict__ or type(self).trace is not ControlFlowArm.trace:
             return self.trace(context, program, records)
 
+        timeout_cap = context.extensions.get("trace_timeout_cap", 1)
+
         def run_chunk(chunk):
             if len(chunk) == 1:
                 try:
@@ -154,16 +153,12 @@ class ControlFlowArm(InputGenerationMethod):
                     return [{"domain": "unknown", "status": "error", "exception": "SandboxCrash"}]
             try:
                 result = execute(
-                    {
-                        "mode": "control_flow",
-                        "source": program["code"],
-                        "entry": context.task["entry_point"],
-                        "context": context.task["prompt"],
-                        "contract": context.metadata.get("contract", ""),
-                        "tests": chunk,
-                        "timeout": min(context.extensions.get("trace_timeout_cap", 1), context.settings.timeout_seconds),
-                        "seed": context.settings.input_seed,
-                    }
+                    control_flow_trace_job(
+                        context,
+                        program,
+                        chunk,
+                        timeout_cap=timeout_cap,
+                    )
                 )
                 tests = result.get("tests")
                 if not isinstance(tests, list) or len(tests) != len(chunk):
@@ -198,16 +193,14 @@ class ControlFlowArm(InputGenerationMethod):
         if context.calls is None or context.packet is None:
             raise RuntimeError('Control-flow discovery requires prepared context and model calls')
         # Dùng chữ ký của task để kiểm tra và chuyển input có tên thành args/kwargs.
-        builder = CallBuilder.for_source(context.task['prompt'], context.task['entry_point'])
+        builder = context.call_builder
         # Input kế thừa từ các stage trước. None là luồng chạy không có stage trước.
         prior_inputs = context.extensions.get('prior_stage_inputs')
         prompt_prior_inputs, prior_stage_summary = self._prompt_prior_context(context, prior_inputs)
         programs = [
             # Analysis có thể cập nhật base coverage, nên sửa trên bản sao của PUT.
             copy.deepcopy(program)
-            for program in context.cohort_task["programs"]
-            # ControlFlow tự chia prompt từ toàn bộ PUT đã pass base tests.
-            if program["base"]["status"] == "pass"
+            for program in context.base_pass_programs()
         ]
         # Phân tích coverage từng PUT và thu lỗi analysis riêng để lưu vào artifact.
         analyses, analysis_errors = self._analyze_programs(context, programs, prior_inputs)
@@ -303,6 +296,7 @@ class ControlFlowArm(InputGenerationMethod):
                 prior_stage_summary=prior_stage_summary,
                 max_prompt_prior_inputs=self.max_prompt_prior_inputs,
                 instruction=instruction,
+                builder=builder,
             )
             if context.calls.token_count(request) + context.settings.input_tokens + 128 > context.settings.context_tokens:
                 errors.append('prompt_too_large')
@@ -551,6 +545,7 @@ class ControlFlowArm(InputGenerationMethod):
                 prior_stage_summary=prior_stage_summary,
                 max_prompt_prior_inputs=self.max_prompt_prior_inputs,
                 instruction=instruction,
+                builder=context.call_builder,
             )
             if context.calls.token_count(request) + context.settings.input_tokens + 128 <= context.settings.context_tokens:
                 return targets, selected_source, selected_evidence
@@ -573,14 +568,11 @@ class ControlFlowArm(InputGenerationMethod):
 
     @staticmethod
     def _base_and_prior_input_keys(builder, programs, prior_inputs):
-        base_keys = set()
-        base_calls = [call for program in programs for call in program['base'].get('calls', [])]
-        for call in [*base_calls, *(prior_inputs or ())]:
-            try:
-                base_keys.add(repr(input_identity(builder.signature, call)))
-            except (ValueError, TypeError, SyntaxError):
-                pass
-        return base_keys
+        return base_identity_keys(
+            builder.signature,
+            programs,
+            prior_inputs or (),
+        )
 
     def _request_round(self, context, builder, request, targets, round_index):
         response = context.calls.complete(
@@ -617,8 +609,6 @@ class ControlFlowArm(InputGenerationMethod):
 
         sampling = []
         model = {
-            "types": {name: "any" for name in builder.signature.parameters},
-            "domain": "True",
             "targets": [],
             "factors": [],
             "strategies": {},
@@ -717,13 +707,9 @@ class ControlFlowArm(InputGenerationMethod):
                     for s in candidate['sources']
                 ):
                     continue
-                bound = builder.signature.bind(
-                    *ast.literal_eval(candidate["call"]["args"]),
-                    **ast.literal_eval(candidate["call"]["kwargs"]),
-                )
-                bound.apply_defaults()
+                arguments = builder.bind_call(candidate["call"])
                 status, detail = (
-                    predicate_status(concept["predicate"], dict(bound.arguments))
+                    predicate_status(concept["predicate"], arguments, python=True)
                     if concept["predicate"]
                     else ("unknown", "predicate_not_supplied")
                 )
@@ -823,6 +809,7 @@ class ControlFlowFourToolArm(ControlFlowArm):
                 max_prior_inputs=self.max_prior_inputs,
                 validate_timeout=min(2.0, context.settings.timeout_seconds),
                 seed=context.settings.reference_seed,
+                builder=context.call_builder,
             ),
         )
 
@@ -830,10 +817,7 @@ class ControlFlowFourToolArm(ControlFlowArm):
     def discover(self, context):
         if context.calls is None or context.packet is None:
             raise RuntimeError('Control-flow discovery requires prepared context and model calls')
-        base_pass_programs = [
-            program for program in context.cohort_task["programs"]
-            if program["base"]["status"] == "pass"
-        ]
+        base_pass_programs = context.base_pass_programs()
         loaded = self._load_prior_inputs(context, base_pass_programs)
         upstream = context.extensions.get("prior_stage_inputs")
         prior_inputs = [*(upstream or ()), *loaded["inputs"]]

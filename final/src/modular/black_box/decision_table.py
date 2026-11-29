@@ -35,7 +35,7 @@ DECISION_TABLE_EXAMPLE = (
 )
 
 
-DT_R1_INSTRUCTION = """Model 2 to 4 independent specification conditions C1..Cn (1 only for truly single-predicate specs) as pure executable Python boolean syntax ONLY over exact parameter names (NO English prose, NO undefined vars — use any/all generators and guard empty sequences/indices).
+DT_R1_INSTRUCTION = """Model 2 to 4 independent specification conditions C1..Cn (1 only for truly single-predicate specs) as Python boolean expressions over exact parameter names. Use any/all generators for sequence checks and guard empty sequences and indices.
 Mark each truth-table row R.. (e.g. R01: C1=false, C2=true) feasible (at least one, optional short fault_hypothesis), infeasible, or unresolved.
 Do not stop at one input per rule: generate diverse fault-revealing contrasts and tricky edge cases across feasible rules up to the requested input budget."""
 
@@ -98,7 +98,13 @@ class DecisionTableArm(StructuredCatalogueArm):
         )
         return Union[tuple(variants)]
 
-    def normalize_catalogue(self, value, *, task):
+    def normalize_catalogue(
+        self,
+        value,
+        *,
+        task,
+        builder=None,
+    ):
         catalogue = copy.deepcopy(value)
         condition_names = sorted(catalogue.setdefault("condition_predicates", {}))
         original_rows = []

@@ -1,6 +1,8 @@
 """Concept discovery and revision use the same small response contract."""
 import json
 
+from ..call_builder import CallBuilder
+
 INSTRUCTION = '''Discover testing CONCEPTS that help construct inputs for the supplied uncovered C1/C2 targets.
 Return ONLY one JSON object with keys concepts and inputs; no expected outputs or assertions.
 concepts (up to 6): [{id,target_id,name,input_relation,instruction,evidence_lines,predicate,strategies}].
@@ -82,13 +84,14 @@ def messages(
     prior_stage_summary=None,
     max_prompt_prior_inputs=12,
     instruction=INSTRUCTION,
+    builder=None,
 ):
     payload = {'specification': task['prompt'], 'trusted_contract': contract,
                'parameter_names_from_signature': None, 'input_budget': input_budget,
                'programs': programs, 'analysis': analyses, 'targets': targets,
                'feedback': feedback}
-    from ..call_builder import CallBuilder
-    payload['parameter_names_from_signature'] = list(CallBuilder.for_source(task['prompt'], task['entry_point']).signature.parameters)
+    builder = builder or CallBuilder.for_source(task['prompt'], task['entry_point'])
+    payload['parameter_names_from_signature'] = list(builder.signature.parameters)
     if prior_stage_inputs is not None:
         summary = prior_stage_summary
         shown = prior_stage_inputs

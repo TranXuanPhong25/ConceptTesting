@@ -9,8 +9,8 @@ from pydantic import Field, JsonValue, create_model
 from ..arm_names import VF3_INPUTS_PER_ROUND
 from ..call_builder import CallBuilder
 from .catalogue import Schema
-from ..common.predicates import declared_types
-from ..tool_sampling.schema import validate_expression
+from ..common.predicates import declared_types_from_signature
+from ..tool_sampling.membership import expression
 
 
 def _argument_type_map():
@@ -27,13 +27,26 @@ def _argument_type_map():
     }
 
 
-def build_response_type(task, build_catalogue_type):
-    """Construct the lean strict Pydantic schema enforced during Round 1."""
-    builder = CallBuilder.for_source(task["prompt"], task["entry_point"])
+def _resolve_builder(task, builder):
+    return builder or CallBuilder.for_source(task["prompt"], task["entry_point"])
+
+
+def _safe_declared_types(builder):
     try:
-        annotations = declared_types(task["prompt"], task["entry_point"])
+        return declared_types_from_signature(builder.signature)
     except ValueError:
-        annotations = {}
+        return {}
+
+
+def build_response_type(
+    task,
+    build_catalogue_type,
+    *,
+    builder=None,
+):
+    """Construct the lean strict Pydantic schema enforced during Round 1."""
+    builder = _resolve_builder(task, builder)
+    annotations = _safe_declared_types(builder)
     type_map = _argument_type_map()
 
     argument_fields = {
@@ -61,20 +74,20 @@ def build_response_type(task, build_catalogue_type):
     )
 
 
-def membership_errors(catalogue, task):
+def membership_errors(
+    catalogue,
+    task,
+    *,
+    builder=None,
+):
     """Lightweight static check for executable predicates and essential BVA/DT metadata."""
-    builder = CallBuilder.for_source(task["prompt"], task["entry_point"])
+    builder = _resolve_builder(task, builder)
     parameter_names = set(builder.signature.parameters)
-    try:
-        annotations = declared_types(task["prompt"], task["entry_point"])
-    except ValueError:
-        annotations = {}
-    expression_types = {name: annotations.get(name, "any") for name in parameter_names}
     errors = []
 
     def check_predicate(identifier, text):
         try:
-            validate_expression(text, expression_types)
+            expression(text, parameter_names)
         except (ValueError, TypeError, SyntaxError, RecursionError) as error:
             errors.append(f"{identifier}:{str(error)[:200]}")
 

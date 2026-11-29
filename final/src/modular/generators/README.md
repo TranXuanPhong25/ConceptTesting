@@ -7,7 +7,7 @@ Pipeline chuẩn bị context, chốt input cho tất cả task rồi chạy ref
 ## Output contract và validation
 
 Mỗi input có `args` là literal list/tuple string, `kwargs` là literal dict string.
-Có thể kèm `guidance_id`, boundary evidence hoặc dữ liệu provenance khác. Method
+Có thể kèm boundary evidence hoặc dữ liệu provenance khác. Method
 không tạo được input trả `inputs: []` và reason/status; nếu cả task bị bỏ qua thì
 generator trả `{"task_id": "...", "skip": "reason"}` thay cho `arms`.
 
@@ -44,7 +44,6 @@ arm, settings và runtime. Replay đọc `result.json` và đối chiếu `modul
 Đổi source hoặc configuration cần output directory mới; historical artifacts
 không được migrate hay ghi đè.
 
-Optional input annotation là `guidance_id`. Frozen-input rescore giữ nguyên mọi
-record đã lưu, kể cả annotation của schema trước.
+Frozen-input rescore giữ nguyên record đã lưu, kể cả `guidance_id` nếu có.
 
 Rescore dùng `FrozenInputsGenerator` như saved-input reader (tên class giữ cho caller cũ), không verify source/input hash hay budget generation. `methods_for_rescore` chỉ giữ labels và configuration, không khởi tạo implementation của arm cũ. Xem phần saved evaluation trong README modular.

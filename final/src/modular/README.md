@@ -96,7 +96,7 @@ chạy lại cùng seed; chỉ tính detection khi lần hai cũng fail/error/ti
 `outcomes.retested` lưu index gốc của các input chạy lại, theo thứ tự kết quả
 trong checkpoint `evaluation/<program_id>_retry_1.json`. `unstable` chỉ kiểm tra
 status thay đổi trong nhóm này; input pass lần đầu không được kiểm tra stability.
-Reference/domain checks vẫn chạy hai lần cho mọi input.
+Modular oracle kiểm tra domain và chạy reference một lượt cho mỗi input.
 
 Mỗi input của reference và PUT chạy trong một sandbox riêng.
 
@@ -132,9 +132,9 @@ Decoder catalogue giữ inputs hợp lệ khi catalogue thiếu/sai, ghi
 cung cấp sau freeze. Các selector máy đọc được gồm parameter value, length,
 count và parsed int/float; float neighbor dùng `math.nextafter` khi không có step
 theo spec. Pydantic kiểm schema; `itertools` xử lý combinations/products có cap.
-Không dùng solver trong catalogue measurement. Boolean input predicates của model
-được kiểm bằng bounded membership evaluator hiện có; extended expressions chạy
-trong sandbox, không gọi PUT/reference hoặc dùng expected outputs.
+Catalogue measurement dùng predicate Python. Biểu thức được kiểm cú pháp và tên,
+rồi đo membership trên input. Kết quả phải là `bool`; lỗi khi đo được ghi là `unknown`.
+Bước đo chỉ đọc input, không gọi PUT/reference hoặc dùng expected outputs.
 
 `catalogue_measurements.json` thêm `observed`: EP dùng class `predicate` hoặc
 input selector/members/interval cũ; DT dùng `condition_predicates` (condition ID
@@ -164,8 +164,8 @@ VF3 (`ep_bva_vf3`, `decision_table_vf3`) dùng JSON Schema qua transport có s�
 không sửa notebook hoặc cài decoder. Mỗi lượt có budget cố định 20 input. Lượt
 feedback bổ sung input mới, đưa trần tổng lên 40 input mỗi task mỗi arm.
 Input xác định trùng cohort base_input_keys hoặc input đã retained bị loại trước coverage/quota.
-Plain vẫn20inputs. VF4 đã retired15/11/2026; implementation không còn trong active source. Feedback chỉ có trusted
-domain admission và membership, không PUT/oracle outcomes. Valid target definitions
+Plain vẫn20inputs. VF4 đã retired15/11/2026; implementation không còn trong active source.
+Feedback đo membership trước oracle, chưa biết input có qua contract. Valid target definitions
 được giữ; model đề xuất đổi nghĩa sẽ bị từ chối, nhưng inputs mới hợp lệ vẫn giữ.
 Vòng feedback nhận lại public assistant response, kể cả metadata parse lỗi, và
 mapping `covers` của retained inputs. Contract yêu cầu lý do cho unresolved/not_applicable;
@@ -235,7 +235,7 @@ launch experiment/evaluation/inference.
 
 Inject `InputGenerator` hoặc truyền các method bằng `arms`. Interface và ví dụ ở
 [generators/README.md](generators/README.md). Method dùng chung base class
-`InputGenerationMethod`; optional input annotation là `guidance_id`.
+`InputGenerationMethod`.
 
 Corrected references mặc định là HumanEval+ v0.1.10, chỉ gồm reference source và
 metadata, không chứa hidden input arrays. Xem [reference data](../../data/references_README.md).
@@ -294,31 +294,20 @@ Các artifact sau freeze ghi nhận selection loss. Template budget nằm ở
 qua independent positive/negative membership checks trước freeze/reference/PUT;
 missing/unknown/mismatched controls fail gate. Infeasible target không cần fake
 positive; full-domain target không cần fake negative nhưng phải có explanation.
-Không truyền controls thì legacy protocol vẫn chỉ mechanical/domain checks,
-không được báo thành target-semantic validation. Controls/provenance nằm trong
-manifest configuration; labels vẫn finite evidence, không phải semantic proof.
+Checks này đối chiếu membership với nhãn độc lập trên input bind được.
+Controls/provenance nằm trong manifest configuration. Labels chỉ cung cấp evidence
+trên các ví dụ đã gán nhãn.
 Generic helpers thêm distinct_count, bounded sequence membership/type/stride/
 congruence và overlap; không có task-ID dispatch trong checker/constructors.
 
-### Membership Python riêng cho tool arms
+### Membership Python
 
-Protocol `tools-ep-bva-dt-v5-python-membership` giữ helper DSL cũ làm fast path và
-nhận thêm Python expressions: `all/any`, generator/list comprehensions, slicing,
-`isinstance/type`, arithmetic và các public methods không mutation như
-`s.isupper()`/`s.startswith(...)`. Extended expressions chỉ chạy trong persistent
-**bwrap subprocess**, không eval trong host: không network/host home/secrets,
-clean environment, 256 MiB memory, 100 ms/request alarm và 2 giây parent wall
-budget bao gồm pipe write/read. Timeout/runtime error là unknown/error, không
-được biến thành false hay coverage. Output bắt buộc exact bool.
-
-Trusted admission compiler và legacy bucket DSL dùng phạm vi cú pháp riêng.
-Unsupported target lưu source và error. Selector ưu tiên target có membership
-đã kiểm được. Independent signed controls yêu cầu kết quả membership cho từng
-target được kiểm tra.
+Catalogue VF3 và source-bound obligations sinh predicate Python. Dùng `and`,
+`or`, `not`, `len(xs)`, `"A" in s` và `all(x > 0 for x in xs)`. Evaluator dùng
+bubblewrap cho các biểu thức mở rộng như generator và string method. Feedback
+VF3 đo membership trên candidate trước oracle. Oracle kiểm contract gốc sau freeze.
 
 `response_audit` phân biệt preparation dùng được một phần với fully_supported.
-Cache protocol mới ngăn replay bằng semantics cũ. Prompt text không đổi; snapshot
-run đang chạy không bị patch. Chỉ sửa code không tự cấp quyền rerun experiment.
 
 ## Source-bound obligation arms — 2026-11-13
 

@@ -1,0 +1,162 @@
+{
+  "tests": [
+    {
+      "args": "('-1,5', '-1,4')",
+      "kwargs": "{}",
+      "expected": "'-1,4'",
+      "input_key": "('dict', ((('str', \"'a'\"), ('str', \"'-1,5'\")), (('str', \"'b'\"), ('str', \"'-1,4'\"))))"
+    },
+    {
+      "args": "('-1,5', '1,5')",
+      "kwargs": "{}",
+      "expected": "'1,5'",
+      "input_key": "('dict', ((('str', \"'a'\"), ('str', \"'-1,5'\")), (('str', \"'b'\"), ('str', \"'1,5'\"))))"
+    },
+    {
+      "args": "('0,0', 0)",
+      "kwargs": "{}",
+      "expected": "None",
+      "input_key": "('dict', ((('str', \"'a'\"), ('str', \"'0,0'\")), (('str', \"'b'\"), ('int', '0'))))"
+    },
+    {
+      "args": "('0,0', '0')",
+      "kwargs": "{}",
+      "expected": "None",
+      "input_key": "('dict', ((('str', \"'a'\"), ('str', \"'0,0'\")), (('str', \"'b'\"), ('str', \"'0'\"))))"
+    },
+    {
+      "args": "('1e2', 100)",
+      "kwargs": "{}",
+      "expected": "None",
+      "input_key": "('dict', ((('str', \"'a'\"), ('str', \"'1e2'\")), (('str', \"'b'\"), ('int', '100'))))"
+    },
+    {
+      "args": "('1.0e2', 100)",
+      "kwargs": "{}",
+      "expected": "None",
+      "input_key": "('dict', ((('str', \"'a'\"), ('str', \"'1.0e2'\")), (('str', \"'b'\"), ('int', '100'))))"
+    },
+    {
+      "args": "('1,0e2', 100)",
+      "kwargs": "{}",
+      "expected": "None",
+      "input_key": "('dict', ((('str', \"'a'\"), ('str', \"'1,0e2'\")), (('str', \"'b'\"), ('int', '100'))))"
+    },
+    {
+      "args": "('1,0e-2', 0.01)",
+      "kwargs": "{}",
+      "expected": "None",
+      "input_key": "('dict', ((('str', \"'a'\"), ('str', \"'1,0e-2'\")), (('str', \"'b'\"), ('float', '0.01'))))"
+    },
+    {
+      "args": "('1,0E2', 100)",
+      "kwargs": "{}",
+      "expected": "None",
+      "input_key": "('dict', ((('str', \"'a'\"), ('str', \"'1,0E2'\")), (('str', \"'b'\"), ('int', '100'))))"
+    },
+    {
+      "args": "('+1,5', 1.5)",
+      "kwargs": "{}",
+      "expected": "None",
+      "input_key": "('dict', ((('str', \"'a'\"), ('str', \"'+1,5'\")), (('str', \"'b'\"), ('float', '1.5'))))"
+    },
+    {
+      "args": "('-1,5', '-1.5')",
+      "kwargs": "{}",
+      "expected": "None",
+      "input_key": "('dict', ((('str', \"'a'\"), ('str', \"'-1,5'\")), (('str', \"'b'\"), ('str', \"'-1.5'\"))))"
+    },
+    {
+      "args": "('1,5', '1,50')",
+      "kwargs": "{}",
+      "expected": "None",
+      "input_key": "('dict', ((('str', \"'a'\"), ('str', \"'1,5'\")), (('str', \"'b'\"), ('str', \"'1,50'\"))))"
+    },
+    {
+      "args": "('1,50', '1,5')",
+      "kwargs": "{}",
+      "expected": "None",
+      "input_key": "('dict', ((('str', \"'a'\"), ('str', \"'1,50'\")), (('str', \"'b'\"), ('str', \"'1,5'\"))))"
+    },
+    {
+      "args": "('1,00', '1')",
+      "kwargs": "{}",
+      "expected": "None",
+      "input_key": "('dict', ((('str', \"'a'\"), ('str', \"'1,00'\")), (('str', \"'b'\"), ('str', \"'1'\"))))"
+    },
+    {
+      "args": "('0,000', 0)",
+      "kwargs": "{}",
+      "expected": "None",
+      "input_key": "('dict', ((('str', \"'a'\"), ('str', \"'0,000'\")), (('str', \"'b'\"), ('int', '0'))))"
+    },
+    {
+      "args": "('1.23456789', '1,23456789')",
+      "kwargs": "{}",
+      "expected": "None",
+      "input_key": "('dict', ((('str', \"'a'\"), ('str', \"'1.23456789'\")), (('str', \"'b'\"), ('str', \"'1,23456789'\"))))"
+    }
+  ],
+  "rejected": [
+    {
+      "index": 0,
+      "reason": "domain_or_reference_rejects",
+      "outcomes": [
+        {
+          "status": "error",
+          "exception": "Exception"
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "reason": "domain_or_reference_rejects",
+      "outcomes": [
+        {
+          "status": "error",
+          "exception": "Exception"
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "reason": "domain_or_reference_rejects",
+      "outcomes": [
+        {
+          "status": "error",
+          "exception": "Exception"
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "reason": "domain_or_reference_rejects",
+      "outcomes": [
+        {
+          "status": "error",
+          "exception": "Exception"
+        }
+      ]
+    }
+  ],
+  "arm_indices": {
+    "plain": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+    ]
+  }
+}

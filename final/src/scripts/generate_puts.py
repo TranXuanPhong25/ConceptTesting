@@ -1,7 +1,7 @@
 """Generate PUTs with configurable dataset (datatype), generation mode, and PUT count.
 
 Run from repo root:
-    PYTHONPATH=. final/.venv/bin/python -m final.src.scripts.generate_puts --datatype he-py --mode fresh --puts-per-task 10 --num-tasks 5
+    PYTHONPATH=. final/.venv/bin/python -m final.src.scripts.generate_puts --datatype he-py --mode fresh --puts-per-task 9 --num-tasks 5
 """
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ from pathlib import Path
 from tqdm import tqdm
 from tqdm.contrib.logging import logging_redirect_tqdm
 
+from final.src.benchmarks import MAX_PUTS_PER_TASK
 from final.src.benchmarks.PUT_generation import generate_puts, run_base_tests, save_cohort
 from final.src.scripts._formatting import (
     format_table,
@@ -42,8 +43,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--puts-per-task",
         type=int,
-        default=10,
-        help="Maximum PUTs to generate per task (1-30)",
+        choices=range(1, MAX_PUTS_PER_TASK + 1),
+        default=MAX_PUTS_PER_TASK,
+        help="Target PUTs per task",
     )
     selection = parser.add_mutually_exclusive_group()
     selection.add_argument("--num-tasks", type=int, help="First N tasks (default: 1)")
@@ -83,8 +85,6 @@ def main(arguments: list[str] | None = None) -> int:
 
     if options.num_tasks is not None and options.num_tasks < 1:
         parser.error("--num-tasks must be positive")
-    if not 1 <= options.puts_per_task <= 30:
-        parser.error("--puts-per-task must be between 1 and 30")
 
     logging.basicConfig(level=logging.INFO)
     logging.getLogger("httpx").setLevel(logging.WARNING)

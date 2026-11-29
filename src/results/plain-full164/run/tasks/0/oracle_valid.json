@@ -1,0 +1,149 @@
+{
+  "tests": [
+    {
+      "args": "([], 1.0)",
+      "kwargs": "{}",
+      "expected": "False",
+      "input_key": "('dict', ((('str', \"'numbers'\"), ('list', ())), (('str', \"'threshold'\"), ('float', '1.0'))))"
+    },
+    {
+      "args": "([1.0], 1.0)",
+      "kwargs": "{}",
+      "expected": "False",
+      "input_key": "('dict', ((('str', \"'numbers'\"), ('list', (('float', '1.0'),))), (('str', \"'threshold'\"), ('float', '1.0'))))"
+    },
+    {
+      "args": "([1.0, 1.0], 0.1)",
+      "kwargs": "{}",
+      "expected": "True",
+      "input_key": "('dict', ((('str', \"'numbers'\"), ('list', (('float', '1.0'), ('float', '1.0')))), (('str', \"'threshold'\"), ('float', '0.1'))))"
+    },
+    {
+      "args": "([1.0, 2.0], 1.0)",
+      "kwargs": "{}",
+      "expected": "False",
+      "input_key": "('dict', ((('str', \"'numbers'\"), ('list', (('float', '1.0'), ('float', '2.0')))), (('str', \"'threshold'\"), ('float', '1.0'))))"
+    },
+    {
+      "args": "([1.0, 2.0], 0.99)",
+      "kwargs": "{}",
+      "expected": "False",
+      "input_key": "('dict', ((('str', \"'numbers'\"), ('list', (('float', '1.0'), ('float', '2.0')))), (('str', \"'threshold'\"), ('float', '0.99'))))"
+    },
+    {
+      "args": "([1.0, 3.0, 5.0], 2.0)",
+      "kwargs": "{}",
+      "expected": "False",
+      "input_key": "('dict', ((('str', \"'numbers'\"), ('list', (('float', '1.0'), ('float', '3.0'), ('float', '5.0')))), (('str', \"'threshold'\"), ('float', '2.0'))))"
+    },
+    {
+      "args": "([1.0, 3.0, 5.0], 1.99)",
+      "kwargs": "{}",
+      "expected": "False",
+      "input_key": "('dict', ((('str', \"'numbers'\"), ('list', (('float', '1.0'), ('float', '3.0'), ('float', '5.0')))), (('str', \"'threshold'\"), ('float', '1.99'))))"
+    },
+    {
+      "args": "([1.0, 2.9, 3.0], 0.09)",
+      "kwargs": "{}",
+      "expected": "False",
+      "input_key": "('dict', ((('str', \"'numbers'\"), ('list', (('float', '1.0'), ('float', '2.9'), ('float', '3.0')))), (('str', \"'threshold'\"), ('float', '0.09'))))"
+    },
+    {
+      "args": "([1.0, 2.9, 3.0], 0.11)",
+      "kwargs": "{}",
+      "expected": "True",
+      "input_key": "('dict', ((('str', \"'numbers'\"), ('list', (('float', '1.0'), ('float', '2.9'), ('float', '3.0')))), (('str', \"'threshold'\"), ('float', '0.11'))))"
+    },
+    {
+      "args": "([10.0, 20.0, 30.0, 40.0], 5.0)",
+      "kwargs": "{}",
+      "expected": "False",
+      "input_key": "('dict', ((('str', \"'numbers'\"), ('list', (('float', '10.0'), ('float', '20.0'), ('float', '30.0'), ('float', '40.0')))), (('str', \"'threshold'\"), ('float', '5.0'))))"
+    },
+    {
+      "args": "([10.0, 20.0, 30.0, 40.0], 9.9)",
+      "kwargs": "{}",
+      "expected": "False",
+      "input_key": "('dict', ((('str', \"'numbers'\"), ('list', (('float', '10.0'), ('float', '20.0'), ('float', '30.0'), ('float', '40.0')))), (('str', \"'threshold'\"), ('float', '9.9'))))"
+    },
+    {
+      "args": "([-5.0, -4.0, -3.0], 0.9)",
+      "kwargs": "{}",
+      "expected": "False",
+      "input_key": "('dict', ((('str', \"'numbers'\"), ('list', (('float', '-5.0'), ('float', '-4.0'), ('float', '-3.0')))), (('str', \"'threshold'\"), ('float', '0.9'))))"
+    },
+    {
+      "args": "([-5.0, -4.0, -3.0], 1.1)",
+      "kwargs": "{}",
+      "expected": "True",
+      "input_key": "('dict', ((('str', \"'numbers'\"), ('list', (('float', '-5.0'), ('float', '-4.0'), ('float', '-3.0')))), (('str', \"'threshold'\"), ('float', '1.1'))))"
+    },
+    {
+      "args": "([0.0, 0.5, 1.0], 0.4)",
+      "kwargs": "{}",
+      "expected": "False",
+      "input_key": "('dict', ((('str', \"'numbers'\"), ('list', (('float', '0.0'), ('float', '0.5'), ('float', '1.0')))), (('str', \"'threshold'\"), ('float', '0.4'))))"
+    },
+    {
+      "args": "([0.0, 0.5, 1.0], 0.6)",
+      "kwargs": "{}",
+      "expected": "True",
+      "input_key": "('dict', ((('str', \"'numbers'\"), ('list', (('float', '0.0'), ('float', '0.5'), ('float', '1.0')))), (('str', \"'threshold'\"), ('float', '0.6'))))"
+    },
+    {
+      "args": "([1.0, 5.0, 2.0, 6.0], 0.9)",
+      "kwargs": "{}",
+      "expected": "False",
+      "input_key": "('dict', ((('str', \"'numbers'\"), ('list', (('float', '1.0'), ('float', '5.0'), ('float', '2.0'), ('float', '6.0')))), (('str', \"'threshold'\"), ('float', '0.9'))))"
+    },
+    {
+      "args": "([1.0, 5.0, 2.0, 6.0], 1.1)",
+      "kwargs": "{}",
+      "expected": "True",
+      "input_key": "('dict', ((('str', \"'numbers'\"), ('list', (('float', '1.0'), ('float', '5.0'), ('float', '2.0'), ('float', '6.0')))), (('str', \"'threshold'\"), ('float', '1.1'))))"
+    },
+    {
+      "args": "([100.0, 100.0001], 5e-05)",
+      "kwargs": "{}",
+      "expected": "False",
+      "input_key": "('dict', ((('str', \"'numbers'\"), ('list', (('float', '100.0'), ('float', '100.0001')))), (('str', \"'threshold'\"), ('float', '5e-05'))))"
+    },
+    {
+      "args": "([100.0, 100.0001], 0.0002)",
+      "kwargs": "{}",
+      "expected": "True",
+      "input_key": "('dict', ((('str', \"'numbers'\"), ('list', (('float', '100.0'), ('float', '100.0001')))), (('str', \"'threshold'\"), ('float', '0.0002'))))"
+    },
+    {
+      "args": "([1.0, 10.0, 100.0, 1000.0], 5.0)",
+      "kwargs": "{}",
+      "expected": "False",
+      "input_key": "('dict', ((('str', \"'numbers'\"), ('list', (('float', '1.0'), ('float', '10.0'), ('float', '100.0'), ('float', '1000.0')))), (('str', \"'threshold'\"), ('float', '5.0'))))"
+    }
+  ],
+  "rejected": [],
+  "arm_indices": {
+    "plain": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19
+    ]
+  }
+}

@@ -1,9 +1,8 @@
-"""Admit generated inputs against trusted domain and twice-run reference oracle."""
+"""Admit generated inputs and compute expected outputs with a reference oracle."""
 from __future__ import annotations
 
 from final.src.runtime.execution import execute_isolated_inputs as execute
 from final.src.runtime.contracts import bound_call_key
-from .call_builder import CallBuilder
 from .cohort import base_call_keys
 from .input_contract import validate_input_literal
 from .references import HumanEvalPlusReferencePrograms
@@ -15,16 +14,15 @@ def run_reference_oracle(context, *, reference_programs=None) -> dict | None:
         raise RuntimeError("Reference execution requires generated or saved inputs")
     if context.inputs.get("skip"):
         return None
+    valid_path = context.task_directory + "/oracle_valid.json"
+    if context.artifacts.exists(valid_path):
+        context.oracle = context.artifacts.read(valid_path)
+        return context.oracle
+
     reference_programs = reference_programs or HumanEvalPlusReferencePrograms()
     reference = reference_programs.for_task(context.task, context.metadata)
-    if reference_programs.record_source_info:
-        context.artifacts.write(context.task_directory + "/reference_program.json", reference["source_info"])
     raw_inputs = []
-    builder = CallBuilder.for_source(
-        context.task["prompt"],
-        context.task["entry_point"],
-        input_types=context.metadata.get("input_types"),
-    )
+    builder = context.typed_call_builder()
     type_rejections = {}
     input_keys = {}
     original_arm_indices = {}
@@ -49,15 +47,16 @@ def run_reference_oracle(context, *, reference_programs=None) -> dict | None:
         "timeout": context.settings.timeout_seconds,
         "seed": context.settings.reference_seed + context.task_number,
     }
-    reference_runs = []
-    for repeat_index in range(2):
-        relative_path = context.task_directory + f"/oracle_{repeat_index}.json"
-        outcome = {"tests": []}
-        if admitted_indices:
-            outcome = context.artifacts.load_or_compute(relative_path, lambda: execute(job))
-        if len(outcome["tests"]) != len(admitted_indices):
-            raise ValueError("Reference result count does not match admitted inputs")
-        reference_runs.append(dict(zip(admitted_indices, outcome["tests"])))
+    observations = []
+    if admitted_indices:
+        outcome = context.artifacts.load_or_compute(
+            context.task_directory + "/oracle_0.json",
+            lambda: execute(job),
+        )
+        observations = outcome["tests"]
+    if len(observations) != len(admitted_indices):
+        raise ValueError("Reference result count does not match admitted inputs")
+    reference_results = dict(zip(admitted_indices, observations))
     valid_tests = []
     rejected_inputs = []
     raw_to_valid_index = {}
@@ -71,38 +70,31 @@ def run_reference_oracle(context, *, reference_programs=None) -> dict | None:
                 "detail": type_rejections[raw_index],
             })
             continue
-        first_reference_result = reference_runs[0][raw_index]
-        second_reference_result = reference_runs[1][raw_index]
-        # VALIDATION START: domain/reference acceptance, repeat stability and base duplicates.
-        if first_reference_result["status"] != "ok" or second_reference_result["status"] != "ok":
-            outcomes = [first_reference_result, second_reference_result]
-            reason = "reference_output_limit" if any(
-                outcome.get("reason") == "reference_output_limit" for outcome in outcomes
-            ) else "domain_or_reference_rejects"
+        observation = reference_results[raw_index]
+        # VALIDATION START: domain/reference acceptance and base duplicates.
+        if observation["status"] != "ok":
+            reason = (
+                "reference_output_limit" if observation.get("reason") == "reference_output_limit"
+                else "domain_or_reference_rejects"
+            )
             rejected_inputs.append({
                 "index": raw_index,
                 "reason": reason,
-                "outcomes": outcomes,
+                "outcomes": [observation],
             })
             continue
-        if (
-            first_reference_result["expected"] != second_reference_result["expected"]
-            or first_reference_result["input_key"] != second_reference_result["input_key"]
-        ):
-            rejected_inputs.append({"index": raw_index, "reason": "unstable_reference"})
-            continue
-        input_key = first_reference_result["input_key"]
+        input_key = observation["input_key"]
         if input_key in base_input_keys or input_keys[raw_index] in base_input_keys:
             rejected_inputs.append({"index": raw_index, "reason": "base_duplicate"})
             continue
-        # VALIDATION END: domain/reference acceptance, repeat stability and base duplicates.
+        # VALIDATION END: domain/reference acceptance and base duplicates.
         call_key = input_keys[raw_index]
         if call_key not in valid_index_by_input_key:
             valid_index_by_input_key[call_key] = len(valid_tests)
             valid_tests.append({
                 "args": input_record["args"],
                 "kwargs": input_record["kwargs"],
-                "expected": first_reference_result["expected"],
+                "expected": observation["expected"],
                 "input_key": call_key,
             })
         raw_to_valid_index[raw_index] = valid_index_by_input_key[call_key]
@@ -126,5 +118,5 @@ def run_reference_oracle(context, *, reference_programs=None) -> dict | None:
             ]
     if catalogue_survivors:
         context.oracle["catalogue_valid_input_indices"] = catalogue_survivors
-    context.artifacts.write(context.task_directory + "/oracle_valid.json", context.oracle)
+    context.artifacts.write(valid_path, context.oracle)
     return context.oracle

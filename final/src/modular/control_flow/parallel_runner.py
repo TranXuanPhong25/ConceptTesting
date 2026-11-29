@@ -45,7 +45,7 @@ def _sync_prefect(output_dir: Path, enabled: bool) -> None:
         return
     try:
         subprocess.run(
-            [str(ORCH_PYTHON), "-m", "final.src.modular.control_flow.publish_run", str(output_dir)],
+            [str(ORCH_PYTHON), str(Path(__file__).with_name("publish_run.py")), str(output_dir)],
             cwd=ROOT,
             check=True,
             capture_output=True,
@@ -144,50 +144,6 @@ def _make_thread_calls(backend: str, model_name: str, context_tokens: int, store
         return local.calls
 
     return get_calls
-
-
-def _render_vietnamese_report(dataset: str, digest_obj: dict) -> str:
-    label = "HumanEval" if dataset == "humaneval" else "MBPP+"
-    arm = digest_obj["arms"]["control_flow_4tool"]
-    cf = digest_obj.get("control_flow_4tool", {})
-    union = digest_obj.get("tools4_union", {})
-    usage = digest_obj.get("tester_calls", {})
-    cfg = digest_obj["config"]
-    lines = [
-        f"# Kết quả Control-flow + 4-tool trace · {label}",
-        "",
-        (
-            f"**Kết luận ngắn**: `control_flow_4tool` phát hiện **{arm['detected']}/{digest_obj['evaluated_base_pass']}** "
-            f"base-pass PUTs lệch oracle trên **{arm['tasks_detected']}/{digest_obj['eligible_tasks']}** eligible task "
-            f"(từ **{arm['valid_inputs']}** novel valid inputs). "
-            f"4 tool đã cắt target C1/C2 từ **{cf.get('base_targets_before_4tool')} → {cf.get('residual_targets_after_4tool')}** "
-            f"(loại **{cf.get('targets_eliminated_by_4tool')}** target, đóng trọn **{cf.get('tasks_closed_by_4tool')}** task với 0 call LLM)."
-        ),
-        "",
-        (
-            "**Giới hạn kết luận**: kết quả đo trên frozen cohort hiện có; với MBPP+ chỉ kiểm reference mismatch "
-            "(chưa có executable domain contract chung, spec validity còn `pending`). "
-            "Số liệu `detected` đếm unique PUT, không phải số input."
-        ),
-        "",
-        "## Cấu hình & chi phí",
-        f"- Dataset: `{label}` ({cfg['requested_task_count']} requested tasks, {digest_obj['eligible_tasks']} eligible tasks, {digest_obj['evaluated_base_pass']} base-pass PUTs)",
-        f"- Model: `{cfg['model_name']}` (backend `{cfg['model_backend']}`), `context_tokens={cfg['context_tokens']}`, `completion_tokens={cfg['completion_tokens']}`, `inputs_per_task={cfg['inputs_per_task']}`, `timeout_seconds={cfg['timeout_seconds']}`, `workers={cfg['workers']}`",
-        f"- 4-tool prior source (oracle-free): `{cfg['tool_runs_dir']}` (4 tool: CrossHair, Pynguin, UTBot, Ghostwriter; loại Klara)",
-        f"- Model calls: `{usage.get('received', 0)}/{usage.get('calls', 0)}` responses/attempts (unknown `{usage.get('unknown', 0)}`), known tokens: `{usage.get('known_usage', {}).get('total_tokens', 0)}`",
-        "",
-        "## So sánh union với bộ 4 tool đã lưu",
-        f"- Saved 4-tool detected PUTs (trên tập task chạy): `{union.get('tools4_base_pass_detected')}`",
-        f"- `control_flow_4tool` standalone: `{arm['detected']}` PUTs",
-        f"- `Tools4 ∪ control_flow_4tool`: `{union.get('union_detected')}` PUTs (tăng ròng ngoài 4 tool: **+{union.get('cf4tool_unique_over_tools4')}** PUTs)",
-        "",
-        "## Chi tiết JSON",
-        "```json",
-        json.dumps(digest_obj, ensure_ascii=False, indent=2),
-        "```",
-        "",
-    ]
-    return "\n".join(lines)
 
 
 def run_humaneval(options, output_dir: Path) -> dict:
@@ -356,7 +312,6 @@ def run_humaneval(options, output_dir: Path) -> dict:
             "elapsed_seconds": round(time.monotonic() - started, 1),
         }
         save(output_dir / "result_digest.json", digest_obj)
-        (output_dir / "REPORT.md").write_text(_render_vietnamese_report("humaneval", digest_obj), encoding="utf-8")
         save(output_dir / "progress.json", {
             "state": "complete", "phase": "complete",
             "generated_tasks": len(tasks), "evaluated_tasks": len(tasks), "total_tasks": len(tasks),
@@ -564,7 +519,6 @@ def run_mbpp(options, output_dir: Path) -> dict:
             "elapsed_seconds": round(time.monotonic() - started, 1),
         }
         save(output_dir / "result_digest.json", digest_obj)
-        (output_dir / "REPORT.md").write_text(_render_vietnamese_report("mbpp", digest_obj), encoding="utf-8")
         save(output_dir / "progress.json", {
             "state": "complete", "phase": "complete",
             "generated_tasks": len(tasks), "evaluated_tasks": len(tasks), "total_tasks": len(tasks),

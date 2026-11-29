@@ -16,6 +16,7 @@ from prefect.context import get_run_context
 from prefect.client.orchestration import get_client
 
 from final.src.modular.context import DEFAULT_CONTEXT_TOKENS, DEFAULT_INPUT_TOKENS
+from final.src.modular.reporting import render_saved_report
 from .config import ROOT,normalize,preview
 from .names import benchmark_run_name,historical_run_name
 from .task_log import task_error_rows
@@ -95,7 +96,6 @@ async def watch_worker(arguments,directory,env):
         except BaseException:pass
         # Keep the per-task error log visible for stopped or failed runs too.
         try:
-            await attach_tool_generation_gate(directory)
             error_rows=task_error_rows(directory)
             if error_rows:await create_table_artifact(table=error_rows,key='task-error-log',
                 description='Log lỗi theo task của run bị dừng/lỗi, từ record đã lưu')
@@ -103,19 +103,7 @@ async def watch_worker(arguments,directory,env):
         raise
 
 
-async def attach_tool_generation_gate(directory):
-    path = directory / 'tool_generation_gate.json'
-    if path.is_file():
-        gate = json.loads(path.read_text())
-        await create_markdown_artifact(key='tool-generation-gate',
-            markdown='Tool treatment gate trước freeze/reference. Ready: ' + str(gate['ready']) +
-                     '. Detection/coverage khi gate fail: pending, không phải kết quả comparison.\n\n```json\n' +
-                     json.dumps(gate, ensure_ascii=False, indent=2) + '\n```',
-            description='Evidence tools được exercise; invalid preparation chặn oracle/PUT workload.')
-
-
 async def attach_outputs(directory):
-    await attach_tool_generation_gate(directory)
     snapshot=json.loads((directory/'config_snapshot.json').read_text()) if (directory/'config_snapshot.json').exists() else {}
     await create_markdown_artifact(markdown='### Config snapshot\n\n```json\n'+json.dumps(snapshot,ensure_ascii=False,indent=2)+'\n```\n\nArtifacts: `'+str(directory)+'`',key='config-snapshot')
     error_rows=task_error_rows(directory)
@@ -127,8 +115,9 @@ async def attach_outputs(directory):
         rows=[{'arm':arm,**metrics} for arm,metrics in result.get('arms',{}).items()]
         if rows:await create_table_artifact(table=rows,key='benchmark-results',
             description='tested_base_pass là số PUT vượt base test đã nhận ít nhất một input bổ sung hợp lệ của arm.')
-        report=directory/'REPORT.md'
-        if report.exists():await create_markdown_artifact(markdown=report.read_text()[:80000],key='benchmark-report')
+        report = render_saved_report(directory)
+        if report:
+            await create_markdown_artifact(markdown=report[:80000], key='benchmark-report')
         return result
     return snapshot
 
@@ -137,8 +126,8 @@ async def attach_outputs(directory):
 @flow(name='HumanEval inputs',retries=0,log_prints=False,persist_result=False)
 async def benchmark(
     cohort:Annotated[Literal['humaneval164','humaneval_plus_mini','humaneval_plus_full'],Field(title='Frozen PUT cohort',description='HumanEval base, EvalPlus Mini base, or EvalPlus Full base; task_numbers selects a subset.')]='humaneval164',
-    mode:Annotated[Literal['batch','tools','pynguin'],Field(title='Generation mode',description='Batch, tool sampling or Pynguin.')]='batch',
-    arms:Annotated[list[Literal['plain','ep_bva_vf3_hybrid','decision_table_vf3_hybrid','pynguin','control_flow','control_flow_4tool','control_flow_obligation_v1_repair','tool_direct','tool_hypothesis','tool_hypothesis_extra','tool_planner']],Field(title='Arms',description='batch: Plain, Control Flow, Control Flow + 4-tool trace, CF Obligation Repaired, EP+BVA VF3 Hybrid and DT VF3 Hybrid.')]=['plain','ep_bva_vf3_hybrid','decision_table_vf3_hybrid'],
+    mode:Annotated[Literal['batch','pynguin'],Field(title='Generation mode',description='Batch or Pynguin.')]='batch',
+    arms:Annotated[list[Literal['plain','ep_bva_vf3_hybrid','decision_table_vf3_hybrid','pynguin','control_flow','control_flow_4tool','control_flow_obligation_v1_repair']],Field(title='Arms',description='batch: Plain, Control Flow, Control Flow + 4-tool trace, CF Obligation Repaired, EP+BVA VF3 Hybrid and DT VF3 Hybrid.')]=['plain','ep_bva_vf3_hybrid','decision_table_vf3_hybrid'],
     task_numbers:Annotated[list[int],Field(title='Task subset (empty means all)',description='HumanEval task numbers, such as 2, 11, 72.')]=[],
     inputs_per_task:Annotated[int,Field(title='Input budget per task per arm',description='VF3 uses a fixed budget of 20 inputs per round.',ge=1,le=200)]=20,
     completion_tokens:Annotated[int,Field(title='Maximum completion tokens per call',ge=128,le=32768)]=DEFAULT_INPUT_TOKENS,
@@ -150,7 +139,6 @@ async def benchmark(
     scorer:Annotated[Literal['confirm_first_failures','full_two_repeats'],Field(title='Scorer repeat policy')]='confirm_first_failures',
     model_name:Annotated[str | None,Field(title='Served model name',min_length=1,max_length=120)]=None,
     model_backend:Annotated[Literal['qwen','vertex','openrouter'],Field(title='Model backend')]='qwen',
-    tool_sampling:Annotated[dict | None,Field(title='Tool sampling budgets',description='Required for tools mode; explicit draws/query/time/audit/random budgets, including matching arms.')]=None,
     pynguin:Annotated[dict | None,Field(title='Pynguin settings',description='Pinned external Python environment, bounded per-owner upstream search; no credentials.')]=None,
     tool_runs_dir:Annotated[str | None,Field(title='4-tool saved runs directory',description='Optional repo-local directory for control_flow_4tool; defaults to final/out/put_pytest_tools_20261122.')]=None,
     preview_only:Annotated[bool,Field(title='Preview only · no model calls',description='Checked: save config and budget preview without model, tokenizer or native calls.')]=False,
@@ -159,7 +147,7 @@ async def benchmark(
 
     Args:
         cohort: Frozen HumanEval PUT set: all164 tasks or the known-bug diagnostic10-task subset.
-        mode: Choose batch, tools or pynguin.
+        mode: Choose batch or pynguin.
         arms: Batch supports Plain, Control Flow, Control Flow + 4-tool trace, CF Obligation Repaired, EP+BVA VF3 Hybrid and DT VF3 Hybrid.
         task_numbers: HumanEval task IDs as numbers, e.g. 2, 11, 72. An empty list selects all tasks in the cohort.
         inputs_per_task: Input budget per task per arm. VF3 uses a fixed budget of 20 inputs per round.
@@ -176,7 +164,6 @@ async def benchmark(
     """
     parameters=locals().copy();parameters.pop('preview_only')
     if parameters['model_name'] is None:parameters.pop('model_name')
-    if parameters.get('tool_sampling') is None:parameters.pop('tool_sampling')
     if parameters.get('pynguin') is None:parameters.pop('pynguin')
     if not parameters.get('tool_runs_dir'):
         parameters.pop('tool_runs_dir', None)

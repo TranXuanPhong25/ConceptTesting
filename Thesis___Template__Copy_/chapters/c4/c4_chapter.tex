@@ -1,243 +1,272 @@
-\chapter{Cài đặt và đánh giá}
+\chapter{Thực nghiệm và đánh giá}
 \label{chap:experiment}
 
-\section{Cài đặt và công nghệ sử dụng}
-\label{sec:related-technologies}
+Phép so sánh chính giữ nguyên tập mã của từng benchmark để đối chiếu bộ kiểm thử hợp nhất của ConceptTesting với các giải pháp đối sánh trên những mô hình khác nhau. Phần đánh giá thành phần phân tích ảnh hưởng của từng tiêu chí kiểm thử và số lượt sinh đối với khả năng phát hiện sai khác cùng độ phủ. Cuối chương, khóa luận kiểm chứng bổ trợ bằng các công cụ sinh ca kiểm thử tự động và đánh giá khả năng dùng lại bộ kiểm thử đã sinh trên lời giải của các mô hình khác.
 
-Phần sinh và chấm input được cài đặt bằng Python cùng các thư viện: \textit{coverage.py} đo dòng và cạnh thực thi để ControlFlow chọn đích chưa phủ, còn Hypothesis lấy thêm giá trị khi concept mô tả được miền lấy mẫu~\cite{coverageBranchDocs,hypothesisIntroDocs}. Ở khâu kiểm tra và thực thi, Pydantic đảm nhận kiểm cấu trúc danh mục concept, trong khi Bubblewrap cô lập tiến trình chạy PUT và oracle~\cite{pydanticModelsDocs,bubblewrapDocs}.
+\section{Câu hỏi nghiên cứu}
+\label{sec:research-questions}
 
-Mã nguồn và hướng dẫn cài đặt có trên \href{https://github.com/TranXuanPhong25/ConceptTesting}{GitHub}.
+\begin{description}
+    \item[RQ1.] Trên cùng tập PUT, bộ kiểm thử hợp nhất của ConceptTesting cho kết quả thế nào về phát hiện sai khác và độ phủ so với base test và các giải pháp đối sánh?
+    \item[RQ2.] Từng tiêu chí kiểm thử (EP/BVA, DT, ControlFlow) và cách phối hợp lượt sinh ảnh hưởng như thế nào đến khả năng phát hiện sai khác và độ phủ của ConceptTesting?
+\end{description}
 
-\section{Thiết lập và cách đếm}
-\label{sec:experiment-data}
+\section{Dữ liệu thực nghiệm}
+\label{sec:put-generation}
 
-Thực nghiệm bắt đầu từ hai dấu hiệu cho thấy test cơ sở còn thiếu: phép đo coverage chỉ ra các dòng và cạnh chưa được chạy trên những PUT đã đạt, còn khi thêm input, một số PUT cho sai khác lặp lại với tham chiếu. Mục~\ref{sec:coverage-results} đo mức tăng C1 và C2 của cùng bộ mã, trong khi các bảng phát hiện ghi số PUT bị loại thêm; riêng HumanEval có phép đối chiếu trước và sau theo pass@k, còn MBPP dùng một bộ đề và mã khác để kiểm tra các thay đổi này.
+Thực nghiệm sử dụng hai benchmark sinh mã Python là HumanEval (164 bài) và MBPP+ (378 bài cùng tập con 164 bài)~\cite{chen2021evaluating,mbppplusRelease}. Trên HumanEval, Qwen3.5-27B-AWQ (Qwen) sinh tập mã nguồn PUT chính, còn cả Qwen và Gemini 3.1 Flash-Lite (Gemini) đều được dùng để sinh ca kiểm thử. Trên MBPP+, tập mã 378 bài gồm phần kế thừa (chưa xác định mô hình sinh) và phần lời giải do Qwen sinh bổ sung; Gemini sinh ca kiểm thử cho ConceptTesting và Naive LLM trên toàn tập, còn Qwen sinh đầu vào trực tiếp cho mốc Naive LLM trên tập con 164 bài. Ngoài tập mã chính, khóa luận còn dùng lại bộ kiểm thử đã sinh để chấm riêng mã nguồn do GPT-6 Luna, Flint (\texttt{recursive/flint-v1.0}) và GPT-4o sinh (Mục~\ref{sec:cross-model-evaluation}).
 
-Tập HumanEval có 164 bài Python, trong đó hai bài có ít hơn mười cài đặt và năm bài có tất cả PUT trượt test cơ sở, nên bước sàng lọc để lại 157 bài với 1.454 PUT đủ điều kiện. Mỗi input mới được chấm bằng bản tham chiếu HumanEval+~\cite{chen2021evaluating,liu2023evalplus}, và với lần chạy dừng trước khi chấm hết, mẫu số là số PUT thực tế đã chấm (thiết lập riêng của MBPP được trình bày ở Mục~\ref{sec:mbpp-results}).
+\subsection{Sinh chương trình và sàng lọc bằng base test}
 
-Trên HumanEval, cấu hình chính dùng Qwen3.5-27B-AWQ để sinh test. Theo cơ chế ở Chương~\ref{chap:method}, EP/BVA và DT mỗi nhánh sinh tối đa 20 input ở lượt đầu bắt buộc theo cấu trúc yêu cầu và 20 input mới ở lượt hai theo JSON tự do. Mỗi lượt có trần 4.096 token đầu ra. Nhánh ControlFlow theo nghĩa vụ (Mục~\ref{sec:obligation-pipeline}) có hai bước đề xuất và dựng input, với tối đa một lần gọi lại khi phản hồi đề xuất có lỗi. Nhánh giữ tối đa 20 input do mô hình sinh mỗi bài và có thể giữ thêm mẫu từ Hypothesis. Ba nhánh được chấm với thời hạn tám giây mỗi input. Naive LLM với Qwen dùng ba giây. Mục~\ref{sec:ablation-one-pass} trình bày cấu hình một lượt dùng Qwen. Phép chấm bổ trợ dùng bộ test do Gemini 3.1 Flash-Lite sinh theo cùng cấu hình một lượt. Phụ lục~\ref{app:reproduction} trích các hướng dẫn dùng để sinh input.
+Lời nhắc yêu cầu mô hình viết lời giải Python hoàn chỉnh theo đặc tả công khai, giữ chữ ký hàm và xử lý cả các trường hợp biên. Mỗi lời giải kèm mô tả ngắn về cách làm. Khi bài có nhiều cách giải, mô hình được khuyến khích thay đổi thuật toán, cấu trúc dữ liệu hoặc cách chia bài toán.
 
-Qwen chạy qua vLLM trên một GPU NVIDIA A100 của Google Colab, dùng trọng số \nolinkurl{QuantTrio/Qwen3.5-27B-AWQ} với lượng tử hóa AWQ và kiểu dữ liệu \texttt{float16}. Máy chủ đặt trần 40.960 token cho cả đầu vào lẫn đầu ra mỗi yêu cầu. Cấu hình chính trên HumanEval dùng cửa sổ ngữ cảnh 12.288 token. Gemini được gọi qua Vertex AI. Bộ chấm chạy PUT và tham chiếu trong các tiến trình cô lập trên Linux.
+Trên HumanEval, Qwen sinh theo lô, với mục tiêu giữ tối đa mười PUT khác cấu trúc cho mỗi bài. Bộ lọc kiểm tra cú pháp rồi so cây cú pháp trừu tượng (AST) sau khi chuẩn hóa các khác biệt hình thức như tên biến và chú thích. Hai cây khác nhau vẫn có thể biểu diễn cùng một thuật toán, nên đây là phép lọc trùng về cấu trúc. Qwen cũng sinh phần mã bổ sung cho MBPP+ theo lô, với số PUT có thể khác nhau giữa các bài.
 
-Bộ chấm chỉ tính một PUT vào kết quả của nhánh nếu cùng một input gây sai khác ở cả hai lượt. Hai lượt cùng trả giá trị sai được xếp vào nhóm \textit{sai giá trị} (wrong-value). Nếu có lượt vượt thời hạn, bộ chấm ghi \textit{quá giờ} (timeout). Các sai khác còn lại thuộc nhóm \textit{ngoại lệ} (exception), gồm cả lỗi bộ nhớ và lỗi vượt độ sâu đệ quy. Khi nhiều input khiến cùng một PUT thất bại theo các cách khác nhau, bộ tổng hợp chỉ đếm PUT một lần, theo thứ tự ưu tiên sai giá trị, ngoại lệ rồi quá giờ. Lỗi của hạ tầng chấm được ghi riêng.
+Bộ chấm chạy base test trong môi trường cô lập và ghi trạng thái của mỗi PUT là đạt, trượt phép kiểm, phát sinh ngoại lệ hoặc quá giờ. ConceptTesting sinh ca kiểm thử bổ sung cho nhóm PUT đạt. Các PUT trượt vẫn được tính khi báo điểm trên bộ cơ sở và số lượng ở bước sàng lọc (Bảng~\ref{tab:base-screen}).
 
-Phép hợp dùng cặp mã task và mã PUT làm khóa. Nếu hai nhánh đều phát hiện cùng một PUT của một bài, tổng chỉ tăng một.
+\subsection{Lý do dùng prompt sinh PUT theo lô}
 
-\input{chapters/c4/benchmark_scores}
+HumanEval chuẩn sinh nhiều completion độc lập từ chữ ký hàm và docstring, rồi chấm riêng từng mẫu để ước lượng pass@k~\cite{chen2021evaluating,openaiHumanEvalScoring}. Trong thực nghiệm này, tập PUT được chủ động đa dạng hóa để đánh giá khả năng test phân biệt các cách cài đặt cùng vượt base test. Cho mô hình biết các cách giải đã có giúp hạn chế lặp mẫu mã. Gộp nhiều chương trình trong một phản hồi còn giảm lượng ngữ cảnh phải gửi lại cho từng yêu cầu.
 
-\section{RQ2. Đối chiếu với Naive LLM và EvalPlus}
-\label{sec:naive-comparison}
+Với một hàm đơn giản, yêu cầu thêm cách giải có thể khiến mô hình viết mã phức tạp hoặc dễ sai hơn. Vì vậy, prompt ưu tiên cài đặt đúng và rõ ràng. Khóa luận tính pass@k trước và sau khi thêm test trên cùng một tập PUT. Các chương trình trong tập đã qua hướng dẫn đa dạng hóa và lọc trùng, nên điểm ở đây đo thay đổi do bộ test trên tập mã đó.
 
-\subsection{So sánh với Naive LLM}
+\subsection{Lưu tập PUT dùng chung cho các nhánh}
 
-Với bộ test do Qwen sinh, pipeline (174 PUT) và Naive LLM (87 PUT) phát hiện chung 78 PUT. Pipeline tìm riêng 96 PUT, gồm 41 sai giá trị, 36 ngoại lệ và 19 quá giờ. Naive LLM tìm riêng chín PUT, gồm một sai giá trị và tám quá giờ. Xét từng nhánh ở Bảng~\ref{tab:extra-detections}, EP/BVA và DT hai lượt đều phát hiện nhiều PUT hơn baseline ở cả ba nhóm sai khác.
+Trong tệp JSON lưu tập PUT, mỗi mã task đi kèm danh sách chương trình. Mỗi PUT có mã nhận diện, mã nguồn, mô tả cách giải và kết quả base test. Giữ cả PUT đạt lẫn PUT trượt giúp đếm đúng số chương trình đã sinh và số được chấm test bổ sung. Khi so các cấu hình chọn input, khóa luận dùng lại cùng bộ mã.
 
-Ở Gemini, cấu hình EP/BVA và DT một lượt cùng ControlFlow gốc phát hiện 132 PUT, còn Naive LLM phát hiện 107 PUT. Khi bổ sung test của cấu hình Gemini này vào pipeline của Qwen và gộp cả hai nguồn Naive LLM, hai tập phát hiện lần lượt có 181 và 120 PUT, với 110 PUT chung. Tập sinh theo concept tìm riêng 71 PUT, gồm 32 sai giá trị, 32 ngoại lệ và bảy quá giờ. Tập Naive LLM tìm riêng mười PUT, gồm hai sai giá trị và tám quá giờ. Các bộ test khác nhau về ngân sách sinh. Chênh lệch ở nhóm quá giờ còn chịu ảnh hưởng của ngưỡng ba giây ở Naive LLM với Qwen và tám giây ở pipeline.
+\subsection{Chọn tập MBPP+ cho phép đối chiếu 164 task}
+\label{sec:mbpp-subset}
 
-Trên tập gộp của cả hai mô hình, test sinh theo concept đưa pass@1 xuống 78,58\%, còn Naive LLM đưa điểm xuống 82,35\%. Ở pass@10, hai tập để lại lời giải đạt trên lần lượt 154 và 153 bài (Bảng~\ref{tab:before-after-passk}). Naive LLM làm trượt ít PUT hơn nhưng loại lời giải đạt cuối cùng ở thêm một bài.
+Khóa luận chọn 164 trong 378 bài MBPP+ cho lần chạy Qwen để giữ cùng quy mô với HumanEval và giới hạn số token, thời gian, tài nguyên. Với mỗi bài, mô hình phải đọc đặc tả và nhiều PUT, đôi khi qua nhiều lượt gọi.
 
-\subsection{So sánh với bộ test HumanEval+}
-\label{sec:evalplus-comparison}
+Trước hết, 46 task trùng hoặc gần mục tiêu với HumanEval được loại để tập đối chiếu bổ sung bài toán khác. Trong 332 task còn lại, khóa luận lấy mẫu phân tầng theo số tham số và cấu trúc AST như nhánh, vòng lặp và comprehension. Tỷ lệ lấy mẫu bám theo các nhóm của MBPP+ sau lọc, độc lập với kết quả chạy PUT. Các task được chọn giữ nguyên đặc tả và test của benchmark.
 
-Phép đối chiếu dùng bộ test HumanEval+ do EvalPlus phát hành và test của ConceptTesting với Qwen trên cùng 1.454 PUT thuộc 157 bài. Bộ chấm chính thức của EvalPlus xác nhận cả 1.454 PUT đều vượt base test. Mỗi bộ chấm giữ quy tắc so sánh và giới hạn thời gian riêng, nên kết quả phản ánh cả đầu vào lẫn thiết lập chấm.
+Tập MBPP+ đã chọn có cùng số bài với HumanEval nhưng khác phân bố cấu trúc, nên kết quả được báo riêng. Mục~\ref{sec:mbpp-qwen-plain} trình bày kết quả của Naive LLM trên tập này.
 
-\begin{table}[!htbp]
-\centering
-\caption[Đối chiếu với HumanEval+ trên cùng tập PUT]{Số PUT bị loại thêm trên 1.454 PUT đã vượt base test. Pass@1 tính trên 162 bài đủ mười cài đặt.}
-\label{tab:evalplus-comparison}
-\small
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
-\toprule
-Bộ test & PUT bị loại thêm & PUT còn đạt & Pass@1 (\%) \\
-\midrule
-Chỉ base test & 0 & 1.454 & 89,75 \\
-HumanEval+ (EvalPlus) & 130 & 1.324 & 81,73 \\
-Base test + ConceptTesting & 174 & 1.280 & 79,01 \\
-Hợp hai bộ test bổ sung & 199 & 1.255 & 77,47 \\
-\bottomrule
-\end{tabular*}
-\end{table}
+\subsection{Sàng lọc tập PUT HumanEval}
 
-Hai bộ test phát hiện chung 105 PUT. HumanEval+ phát hiện riêng 25 PUT, còn ConceptTesting phát hiện riêng 69 PUT, gồm 31 sai giá trị, 23 ngoại lệ và 15 quá giờ. Khi chấm theo hợp hai bộ test, một PUT bị loại nếu trượt ở ít nhất một bộ. Hợp hai bộ đưa pass@1 từ 81,73\% với HumanEval+ xuống 77,47\% trên cùng 162 bài.
-
-Trong 31 PUT mà chỉ ConceptTesting báo sai giá trị, lượt rà soát có hỗ trợ LLM đối chiếu input với đặc tả và mã PUT. Kết quả phân loại 14 PUT có lỗi chức năng rõ theo đặc tả, ba PUT thuộc trường hợp đặc tả để ngỏ, bốn PUT có sai khác do biểu diễn số thực hoặc cách so sánh của oracle, và mười PUT dùng input ngoài miền đặc tả. Tám trong 14 PUT có lỗi rõ thuộc bài tách từ ở Mục~\ref{sec:demo}. Phép đối chiếu dùng nguyên bộ ca đã phát hành của HumanEval+ và tập input đã sinh của ConceptTesting, nên số liệu mô tả độ bổ sung giữa hai bộ ca ở thiết lập đã chạy. Phép đối chiếu tương ứng với MBPP+ còn chờ thực hiện trên cùng tập PUT.
-
-\section{RQ3. Đóng góp của từng nhánh}
-\label{sec:detection-results}
-
-\subsection{Kết quả từ các tập test đã sinh}
-
-Với cơ chế hai lượt trên Qwen, EP/BVA (133 PUT) và DT (140 PUT) phát hiện chung 119 PUT. So với nhánh kia, EP/BVA tìm riêng 14 PUT và DT tìm riêng 21 PUT. Tập hợp đạt 154 PUT trên 53 bài, gồm 107 PUT có sai khác không do tài nguyên (97 sai giá trị và 10 ngoại lệ logic). ControlFlow theo nghĩa vụ phát hiện 121 PUT, có 101 PUT chung với hợp EP/BVA và DT. Thêm nhánh này đưa tổng lên 174 PUT, gồm 20 PUT riêng trên 13 bài. Trong số 20 PUT riêng, 18 trường hợp liên quan đến giới hạn thời gian, bộ nhớ hoặc độ sâu đệ quy. Hai PUT còn lại thuộc HumanEval/50, gồm một sai giá trị và một ngoại lệ logic.
-
-\subsection{Ablation cấu hình EP/BVA và DT một lượt}
-\label{sec:ablation-one-pass}
-
-Cấu hình ablation dùng EP/BVA và DT V2 của Qwen. Mỗi nhánh sinh một lượt với tối đa 20 input mỗi bài và trần 4.096 token đầu ra. Cấu hình này kết hợp với ControlFlow gốc ở Mục~\ref{sec:concept-guidance}. So với cấu hình chính, phép đối chiếu thay cách lập prompt, lược đồ và ngân sách của EP/BVA và DT, đồng thời đổi biến thể ControlFlow. Bảng~\ref{tab:ablation-one-pass-detections} sử dụng cùng 1.454 PUT đã đạt base test và cùng oracle HumanEval+.
+Bước lọc mã do Qwen sinh giữ lại 1.634 cài đặt sau bước lọc trùng AST. Cả Qwen và Gemini đều sinh test cho cùng tập PUT này. Hai bài có ít hơn mười cài đặt được trình bày riêng ở bước sàng lọc.
 
 \begin{table}[!htbp]
 \centering
-\caption[Phát hiện thêm với V2 và ControlFlow gốc dùng Qwen]{Số PUT bị phát hiện thêm trên HumanEval với EP/BVA, DT V2 và ControlFlow gốc dùng Qwen}
-\label{tab:ablation-one-pass-detections}
-\small
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
-\toprule
-Bộ test thêm & Sai giá trị & Ngoại lệ & Quá giờ & Tổng PUT \\
-\midrule
-EP/BVA & 67 & 9 & 5 & 81 \\
-DT & 65 & 17 & 14 & 96 \\
-Hợp EP/BVA và DT & 75 & 22 & 16 & 113 \\
-ControlFlow gốc & 38 & 0 & 1 & 39 \\
-V2 + ControlFlow gốc & 83 & 22 & 16 & 121 \\
-\midrule
-Naive LLM (baseline) & 58 & 13 & 16 & 87 \\
-\bottomrule
-\end{tabular*}
-\end{table}
-
-Với Qwen một lượt, EP/BVA và DT phát hiện chung 64 PUT, tìm riêng lần lượt 17 và 30 PUT. ControlFlow gốc bổ sung tám PUT của bài tách từ, đưa tập hợp từ 113 lên 121 PUT. EP/BVA một lượt phát hiện ít PUT hơn Naive LLM (81 so với 87), nhưng có nhiều PUT sai giá trị hơn (67 so với 58).
-
-\begin{table}[!htbp]
-\centering
-\caption[Điểm pass@k với V2 và ControlFlow gốc dùng Qwen]{Điểm pass@k trên 162 bài dùng test Qwen. Mức giảm pass@1 tính theo điểm phần trăm so với 89,75\% ở base test.}
-\label{tab:ablation-one-pass-scores}
+\caption{Số PUT từ bước sinh mã đến bước chấm test bổ sung}
+\label{tab:base-screen}
 \small
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
 \toprule
-Bộ test thêm & \shortstack[r]{PUT\\còn đạt} & pass@1 & pass@5 & pass@10 & \shortstack[r]{Mức giảm\\pass@1} \\
+& Số bài & \shortstack[r]{PUT\\đã sinh} & \shortstack[r]{Bị base\\test loại} & \shortstack[r]{Vượt\\base test} & \shortstack[r]{PUT trong tập\\đối sánh} \\
 \midrule
-Hợp EP/BVA và DT V2 & 1.341 & 82,78 & 93,94 & 95,06 & 6,98 \\
-V2 + ControlFlow gốc & 1.333 & 82,28 & 93,80 & 95,06 & 7,47 \\
+Đủ 10 PUT, có PUT đạt & 157 & 1.570 & 116 & 1.454 & 1.454 \\
+Đủ 10 PUT, cả 10 trượt & 5 & 50 & 50 & 0 & 0 \\
+Chưa đủ 10 PUT & 2 & 14 & 3 & 11 & 0 \\
+\midrule
+Toàn bộ & 164 & 1.634 & \textbf{169} & \textbf{1.465} & \textbf{1.454} \\
 \bottomrule
 \end{tabular*}
 \end{table}
 
-Trên Qwen, khi giữ ControlFlow gốc và thay EP/BVA, DT một lượt bằng cấu hình hai lượt, số PUT phát hiện tăng từ 121 lên 154. Thay tiếp ControlFlow gốc bằng biến thể theo nghĩa vụ đưa tổng lên 174 PUT và pass@1 còn 79,01\%.
+Ở bước chạy base test, 145 PUT trượt phép kiểm, 23 gặp lỗi thực thi và một quá giờ, tổng cộng 169 PUT bị loại. Các bảng đối sánh và điểm pass@k cùng xét 162 bài đủ mười lời giải (Mục~\ref{sec:human-eval-score}). Các cấu hình có thể đối sánh trên 1.454 PUT đã vượt base test trong phạm vi đó. HumanEval/32 có ba PUT đạt trong năm lời giải, còn HumanEval/136 có tám PUT đạt trong chín lời giải. Lần chạy Naive LLM dùng Qwen cũng chấm 11 PUT đã đạt ở hai bài này.
 
-Khóa luận kiểm tra ảnh hưởng của số lượng input bằng cách lấy mẫu lại từ các tập đã lưu. Khi cắt lượt hai xuống tối đa 10 input mỗi bài, hợp EP/BVA và DT của Qwen đạt 135 PUT (99 không do tài nguyên) theo thứ tự sinh thô và 147 PUT (104 không do tài nguyên) theo tập giữ lại. Một phép đối chiếu khác lấy \(k_t=\min(n_A,n_B)\) input hợp lệ ở mỗi cấu hình trên từng bài, với 100 lần lấy mẫu đều không hoàn lại. Ở cùng số input hợp lệ, cơ chế hai lượt hỗn hợp phát hiện nhiều hơn cấu hình một lượt trung bình 24,5 PUT (16,0 không do tài nguyên) và nhiều hơn biến thể dùng lược đồ bắt buộc ở cả hai lượt trung bình 47,0 PUT (30,8 không do tài nguyên). Kết quả cho thấy chênh lệch vẫn xuất hiện khi khớp số input đã giữ. Phép lấy mẫu này giữ nguyên các lần sinh ban đầu và chỉ kiểm soát số input đem so sánh.
+\subsection{Sàng lọc tập PUT MBPP+}
+\label{sec:mbpp-base-screening}
 
-\subsection{Ablation từng nhánh và từng lượt sinh}
-\label{sec:ablation}
+Tập MBPP+ có 3.041 PUT thuộc 337 trong 378 bài, gồm 1.777 PUT kế thừa từ kho thực nghiệm ban đầu của nhóm (chưa ghi lại danh tính mô hình sinh) và 1.264 PUT do Qwen sinh bổ sung. Do mọi phương pháp sinh kiểm thử trên MBPP+ đều chấm trên đúng cùng tập PUT cố định sau bước lọc cơ sở, việc chưa xác định mô hình sinh của phần mã kế thừa không gây thiên lệch giữa các bộ kiểm thử đối sánh, dù không tách riêng được tỷ lệ phát hiện theo từng nguồn mã trong tập đã chấm.
 
-Bảng~\ref{tab:ablation} dùng các tập test do Qwen sinh trên cùng 1.454 PUT đã vượt base test. Pipeline chính dùng EP/BVA và DT hai lượt của VF3 cùng ControlFlow theo nghĩa vụ. Hai dòng V2 dùng EP/BVA và DT một lượt, lần lượt kết hợp với ControlFlow gốc và ControlFlow theo nghĩa vụ.
+Để đối chiếu ConceptTesting với Naive LLM khi cả hai dùng Gemini trên MBPP+, bộ chấm chạy lại bộ kiểm thử cơ sở trên cùng tập mã. Có 2.150 PUT đạt và 891 PUT bị loại. Ngoài 41 bài chưa có mã, 81 bài có mã nhưng không có PUT nào đạt. Mười PUT đạt ở MBPP/785 không được chấm bổ sung vì lời nhắc vượt giới hạn token. Tập chấm bổ sung vì thế gồm 2.140 PUT trên 255 bài.
 
-Các dòng bắt đầu bằng “Chỉ” dùng riêng bộ test của các nhánh được nêu. Các dòng bỏ nhánh hoặc cắt lượt hai giữ các phần còn lại của pipeline chính. Với ControlFlow theo nghĩa vụ, dòng giữ input đề xuất chỉ dùng input đã chấm từ bước đề xuất và đề xuất lại. Cột token cộng token prompt và đầu ra đã ghi nhận của các lượt tương ứng. Pass@1 tính trên 162 bài có đủ mười PUT.
+\section{Quy trình thực nghiệm}
+\label{sec:experiment-data}
 
-Khi xét riêng lượt đầu của VF3, EP/BVA phát hiện 67 PUT, DT phát hiện 87 PUT và hợp hai nhánh phát hiện 107 PUT. Với cùng ControlFlow theo nghĩa vụ, V2 phát hiện 149 PUT, lượt đầu của cả hai nhánh VF3 phát hiện 153 PUT và VF3 đủ hai lượt phát hiện 174 PUT. Nếu chỉ cắt lượt hai của EP/BVA hoặc DT trong pipeline, tập hợp còn lần lượt 171 và 160 PUT. Giữ lượt hai của cả EP/BVA và DT giúp phát hiện thêm 21 PUT và tăng tổng chi phí sinh test từ 4.477.716 lên 6.147.301 token, tương ứng tăng 37,29\%. Để đo riêng tác dụng của thông tin phản hồi, cần đối chiếu hai lượt sinh thứ hai có cùng ngân sách, trong đó chỉ một lượt nhận thông tin phản hồi.
+\subsection{Thiết kế đối sánh}
 
-\begin{table}[H]
-\centering
-\caption[Ablation trên HumanEval với test do Qwen sinh]{Ablation trên HumanEval với test do Qwen sinh. Các cột sai giá trị, ngoại lệ và quá giờ cộng thành tổng số PUT bị phát hiện thêm.}
-\label{tab:ablation}
-\small
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
-\toprule
-Cấu hình & \shortstack[r]{Sai\\giá trị} & \shortstack[r]{Ngoại\\lệ} & \shortstack[r]{Quá\\giờ} & \shortstack[r]{Tổng\\PUT} & \shortstack[r]{pass@1\\(\%)} & Token \\
-\midrule
-Pipeline chính & 98 & 52 & 24 & 174 & 79,01 & 6.147.301 \\
-V2 + ControlFlow gốc & 83 & 22 & 16 & 121 & 82,28 & 2.189.628 \\
-V2 + ControlFlow theo nghĩa vụ & 77 & 47 & 25 & 149 & 80,56 & 4.406.720 \\
-\midrule
-Chỉ EP/BVA & 85 & 28 & 20 & 133 & 81,54 & 1.612.645 \\
-Chỉ DT & 88 & 34 & 18 & 140 & 81,11 & 1.456.060 \\
-Chỉ EP/BVA lượt đầu & 52 & 9 & 6 & 67 & 85,62 & 765.850 \\
-Chỉ DT lượt đầu & 63 & 19 & 5 & 87 & 84,38 & 633.270 \\
-Chỉ EP/BVA và DT lượt đầu & 79 & 20 & 8 & 107 & 83,15 & 1.399.120 \\
-Chỉ ControlFlow & 38 & 0 & 1 & 39 & 87,35 & 861.504 \\
-Chỉ ControlFlow theo nghĩa vụ & 52 & 44 & 25 & 121 & 82,28 & 3.078.596 \\
-\midrule
-Bỏ nhánh EP/BVA & 90 & 52 & 24 & 166 & 79,51 & 4.534.656 \\
-Bỏ nhánh DT & 86 & 46 & 24 & 156 & 80,12 & 4.691.241 \\
-Bỏ ControlFlow & 97 & 37 & 20 & 154 & 80,25 & 3.068.705 \\
-\midrule
-Cắt lượt hai EP/BVA & 95 & 52 & 24 & 171 & 79,20 & 5.300.506 \\
-Cắt lượt hai DT & 89 & 47 & 24 & 160 & 79,88 & 5.324.511 \\
-Cắt lượt hai EP/BVA và DT & 82 & 47 & 24 & 153 & 80,31 & 4.477.716 \\
-ControlFlow giữ input đề xuất & 97 & 37 & 23 & 157 & 80,06 & 4.780.555 \\
-\midrule
-Naive LLM (baseline) & 58 & 13 & 16 & 87 & 84,38 & 385.522 \\
-\bottomrule
-\end{tabular*}
-\end{table}
-
-\section{Kịch bản kiểm thử và kết quả demo}
-\label{sec:demo}
-
-Các ca demo minh họa cách một concept dẫn tới input làm lộ sai khác trên PUT đã vượt base test. Bảng~\ref{tab:demo-cases} trình bày đầu vào, đáp án tham chiếu và kết quả hai lượt chấm. Mục~\ref{sec:mbpp-rounding} giải thích ca làm tròn số trên MBPP.
+Thực nghiệm được chia thành bốn nhóm để đánh giá giải pháp từ tổng thể đến từng thành phần, rồi kiểm chứng bổ trợ bằng công cụ truyền thống và đánh giá tính tổng quát trên mã của mô hình khác (Bảng~\ref{tab:experiment-design}). Trong mọi phép so sánh chính, tập PUT sau bước lọc base test được giữ cố định và chỉ thay bộ kiểm thử bổ sung.
 
 \begin{table}[!htbp]
 \centering
-\caption{Ca kiểm thử trong bản demo}
-\label{tab:demo-cases}
-\small
-\begin{tabular}{@{}p{.18\linewidth}p{.19\linewidth}p{.24\linewidth}p{.30\linewidth}@{}}
+\caption{Tổng hợp thiết kế bốn nhóm thực nghiệm đánh giá ConceptTesting}
+\label{tab:experiment-design}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{.15\linewidth}>{\raggedright\arraybackslash}p{.19\linewidth}>{\raggedright\arraybackslash}p{.16\linewidth}>{\raggedright\arraybackslash}p{.19\linewidth}>{\raggedright\arraybackslash}p{.25\linewidth}@{}}
 \toprule
-Task và PUT & Đầu vào & Kết quả mong đợi & Quan sát qua hai lượt \\
+Nhóm thực nghiệm & Benchmark và quy mô & Mô hình sinh mã (PUT) & Nguồn sinh test & Cấu hình và đối sánh \\
 \midrule
-\makecell[tl]{HumanEval/125\\PUT 4} & \texttt{a\textbackslash tb} & \texttt{['a', 'b']} & Trả \texttt{1}, đi qua cạnh \mbox{\(8\to12\)}. \\
-\makecell[tl]{HumanEval/124\\PUT 7} & \texttt{02-29-2001} & \texttt{True} & Trả \texttt{False}. \\
-\makecell[tl]{MBPP/388\\PUT 2} & \(2^{63}-1\) & \(2^{62}\) & Trả \(2^{63}\), vượt cận. \\
+\multirow{2}{=}{Đánh giá tổng thể (RQ1)} & HumanEval (157/164 bài, 1.454 PUT) & Qwen3.5-27B-AWQ & Qwen; Gemini 3.1 Flash-Lite; EvalPlus & ConceptTesting (Qwen đầy đủ; Gemini rút gọn) so với base test, Naive LLM, HumanEval+-mini và HumanEval+. \\
+\cmidrule{2-5}
+ & MBPP+ (255/378 bài, 2.140 PUT; tập con 114/164 bài, 961 PUT) & Kế thừa và Qwen & Gemini (255 bài); Qwen (114 bài); EvalPlus & ConceptTesting Gemini (rút gọn) so với base test, Naive LLM và EvalPlus MBPP+ Full; Qwen thiết lập mốc Naive LLM trên 114/164 bài. \\
+\addlinespace[3pt]
+Đánh giá thành phần (RQ2) & HumanEval (1.454 PUT); MBPP+ (2.140 PUT) & Như nhóm RQ1 & Qwen và Gemini (HumanEval); Gemini (MBPP+) & Tách đóng góp EP/BVA, DT, ControlFlow về phát hiện lỗi, độ phủ C1/C2 và chi phí token; bỏ từng tiêu chí, cắt lượt hai và khớp số đầu vào. \\
+\addlinespace[3pt]
+Kiểm chứng bổ trợ (Mục~\ref{sec:tool-aggregation}) & HumanEval (164 bài / 1.454 PUT); MBPP+ (378 bài / 2.140 PUT) & Như nhóm RQ1 & CrossHair, Pynguin, UTBot Python, Hypothesis & Gom đầu vào qua oracle (2 giây/input) và chấm lại đồng nhất ở 8 giây/input trên đúng mẫu số PUT để đối chiếu trực tiếp với ConceptTesting. \\
+\addlinespace[3pt]
+Dùng lại trên mã khác (Mục~\ref{sec:cross-model-evaluation}) & HumanEval; MBPP+ (tập công khai) & GPT-6 Luna, Flint, GPT-4o (rBridge, EvalPerf) & Bộ kiểm thử chính đã lưu của Qwen (đầy đủ) và Gemini (rút gọn) trên HumanEval; bộ MBPP+ đã lưu (EvalPerf MBPP+) & Dùng lại đầu vào đã lưu (sinh trên tập mã chính) để chấm phát hiện lỗi (8 giây/input) và đo phủ C1/C2 trên lời giải của các mô hình khác. \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\subsection{Một ký tự tab làm lộ tám PUT trên cùng task}
+Từ ngữ cảnh gồm đặc tả và mã PUT, Naive LLM sinh đầu vào trực tiếp mà không qua tầng concept. Trong ConceptTesting, EP/BVA hướng mô hình tới các lớp hành vi và giá trị sát biên, DT tới các tổ hợp điều kiện, còn ControlFlow cập nhật độ phủ rồi sinh thêm đầu vào theo đích C1/C2 còn thiếu và nghĩa vụ theo đặc tả (Chương~\ref{chap:method}). Cả ConceptTesting lẫn Naive LLM đều không dùng bộ lọc miền do LLM tự suy ra trước oracle và đều lấy đáp án từ chương trình tham chiếu của benchmark; riêng trên HumanEval, oracle áp dụng bước kiểm contract thực thi gốc của benchmark sau khi chốt đầu vào, còn trên MBPP+ không có contract thực thi. Khóa luận đối chiếu thêm với bộ kiểm thử công bố của EvalPlus (HumanEval+-mini, HumanEval+ đầy đủ và MBPP+ đầy đủ; EvalPlus không phát hành bản MBPP+-mini).
 
-Trong ví dụ dùng ControlFlow gốc trên PUT 4 của HumanEval/125 (Mục~\ref{sec:concept-guidance}), phép tách ban đầu nhận cả tab, còn dòng 8 chỉ tìm dấu cách thường. Từ hai phép kiểm này và đích \(8\rightarrow12\) do ControlFlow chọn, Qwen đề xuất chuỗi có tab giữa hai từ, thiếu cả dấu cách thường lẫn dấu phẩy. Lời gọi cụ thể dùng \texttt{a\textbackslash tb}.
+Với RQ1, một PUT đã vượt base test được tính vào số phát hiện nếu thất bại ở cả hai lượt với ít nhất một ca kiểm thử trong bộ kiểm thử hợp nhất (Mục~\ref{sec:evaluation-metrics}). Với RQ2, khóa luận đo đóng góp riêng của từng tiêu chí kiểm thử về cả phát hiện sai khác lẫn độ phủ C1/C2, đồng thời thực hiện phép bỏ từng tiêu chí, cắt lượt sinh thứ hai và kiểm soát số đầu vào trên cùng tập PUT.
 
-Input này đưa PUT 4 qua cạnh \(8\rightarrow12\), khiến PUT 4 trả số nguyên \texttt{1} ở cả hai lượt trong khi tham chiếu trả \texttt{['a', 'b']}. Chuỗi có tab làm lộ cả tám PUT mà ControlFlow tìm thêm trong 13 input hợp lệ. Trong ablation một lượt (Mục~\ref{sec:ablation-one-pass}), EP/BVA có 14 input và DT có 16 input trên bài này. Cả hai tập đều bỏ sót tám PUT. Với cơ chế hai lượt, mỗi nhánh tự sinh được ca chứa tab và phát hiện đủ tám PUT.
+\subsection{Cấu hình sinh và chấm}
 
-\subsection{Ngày 29 tháng 2 và một PUT được pipeline và baseline cùng phát hiện}
+Các lần chạy ConceptTesting dùng cho kết quả chính trên HumanEval lấy đáp án qua hai lượt chạy tham chiếu; oracle giữ lời gọi khi khóa đối số và đáp án khớp qua cả hai lượt. Lần chạy Naive LLM dùng Qwen trên 164 bài HumanEval lấy đáp án qua một lượt theo cài đặt ở Mục~\ref{sec:evaluation-pipeline}.
 
-Đề HumanEval/124 cho tháng 2 có tối đa 29 ngày và không quy định năm nhuận. EP/BVA của Gemini gắn \texttt{02-29-2001} với lớp thử quy tắc 29 ngày của tháng 2, và cả Naive LLM lẫn DT cũng sinh chuỗi này; tham chiếu chấp nhận ngày đó, còn PUT 7 áp dụng quy tắc năm nhuận của lịch thông dụng nên trả \texttt{False} trong cả hai lượt.
+Cấu hình đầy đủ của ConceptTesting trên HumanEval bám đúng quy trình Chương~\ref{chap:method} với mô hình Qwen: EP/BVA và DT sinh hai lượt trước, ControlFlow chạy tiếp sau khi cập nhật độ phủ. EP/BVA và DT đều sinh hai lượt, mỗi lượt tối đa 20 đầu vào mới, nhiệt độ lấy mẫu \texttt{temperature = 0,7}, hạt giống sinh đầu vào \texttt{314159}, hạt giống tham chiếu \texttt{271828} và trần 4.096 token đầu ra; lượt đầu yêu cầu lược đồ JSON, còn lượt hai nhận JSON tự do. Sau oracle, hai nhánh chức năng có 8.113 lời gọi khác nhau trên 157 bài đủ điều kiện. ControlFlow dùng lại các bộ đối số này cùng độ phủ dòng và cạnh đã lưu cho đúng tập PUT, còn kết quả chấm PUT và đáp án tham chiếu được giữ riêng cho bước đánh giá.
 
-DT còn thử \texttt{02-29-2021} và tiếp tục xác nhận sai khác ở PUT 7, nhưng phép hợp vẫn chỉ tính đây là một PUT. Đáng chú ý, dù danh mục concept của DT ở bài này trượt kiểm tra cấu trúc, bộ giải mã kiểm đối số riêng nên vẫn chuyển đủ 20 input hợp lệ sang bước chấm.
+ControlFlow đề xuất nghĩa vụ bằng cách gắn một yêu cầu của đặc tả với dòng thực thi liên quan, rồi dùng các nghĩa vụ đã chọn cùng kết quả chạy thử ở các đích C1/C2 để dựng đầu vào (Mục~\ref{sec:obligation-pipeline}). Nếu phản hồi đề xuất có lỗi, nhánh gọi lại mô hình tối đa một lần. Nhánh giữ tối đa 20 đầu vào do mô hình sinh mỗi bài và có thể giữ thêm mẫu từ Hypothesis. Khi chấm, ConceptTesting dùng giới hạn tám giây mỗi đầu vào.
 
-\section{Đối chiếu trên MBPP}
-\label{sec:mbpp-results}
+Naive LLM dùng Qwen sinh tối đa 20 đầu vào mỗi bài trong một lượt, với \texttt{temperature = 0,7}, cửa sổ 12.288 token và trần 4.096 token đầu ra (áp dụng đồng nhất cho cả HumanEval lẫn tập con 164 bài MBPP+). Bộ chấm dùng cùng giới hạn tám giây mỗi đầu vào. Lần chạy trên HumanEval dùng một GPU 40 GB với tối đa sáu yêu cầu đồng thời.
 
-\subsection{Sàng lọc bằng base test}
+Bên cạnh cấu hình đầy đủ theo Chương~\ref{chap:method}, để tiết kiệm ngân sách gọi API thương mại cho Gemini (trên cả HumanEval lẫn MBPP+) và làm mốc đối chiếu cắt giảm ở Mục~\ref{sec:detection-results}, khóa luận dùng thêm \textit{cấu hình rút gọn}: EP/BVA và DT chỉ sinh một lượt (bỏ lượt phản hồi thứ hai), còn ControlFlow chỉ sinh đầu vào cho các đích C1/C2 chưa phủ từ độ phủ cơ sở (không cập nhật mốc độ phủ từ hai nhánh chức năng và không chạy bước đề xuất nghĩa vụ theo đặc tả). Trên HumanEval, Gemini chạy cấu hình rút gọn này với cửa sổ ngữ cảnh 18.192 token và \texttt{temperature = 0,7}.
 
-Phép đối chiếu dùng test do Gemini sinh bắt đầu từ 378 bài của MBPP+. Trong đó, 337 bài có PUT do Qwen sinh (tổng cộng 3.041 PUT); khi chạy lại các phép kiểm cơ sở đi kèm mỗi bài, 891 PUT trượt và 2.150 PUT đạt, còn 41 bài chưa có PUT và 81 bài có tất cả PUT trượt test cơ sở. Do mười PUT đạt ở MBPP/785 chưa được chấm thêm vì ngữ cảnh vượt giới hạn token, mẫu số chung của phép đối chiếu là 2.140 PUT đã vượt base test trên 255 bài.
+Trên MBPP+, mỗi nhánh của ConceptTesting (cấu hình rút gọn) và Naive LLM dùng Gemini với \texttt{temperature = 0,7}, hạt giống \texttt{314159} và trần 20 đầu vào mỗi bài. Naive LLM, EP/BVA và DT sinh một lượt trong cửa sổ 8.192 token, còn ControlFlow chỉ theo đích C1/C2 dùng tối đa hai lượt với cửa sổ 18.192 token. Mọi cấu hình được chấm trên cùng tập PUT, với tám giây cho mỗi lượt chạy đầu vào và cùng bản tham chiếu MBPP+. Với nhóm kiểm chứng bằng bốn công cụ (Mục~\ref{sec:tool-aggregation}), các lời gọi trích từ bộ kiểm thử pytest của từng công cụ ban đầu được kiểm qua oracle ở ngưỡng hai giây mỗi đầu vào, sau đó được chấm lại ở cùng ngưỡng tám giây mỗi đầu vào trên đúng mẫu số PUT của ConceptTesting.
 
-Gemini 3.1 Flash-Lite sinh test cho cả ba nhánh và Naive LLM với trần 20 input mỗi bài và thời hạn chấm tám giây mỗi lượt chạy: Naive LLM, EP/BVA và DT dùng một lượt sinh trong cửa sổ 8.192 token, còn ControlFlow dùng tối đa hai lượt với cửa sổ 18.192 token; các cấu hình đều chấm trên cùng PUT và cùng bản tham chiếu MBPP+.
+Qwen chạy bằng vLLM trên một GPU NVIDIA A100 của Google Colab với trọng số \nolinkurl{QuantTrio/Qwen3.5-27B-AWQ}, lượng tử hóa AWQ và kiểu dữ liệu \texttt{float16}. Máy chủ cho cấu hình đầy đủ của ConceptTesting đặt trần 40.960 token tính cả đầu vào lẫn đầu ra, còn máy chủ của lần chạy Naive LLM dùng Qwen đặt trần 20.480 token; cấu hình đầy đủ trên HumanEval dùng cửa sổ ngữ cảnh 12.288 token. Thực nghiệm gọi Gemini 3.1 Flash-Lite qua Vertex AI và chấm PUT cùng tham chiếu trong các tiến trình cô lập trên Linux.
 
-\subsection{PUT được phát hiện thêm}
+Phần sinh và chấm đầu vào được cài đặt bằng Python. ControlFlow dùng \textit{coverage.py} để tìm các dòng và cạnh chưa phủ, còn Hypothesis lấy thêm giá trị khi concept có mô tả miền lấy mẫu~\cite{coverageBranchDocs,hypothesisIntroDocs}. Pydantic kiểm cấu trúc danh mục concept, còn Bubblewrap cô lập tiến trình chạy PUT và oracle~\cite{pydanticModelsDocs,bubblewrapDocs}.
 
-Đối số phải khớp chữ ký và cho cùng kết quả qua hai lượt chạy tham chiếu, còn bộ chấm ghi sai khác khi cùng input làm PUT trượt cả hai lượt. Lần chạy MBPP chưa lọc input trùng base test và chưa kiểm đủ miền theo đặc tả; Bảng~\ref{tab:mbpp-detections} đếm các sai khác lặp lại và để ngoài tổng các PUT chỉ gặp lỗi biểu diễn kết quả ở hạ tầng chấm (ConceptTesting và Naive LLM mỗi bên có bảy PUT như vậy).
+Mã nguồn và hướng dẫn cài đặt có trên \href{https://github.com/TranXuanPhong25/ConceptTesting}{GitHub}.
+
+\subsection{Độ đo đánh giá}
+\label{sec:evaluation-metrics}
+
+Một ca kiểm thử bổ sung phát hiện PUT nếu cùng đầu vào khiến PUT thất bại ở cả hai lượt chạy. Một lượt thất bại nếu PUT trả sai, phát sinh ngoại lệ hoặc quá giờ. Nếu PUT quá giờ ở một lượt và trả đúng ở lượt kia, bộ chấm chỉ ghi nhận kết quả thiếu ổn định cho cặp đầu vào--PUT đó.
+
+Với các cặp đầu vào--PUT thất bại ở cả hai lượt, các bảng ba cột xếp kết quả vào nhóm \textit{sai giá trị} (wrong-value) nếu cả hai lượt đều trả sai, hoặc nhóm \textit{quá giờ} (timeout) nếu ít nhất một lượt vượt thời hạn; các kết quả còn lại thuộc nhóm \textit{ngoại lệ} (exception), gồm cả lỗi bộ nhớ (\texttt{MemoryError}) và lỗi vượt độ sâu đệ quy (\texttt{RecursionError}). Khi phân tích sâu bản chất lỗi ở Mục~\ref{sec:detection-results}, khóa luận tách thêm theo hai nhóm thực chất: \textit{nhóm ngoài tài nguyên} (gồm sai giá trị và \textit{ngoại lệ logic}, tức các ngoại lệ không do cạn tài nguyên như \texttt{IndexError}, \texttt{ValueError}, \texttt{ZeroDivisionError}) và \textit{nhóm tài nguyên} (gồm quá giờ, lỗi bộ nhớ và vượt độ sâu đệ quy). Khi một PUT có nhiều đầu vào gây thất bại thuộc các nhóm khác nhau, bộ tổng hợp chọn loại theo thứ tự ưu tiên sai giá trị, ngoại lệ rồi quá giờ (hoặc sai giá trị, ngoại lệ logic rồi tài nguyên khi phân tích theo nhóm tài nguyên). Lỗi hạ tầng chấm được ghi riêng.
+
+Khi tổng hợp kết quả của một bộ kiểm thử, mỗi chương trình được đếm một lần theo cặp mã bài và mã PUT, kể cả khi nhiều ca kiểm thử cùng làm PUT đó thất bại.
+
+Phép đo độ phủ so sánh đường chạy trên cùng mã trước và sau khi thêm ca kiểm thử. C1 tính tỷ lệ dòng có thể thực thi đã chạy. C2 tính tỷ lệ cạnh đã đi qua tại những dòng có nhiều lối ra. Khi tổng hợp C2, bảng chỉ xét các PUT có nhánh (Mục~\ref{sec:coverage-results}).
+
+Giả sử bài \(i\) có \(n_i\) PUT và \(c_i\) trong số đó vượt toàn bộ test. Khi chọn đều \(k\) PUT không hoàn lại, một mẫu thất bại nếu cả \(k\) đều nằm trong nhóm trượt. HumanEval lấy một trừ xác suất đó, sau đó lấy trung bình trên tập bài \(T\) với trọng số bằng nhau~\cite{chen2021evaluating,openaiHumanEvalScoring}.
+\[
+  \mathrm{pass@}k=\frac{1}{|T|}\sum_{i\in T}
+  \left(1-\frac{\binom{n_i-c_i}{k}}{\binom{n_i}{k}}\right),
+  \qquad k\leq \min_{i\in T} n_i .
+\]
+Nếu bài \(i\) có ít hơn \(k\) PUT trượt, không thể chọn một mẫu gồm toàn PUT trượt nên xác suất đó bằng 0. Khi so trước và sau, \(n_i\) giữ nguyên: trước khi bổ sung test, \(c_i\) là số PUT vượt base test, còn sau khi bổ sung, mỗi PUT bị phát hiện thêm làm \(c_i\) giảm đúng một đơn vị, kể cả khi nhiều input cùng làm PUT đó trượt.
+
+Trên HumanEval, Bảng~\ref{tab:before-after-passk} tính điểm trên 162 bài đủ mười cài đặt, tổng cộng 1.620 PUT. Năm bài có toàn bộ PUT trượt base test góp điểm 0 ở cả hai mốc. Với \(k=1\), điểm bằng số PUT còn đạt chia cho 1.620 vì các bài có cùng số mẫu. Với \(k=10\), mỗi bài được điểm 1 nếu còn ít nhất một PUT đạt. Mốc \(k=5\) đo xác suất còn lời giải đạt khi chọn một nửa số cài đặt của mỗi bài.
+
+Tập PUT này được sinh theo lô và lọc trùng AST như Mục~\ref{sec:put-generation}. Phép so sánh giữ nguyên chương trình để đo thay đổi khi tăng cường test; các điểm trong bảng không được đối chiếu trực tiếp với điểm công bố từ completion lấy mẫu độc lập của mô hình.
+
+\section{Kết quả tổng thể của ConceptTesting (RQ1)}
+\label{sec:overall-results}
+
+Bảng~\ref{tab:overall-comparison} tổng hợp kết quả của bộ kiểm thử hợp nhất ConceptTesting (gồm EP/BVA, DT và ControlFlow) cùng các giải pháp đối sánh (Naive LLM, hợp bốn công cụ sinh kiểm thử truyền thống ở cùng ngưỡng tám giây mỗi đầu vào và EvalPlus) trên hai benchmark và các mô hình đã thử nghiệm. Mỗi hàng chấm trên cùng tập PUT đã vượt base test, nên số PUT bị loại thêm ở mốc chỉ chạy base test là 0. Hai cột cuối ghi số PUT bị loại khi chấm các bản EvalPlus bằng cùng bộ chấm nội bộ (giới hạn 45 giây mỗi PUT); kết quả đối chiếu với bộ chấm chính thức của EvalPlus được trình bày ở Mục~\ref{sec:evalplus-comparison} (HumanEval) và Mục~\ref{sec:mbpp-results} (MBPP+), còn phân tích chi tiết nhóm bốn công cụ được trình bày ở Mục~\ref{sec:tool-aggregation}.
 
 \begin{table}[!htbp]
 \centering
-\caption{Sai khác lặp lại trên 2.140 PUT đã vượt base test của MBPP với test do Gemini sinh}
-\label{tab:mbpp-detections}
-\small
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\caption[Tổng hợp kết quả ConceptTesting và các đối sánh]{Số PUT bị phát hiện thêm (và tỷ lệ \% trên số PUT được chấm) đối với các tập PUT đã vượt base test.}
+\label{tab:overall-comparison}
+\scriptsize
+\setlength{\tabcolsep}{1pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lllrrrrrr@{}}
 \toprule
-Bộ test thêm & Sai giá trị & Ngoại lệ & Quá giờ & Tổng PUT \\
+Benchmark & \shortstack[l]{Mô hình\\sinh mã} & \shortstack[l]{Nguồn\\sinh test} & \shortstack[r]{PUT\\chấm} & \shortstack[r]{Concept-\\Testing} & \shortstack[r]{Naive\\LLM} & \shortstack[r]{4 công\\cụ (8s)} & \shortstack[r]{EvalPlus\\Mini} & \shortstack[r]{EvalPlus\\Full} \\
 \midrule
-Naive LLM (baseline) & 552 & 104 & 10 & 666 \\
+HumanEval (157) & Qwen & Qwen (đầy đủ) & 1.454 & \textbf{164} (11,28\%) & 90 (6,19\%) & 121 (8,32\%) & 106 (7,29\%) & 126 (8,67\%) \\
+HumanEval (157) & Qwen & Gemini (rút gọn) & 1.454 & \textbf{132} (9,08\%) & 107 (7,36\%) & 121 (8,32\%) & 106 (7,29\%) & 126 (8,67\%) \\
+HumanEval (157) & Qwen & Qwen và Gemini & 1.454 & \textbf{176} (12,10\%) & 118 (8,12\%) & 121 (8,32\%) & 106 (7,29\%) & 126 (8,67\%) \\
+MBPP+ (255/378) & Kế thừa, Qwen & Gemini (rút gọn) & 2.140 & 758 (35,42\%) & 666 (31,12\%) & \textbf{902} (42,15\%) & KPH & 403 (18,83\%) \\
 \midrule
-EP/BVA & 490 & 133 & 8 & 631 \\
-DT & 568 & 135 & 8 & 711 \\
-ControlFlow & 389 & 111 & 3 & 503 \\
-EP/BVA và DT & 585 & 149 & 9 & 743 \\
-ConceptTesting & 595 & 154 & 9 & \textbf{758} \\
+MBPP+ (114/164) & Kế thừa, Qwen & Qwen & 961 & -- & \textbf{274} (28,51\%) & -- & KPH & 182 (18,94\%) \\
+\bottomrule
+\end{tabular*}
+
+\smallskip
+\parbox{\linewidth}{\footnotesize \textit{Ghi chú:} KPH biểu thị EvalPlus thượng nguồn không phát hành bản MBPP+-mini; dấu gạch (--) biểu thị cấu hình chưa thực hiện trên tập con tương ứng. Cột ``4 công cụ (8s)'' là hợp đầu vào qua oracle của CrossHair, Pynguin, UTBot Python và Hypothesis Ghostwriter chấm lại đồng nhất ở tám giây mỗi đầu vào (Mục~\ref{sec:tool-aggregation}). Cột EvalPlus Mini và Full dùng bộ chấm nội bộ 45 giây/PUT; ở bộ chấm chính thức của EvalPlus, bản Full phát hiện 130/1.454 PUT trên HumanEval (8,94\%), 404/2.140 PUT (18,88\%) và 182/961 PUT (18,94\%) trên MBPP+.}
+\end{table}
+
+Bảng~\ref{tab:overall-comparison} làm nổi bật ba xu hướng về hiệu quả giải pháp, sự khác biệt giữa mô hình sinh test và đặc thù của từng benchmark. Thứ nhất, trên mọi tổ hợp benchmark và mô hình đã triển khai ConceptTesting (cả Qwen và Gemini trên HumanEval; Gemini trên MBPP+), bộ kiểm thử hợp nhất của ConceptTesting đều vượt nhất quán Naive LLM cùng mô hình và các bộ kiểm thử EvalPlus. Trên 1.454 PUT HumanEval (có contract miền thực thi), ConceptTesting đầy đủ dùng Qwen phát hiện 164 PUT (11,28\%), cao hơn Naive LLM cùng mô hình 74 PUT (6,19\%), cao hơn hợp bốn công cụ truyền thống 43 PUT (121 PUT, 8,32\%) và vượt cả HumanEval+-mini (106 PUT) lẫn HumanEval+ đầy đủ (126 PUT chấm nội bộ; 130 PUT chấm chính thức). Với Gemini trên HumanEval, cấu hình rút gọn vẫn vượt Naive LLM 25 PUT (132 so với 107 PUT), vượt hợp bốn công cụ 11 PUT và cao hơn cả hai bản EvalPlus. Trên 2.140 PUT MBPP+ (không có contract miền), ConceptTesting dùng Gemini đạt 758 PUT (35,42\%), vượt Naive LLM cùng mô hình 92 PUT (31,12\%), vượt từng công cụ truyền thống khi đứng riêng (cao nhất là Pynguin với 708 PUT) và gần gấp đôi EvalPlus MBPP+ đầy đủ (403 PUT chấm nội bộ; 404 PUT chấm chính thức), dù thấp hơn mức gộp cả bốn công cụ (902 PUT, 42,15\%) do phần lớn phát hiện riêng của bốn công cụ đến từ ngoại lệ khi biến đổi kiểu và hình dạng đầu vào ngoài ràng buộc (Mục~\ref{sec:tool-aggregation}).
+
+Thứ hai, chênh lệch giữa hai mô hình sinh test trên HumanEval phản ánh đồng thời năng lực mô hình và cấu hình sinh. Qwen đạt 164 PUT nhờ chạy cấu hình đầy đủ theo Chương~\ref{chap:method}, trong khi Gemini đạt 132 PUT ở cấu hình rút gọn (khi đưa Qwen về cùng cấu hình rút gọn ở Mục~\ref{sec:detection-results}, Qwen đạt 121 PUT, thấp hơn Gemini 11 PUT). Khi hợp bộ kiểm thử của cả hai mô hình, tổng số PUT phát hiện tăng lên 176 PUT (12,10\%), tức tăng thêm 12 PUT so với riêng Qwen và cao hơn 58 PUT so với hợp hai bộ Naive LLM (118 PUT).
+
+Thứ ba, tỷ lệ PUT bị phát hiện thêm trên MBPP+ (35,42\% với ConceptTesting Gemini, 42,15\% với hợp bốn công cụ và 18,88\% với EvalPlus chính thức) cao hơn hẳn HumanEval (11,28\% với Qwen, 8,32\% với hợp bốn công cụ và 8,94\% với EvalPlus chính thức). Có hai nguyên nhân chính: bộ kiểm thử cơ sở của MBPP+ rất ngắn (thường chỉ ba ca kiểm thử mỗi bài nên nhiều lời giải sai vẫn vượt bước sàng lọc), đồng thời phép chấm MBPP+ không có contract miền thực thi như HumanEval+ nên một bộ phận phát hiện ngoài EvalPlus MBPP+ có thể đến từ đầu vào nằm ngoài ràng buộc ngầm của đề và cần đối chiếu lại đặc tả (Mục~\ref{sec:mbpp-results}). Ngoài ra, bộ kiểm thử hợp nhất của ConceptTesting dùng nhiều lượt gọi và token hơn Naive LLM; đánh đổi chi phí cùng phép kiểm soát số lượng đầu vào được phân tích ở Mục~\ref{sec:detection-results}. Hàng cuối ghi nhận mốc Naive LLM của Qwen (274/961 PUT, 28,51\%, cao hơn EvalPlus MBPP+ đầy đủ 182/961 PUT) trên tập con 114/164 bài MBPP+ để đối chiếu trên phần mã chung ở Mục~\ref{sec:mbpp-common-puts}.
+
+\subsection{Đối chiếu với Naive LLM trên HumanEval}
+\label{sec:naive-comparison}
+
+Trên tập 164 bài HumanEval, Naive LLM dùng Qwen nhận đủ 159 phản hồi và sử dụng 382.845 token. Năm bài thiếu PUT vượt base test. Bốn phản hồi không đọc được, trong đó hai phản hồi chạm trần token đầu ra. Có 2.910 đầu vào mới qua oracle và 1.425 trong 1.465 PUT vượt base test nhận ca kiểm thử bổ sung. Bộ chấm ghi nhận sai khác lặp lại ở 92 PUT thuộc 30 bài, gồm 61 sai giá trị, 16 ngoại lệ và 15 quá giờ. Hai PUT được phát hiện ở HumanEval/32 đều thuộc nhóm ngoại lệ và nằm ngoài tập đối sánh 1.454 PUT do bài này chỉ có năm lời giải (nên trong tập đối sánh 1.454 PUT ở Bảng~\ref{tab:ablation}, Naive LLM dùng Qwen có 61 sai giá trị, 14 ngoại lệ và 15 quá giờ, tổng 90 PUT).
+
+Trên 1.454 PUT chung, ConceptTesting và Naive LLM dùng Qwen cùng phát hiện 88 PUT. Trong 76 PUT riêng của ConceptTesting, có 38 PUT trả sai giá trị, 29 phát sinh ngoại lệ và chín quá giờ. Naive LLM phát hiện riêng hai PUT, gồm một ngoại lệ và một quá giờ.
+
+Với Gemini, bộ kiểm thử hợp nhất của ConceptTesting phát hiện 132 PUT và Naive LLM phát hiện 107. Hai bộ kiểm thử của ConceptTesting, dùng Qwen ở cấu hình đầy đủ và Gemini ở cấu hình rút gọn, cùng phát hiện 120 PUT và phát hiện 176 PUT khi hợp lại. Hợp hai bộ kiểm thử của Naive LLM phát hiện 118 PUT, gồm 116 PUT cũng có trong kết quả hợp của ConceptTesting. ConceptTesting phát hiện riêng 60 PUT, gồm 26 sai giá trị, 25 ngoại lệ và chín quá giờ. Naive LLM phát hiện riêng hai PUT, gồm một ngoại lệ và một quá giờ.
+
+Khi gộp kết quả từ cả hai mô hình, test sinh theo concept đưa pass@1 xuống 78,89\%, còn Naive LLM đưa điểm xuống 82,47\%. Mỗi bộ test để lại ít nhất một lời giải đạt ở 154 trong 162 bài dùng để tính pass@10 (Bảng~\ref{tab:before-after-passk}).
+
+\subsection{So sánh với HumanEval+ đầy đủ và bản Mini}
+\label{sec:evalplus-comparison}
+
+EvalPlus phát hành HumanEval+-mini để giảm số ca kiểm thử phải chạy~\cite{liu2023evalplus}. Phép đối chiếu Mini và Full dùng cùng 1.454 PUT thuộc 157 bài. Khi chấm từng bản, bộ chấm nội bộ dành 45 giây cho toàn bộ ca kiểm thử trên một PUT, gồm cả ca cơ sở và ca bổ sung của bản đó. Lượt chấm chính thức của EvalPlus dùng bản đầy đủ và đặt giới hạn cho từng ca kiểm thử theo thời gian chạy tham chiếu. ConceptTesting dùng tám giây mỗi đầu vào và xác nhận qua hai lượt. Phép hợp với ConceptTesting dùng danh sách PUT bị loại từ lượt chấm chính thức.
+
+\begin{table}[!htbp]
+\centering
+\caption[Đối chiếu với HumanEval+ và bản Mini trên cùng tập PUT]{Số PUT bị loại thêm trên 1.454 PUT đã vượt base test. pass@1 tính trên 162 bài đủ mười cài đặt.}
+\label{tab:evalplus-comparison}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Bộ test & PUT bị loại thêm & PUT còn đạt & pass@1 (\%) \\
+\midrule
+Chỉ base test & 0 & 1.454 & 89,75 \\
+HumanEval+-mini (chấm nội bộ) & 106 & 1.348 & 83,21 \\
+HumanEval+ (chấm nội bộ) & 126 & 1.328 & 81,98 \\
+HumanEval+ (chấm chính thức) & 130 & 1.324 & 81,73 \\
+Base test + ConceptTesting & 164 & 1.290 & 79,63 \\
+\midrule
+Full chính thức + ConceptTesting & \textbf{189} & \textbf{1.265} & \textbf{78,09} \\
 \bottomrule
 \end{tabular*}
 \end{table}
 
-Sau khi hợp test của ba nhánh, ConceptTesting ghi nhận 758 PUT (35,42\% số PUT được chấm thêm), trong đó có 150 PUT mà Naive LLM bỏ sót, còn baseline phát hiện riêng 58 PUT. Ở cùng trần input mỗi bài với Naive LLM, riêng DT ghi nhận 711 PUT; khi đã có EP/BVA và DT, ControlFlow bổ sung 15 PUT gồm mười sai giá trị và năm ngoại lệ. Do tập hợp có ngân sách sinh lớn hơn Naive LLM, các số liệu trên MBPP phản ánh kết quả ở ngân sách thực dùng của mỗi cấu hình.
+Cùng bộ chấm nội bộ, Mini phát hiện 106 trong 126 PUT mà bản đầy đủ loại, tương ứng 84,13\%. Bản đầy đủ loại thêm 20 PUT so với Mini.
 
-\subsection{Một lỗi làm tròn số ở sát lũy thừa}
-\label{sec:mbpp-rounding}
+Với kết quả chấm chính thức, HumanEval+ và ConceptTesting phát hiện chung 105 PUT. HumanEval+ phát hiện riêng 25 PUT, còn ConceptTesting phát hiện riêng 59 PUT, gồm 33 sai giá trị, 15 ngoại lệ và 11 quá giờ. Hợp hai bộ đưa pass@1 từ 81,73\% với HumanEval+ xuống 78,09\% trên cùng 162 bài.
 
-MBPP/388 yêu cầu tìm lũy thừa lớn nhất của 2 không vượt quá số nguyên \(n\), và PUT 2 vượt qua toàn bộ base test với \(n=10,19,32\). DT gắn \(n=2^{63}-1\) vào quy tắc dành cho số nguyên dương không phải lũy thừa của 2, trong khi đáp án đúng là \(2^{62}\); PUT 2 tính logarit bằng số thực, nhận giá trị làm tròn thành 63 rồi trả \(2^{63}\) qua cả hai lượt, lớn hơn \(n\) nên vi phạm trực tiếp yêu cầu của bài. Trong các tập test của lần chạy này, chỉ DT làm lộ lỗi trên PUT 2.
+Lượt rà soát có hỗ trợ LLM đã xét 31 trong 33 PUT sai giá trị mà ConceptTesting phát hiện ngoài HumanEval+. Mẫu rà soát lấy từ lượt chấm trước, khi bộ kiểm thử chỉ gồm các đầu vào của giai đoạn sinh theo tiêu chí chức năng. Trong 31 PUT được rà soát, 14 có lỗi chức năng rõ, gồm tám PUT ở bài tách từ. Các trường hợp còn lại gồm ba PUT với đặc tả để ngỏ, bốn PUT nhạy với biểu diễn số thực hoặc phép so sánh của oracle, và mười PUT với đầu vào được contract thực thi chấp nhận dù nằm ngoài ràng buộc trong đề.
+
+\input{chapters/c4/benchmark_scores}
+
+\subsection{Đối chiếu trên MBPP+ và so sánh với EvalPlus MBPP+}
+\label{sec:mbpp-results}
+
+Khi cả hai cấu hình dùng Gemini để sinh đầu vào kiểm thử, ConceptTesting phát hiện sai khác lặp lại ở 758 trong 2.140 PUT được chấm thêm (35,42\%), còn Naive LLM phát hiện 666 PUT (31,12\%). Hai cấu hình cùng phát hiện 608 PUT, đồng thời lần lượt phát hiện riêng 150 và 58 PUT. Mỗi cấu hình còn có bảy PUT chỉ gặp lỗi biểu diễn kết quả ở hạ tầng chấm và được tách khỏi số đếm.
+
+Để đối chiếu với bộ kiểm thử tăng cường của benchmark, khóa luận chấm cùng 2.140 PUT bằng EvalPlus MBPP+ đầy đủ (EvalPlus thượng nguồn không phát hành bản MBPP+-mini) theo cả bộ chấm nội bộ 45 giây mỗi PUT lẫn bộ chấm chính thức của EvalPlus (Bảng~\ref{tab:mbpp-evalplus}).
+
+\begin{table}[!htbp]
+\centering
+\caption[Đối chiếu với EvalPlus MBPP+ đầy đủ trên 2.140 PUT]{Số PUT bị loại thêm trên 2.140 PUT MBPP+ (255 bài) đã vượt base test và mức giao với EvalPlus MBPP+ đầy đủ bản chính thức.}
+\label{tab:mbpp-evalplus}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Bộ kiểm thử & \shortstack[r]{PUT bị\\loại thêm} & \shortstack[r]{Tỷ lệ\\(\%)} & \shortstack[r]{Trùng với\\EvalPlus} & \shortstack[r]{Hợp với\\EvalPlus} \\
+\midrule
+Chỉ base test & 0 & 0,00 & 0 & 404 \\
+EvalPlus MBPP+ Full (chấm nội bộ 45 giây/PUT) & 403 & 18,83 & 394 & 413 \\
+EvalPlus MBPP+ Full (chấm chính thức) & 404 & 18,88 & 404 & 404 \\
+Naive LLM (Gemini) & 666 & 31,12 & 312 & 758 \\
+ConceptTesting (Gemini) & 758 & 35,42 & 327 & \textbf{835} \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Hai cách chấm EvalPlus MBPP+ cho kết quả rất gần nhau: bản chấm chính thức loại 404 PUT trên 100 bài (gồm sáu PUT trượt ngay tập ca cơ sở của EvalPlus và 398 PUT chỉ trượt ở ca bổ sung), còn bản chấm nội bộ 45 giây/PUT loại 403 PUT (286 trượt phép kiểm, 92 ngoại lệ, 25 quá giờ); hai bản trùng nhau 394 PUT, chỉ lệch 10 PUT riêng bản chính thức và chín PUT riêng bản nội bộ do khác quy tắc giới hạn thời gian từng ca kiểm thử.
+
+So với bản chính thức của EvalPlus MBPP+ (404 PUT), ConceptTesting dùng Gemini phủ lại 327 PUT (đạt độ phủ tìm lại 80,94\%, cao hơn mức 312/404 hay 77,23\% của Naive LLM), chỉ bỏ sót 77 PUT trên 26 bài, đồng thời phát hiện riêng 431 PUT trên 85 bài (327 sai giá trị, 102 ngoại lệ logic và hai trường hợp tài nguyên). Khi hợp hai bộ, số PUT bị phát hiện tăng lên 835/2.140 (39,02\%).
+
+Cần lưu ý giới hạn khi diễn giải phần 431 PUT phát hiện riêng trên MBPP+: trong các lần chạy MBPP+ dùng để đối chiếu, bộ chấm chỉ kiểm chữ ký hàm và giữ lời gọi khi chương trình tham chiếu cho cùng đáp án qua hai lượt, không có contract miền thực thi và không lọc trùng đầu vào với ca kiểm thử cơ sở. Đầu vào được giữ vẫn có thể vi phạm ràng buộc ngầm của đề hoặc trùng với đầu vào của một ca kiểm thử trong bộ kiểm thử cơ sở. Do đó, con số 758 PUT đo sai khác lặp lại so với chương trình tham chiếu; để xác nhận lỗi chức năng, vẫn cần đối chiếu đầu vào và hành vi quan sát được với đặc tả của từng bài.
 
 \subsection{Baseline Naive LLM của Qwen trên 164 bài MBPP+}
 \label{sec:mbpp-qwen-plain}
 
-Tập 164 bài được chọn theo Mục~\ref{sec:mbpp-subset} để giảm chi phí và tài nguyên gọi mô hình, đồng thời có quy mô bằng HumanEval. Sau khi loại 46 bài trùng hoặc gần với HumanEval, phép lấy mẫu phân tầng giữ tỷ lệ các nhóm của 332 bài MBPP+ còn lại: tập được chọn có 110 bài một tham số (so với 120 bài của HumanEval) và 42 bài có nhánh (so với 123). Vì phân bố cấu trúc vẫn khác, kết quả được báo riêng theo benchmark trên các đề, ca cơ sở và PUT của những bài đã chọn.
+Trong 164 bài lấy mẫu theo Mục~\ref{sec:mbpp-subset}, có 110 bài một tham số và 42 bài có nhánh, so với 120 và 123 bài tương ứng của HumanEval. Kết quả dưới đây dùng đặc tả, ca kiểm thử cơ sở và PUT của tập MBPP+ đã chọn.
 
-Trong 164 bài, 144 bài có tổng cộng 1.311 PUT và base test loại 350 PUT, để lại 961 PUT đã đạt trên 114 bài cho lần chấm bổ sung (20 bài chưa có PUT và 30 bài có toàn bộ PUT trượt base test). Qwen sinh input trực tiếp bằng Naive LLM và tham chiếu chấp nhận 1.913 input.
+Trong 164 bài được chọn, 144 bài có tổng cộng 1.311 PUT trích từ cùng tập nguồn MBPP+ ở Mục~\ref{sec:mbpp-base-screening}, gồm 776 PUT kế thừa và 535 PUT do Qwen sinh bổ sung. Base test loại 350 PUT, còn 961 PUT trên 114 bài để chấm bổ sung (20 bài chưa có PUT và 30 bài có toàn bộ PUT trượt base test). Chương trình tham chiếu chấp nhận 1.913 đầu vào do Naive LLM sinh trực tiếp bằng Qwen (sử dụng 173.465 token trên 114 lượt gọi nhận đủ phản hồi).
 
 \begin{table}[!htbp]
 \centering
@@ -253,14 +282,180 @@ Naive LLM (Qwen) & 214 & 55 & 5 & \textbf{274} \\
 \end{tabular*}
 \end{table}
 
-Có ít nhất một PUT cho sai khác lặp lại ở 51 trong 114 bài được chấm. Tính theo PUT, tỷ lệ là 274 trên 961, tức 28,51\%. Việc kiểm miền theo từng đặc tả và lọc input trùng với base test còn chờ hoàn tất. Mục~\ref{sec:mbpp-common-puts} đối chiếu với ConceptTesting trên phần mã mà hai lần chạy cùng chấm được.
+Có ít nhất một PUT cho sai khác lặp lại ở 51 trong 114 bài được chấm, không phát sinh lỗi hạ tầng biểu diễn đầu ra. Tính theo PUT, tỷ lệ là 274 trên 961, tức 28,51\% (trong 55 ngoại lệ có sáu trường hợp liên quan bộ nhớ hoặc độ sâu đệ quy). Đối chiếu với EvalPlus MBPP+ đầy đủ trên đúng 961 PUT này, cả bản chấm chính thức (44 bài) lẫn bản nội bộ 45 giây/PUT đều loại 182 PUT (18,94\%, không có PUT trượt ca cơ sở); Naive LLM dùng Qwen trùng 130/182 PUT (độ phủ tìm lại 71,43\%), bỏ sót 52 PUT, phát hiện riêng 144 PUT và hợp lại đạt 326 PUT. Phép chấm có cùng giới hạn về điều kiện chấp nhận đầu vào như ở Mục~\ref{sec:mbpp-results}. Mục~\ref{sec:mbpp-common-puts} đối chiếu với ConceptTesting trên phần mã mà hai lần chạy cùng chấm được.
+
+\input{chapters/c4/coverage_results}
+
+\section{Đánh giá từng thành phần và ảnh hưởng của các tiêu chí (RQ2)}
+\label{sec:detection-results}
+
+Nếu Mục~\ref{sec:overall-results} đánh giá hiệu quả của bộ kiểm thử hợp nhất như một giải pháp hoàn chỉnh, phần này tách riêng từng tiêu chí kiểm thử và thực hiện các phép cắt thành phần để xác định mỗi tiêu chí đóng góp thế nào vào kết quả chung. Vì EP và BVA dùng chung một tập đầu vào trong cùng nhánh, đóng góp của hai tiêu chí này được đánh giá chung theo nhóm EP/BVA.
+
+\subsection{Đóng góp của từng tiêu chí trên HumanEval}
+
+Bảng~\ref{tab:criteria-he} phân rã số PUT phát hiện sai khác theo từng tiêu chí trên cùng 1.454 PUT HumanEval đã vượt base test, ứng với ba cấu hình đã chạy: Qwen đầy đủ (đúng quy trình Chương~\ref{chap:method}), Qwen rút gọn và Gemini rút gọn. Các dòng bắt đầu bằng ``Chỉ'' đo khả năng phát hiện riêng của từng thành phần nhằm đánh giá đóng góp bộ phận, còn dòng in đậm là kết quả của bộ kiểm thử hợp nhất.
+
+\begin{table}[!htbp]
+\centering
+\caption[Đóng góp theo từng tiêu chí kiểm thử trên HumanEval]{Số PUT bị phát hiện thêm theo từng tiêu chí trên 1.454 PUT HumanEval đã vượt base test. pass@1 tính trên 162 bài đủ mười cài đặt; dòng in đậm là bộ kiểm thử hợp nhất của từng cấu hình.}
+\label{tab:criteria-he}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrrr@{}}
+\toprule
+Mô hình và cấu hình & Thành phần / bộ kiểm thử & \shortstack[r]{Sai\\giá trị} & \shortstack[r]{Ngoại\\lệ} & \shortstack[r]{Quá\\giờ} & \shortstack[r]{Tổng\\PUT} & \shortstack[r]{pass@1\\(\%)} \\
+\midrule
+\multirow{5}{*}{\shortstack[l]{Qwen\\(đầy đủ)}} & Chỉ EP/BVA (2 lượt) & 85 & 28 & 20 & 133 & 81,54 \\
+& Chỉ DT (2 lượt) & 88 & 34 & 18 & 140 & 81,11 \\
+& Hợp EP/BVA và DT & 97 & 37 & 20 & 154 & 80,25 \\
+& Đầu vào mới ControlFlow & 55 & 11 & 6 & 72 & 85,31 \\
+& \textbf{ConceptTesting (đầy đủ)} & 100 & 41 & 23 & \textbf{164} & \textbf{79,63} \\
+\midrule
+\multirow{5}{*}{\shortstack[l]{Qwen\\(rút gọn)}} & Chỉ EP/BVA (1 lượt) & 67 & 9 & 5 & 81 & 84,75 \\
+& Chỉ DT (1 lượt) & 65 & 17 & 14 & 96 & 83,83 \\
+& Hợp EP/BVA và DT & 75 & 22 & 16 & 113 & 82,78 \\
+& Chỉ ControlFlow (C1/C2) & 38 & 0 & 1 & 39 & 87,35 \\
+& \textbf{ConceptTesting (rút gọn)} & 83 & 22 & 16 & \textbf{121} & \textbf{82,28} \\
+\midrule
+\multirow{5}{*}{\shortstack[l]{Gemini\\(rút gọn)}} & Chỉ EP/BVA (1 lượt) & 63 & 31 & 20 & 114 & 82,72 \\
+& Chỉ DT (1 lượt) & 73 & 23 & 20 & 116 & 82,59 \\
+& Hợp EP/BVA và DT & 76 & 35 & 21 & 132 & 81,60 \\
+& Chỉ ControlFlow (C1/C2) & 34 & 0 & 1 & 35 & 87,59 \\
+& \textbf{ConceptTesting (rút gọn)} & 76 & 35 & 21 & \textbf{132} & \textbf{81,60} \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Ở cấu hình đầy đủ dùng Qwen, EP/BVA (133 PUT) và DT (140 PUT) phát hiện chung 119 PUT, đồng thời tìm riêng lần lượt 14 và 21 PUT. Hợp hai nhánh chức năng đạt 154 PUT trên 53 bài, gồm 107 PUT thuộc nhóm ngoài tài nguyên (97 sai giá trị và 10 ngoại lệ logic). ControlFlow dùng dấu vết của 8.113 lời gọi từ hai nhánh trước và sinh 5.353 đầu vào mới qua oracle, phát hiện sai khác trên 72 PUT (62 PUT trùng hai nhánh trước). Nhánh bổ sung đúng 10 PUT mới trên năm bài, đưa tổng lên 164 PUT; mười PUT bổ sung gồm ba sai giá trị, một ngoại lệ logic và sáu trường hợp thuộc nhóm tài nguyên (quá giờ, bộ nhớ hoặc độ sâu đệ quy). Chẳng hạn, ở HumanEval/50, đầu vào mới từ bước nghĩa vụ làm lộ sai khác ở hai PUT vốn đã phủ hết dòng và mọi cạnh áp dụng.
+
+Ở cấu hình rút gọn dùng Qwen, EP/BVA một lượt (81 PUT) và DT một lượt (96 PUT) có 64 PUT chung, tìm riêng lần lượt 17 và 32 PUT để đạt tổng hợp 113 PUT. Riêng EP/BVA một lượt phát hiện ít PUT hơn Naive LLM ở tổng số (81 so với 90) nhưng bắt nhiều PUT trả sai giá trị hơn (67 so với 61). Khi thêm ControlFlow chỉ theo đích C1/C2 (39 PUT), nhánh bổ sung đúng tám PUT của bài tách từ HumanEval/125, đưa tổng từ 113 lên 121 PUT. Ở chiều ngược lại, khi EP/BVA và DT đã chạy đủ hai lượt (154 PUT), cả 39 PUT này đều đã nằm trong tập phát hiện của hai nhánh chức năng.
+
+Ở cấu hình rút gọn dùng Gemini, xu hướng bổ trợ giữa hai tiêu chí chức năng giữ nguyên: EP/BVA (114 PUT) và DT (116 PUT) đều vượt Naive LLM cùng mô hình (107 PUT), có 98 PUT chung, tìm riêng lần lượt 16 và 18 PUT để hợp thành 132 PUT. ControlFlow chỉ theo đích C1/C2 của Gemini phát hiện 35 PUT (34 sai giá trị và một quá giờ), toàn bộ đều đã nằm trong hợp EP/BVA và DT nên không bổ sung PUT phát hiện mới ở cấu hình này (nhưng vẫn nâng độ phủ C2 như trình bày ở Bảng~\ref{tab:criteria-coverage-cost}).
+
+\subsection{Ablation theo nhánh, lượt sinh và cách phối hợp trên HumanEval}
+\label{sec:ablation}
+
+Bảng~\ref{tab:ablation} đối chiếu sâu hơn ảnh hưởng của cách phối hợp ControlFlow (chạy tuần tự theo Chương~\ref{chap:method}, chạy độc lập từ mốc cơ sở, hoặc rút gọn chỉ theo đích C1/C2), phép bỏ từng tiêu chí và phép cắt lượt sinh thứ hai bằng tập đầu vào Qwen đã lưu trên cùng 1.454 PUT. Để tránh nhầm lẫn mốc so sánh, hai khối phép cắt ở giữa bảng lấy tập con từ cấu hình \textit{ConceptTesting sinh độc lập} (174 PUT, ghép EP/BVA và DT hai lượt với ControlFlow chạy độc lập từ mốc base test) và ghi rõ chênh lệch \(\Delta\) so với mốc 174 này. Trên cấu hình đầy đủ chạy tuần tự (164 PUT), việc bỏ EP/BVA hoặc DT sẽ làm thay đổi mốc độ phủ truyền sang ControlFlow nên không thể tách hậu kiểm mà không chạy lại bước sau; chỉ phép bỏ ControlFlow trên cấu hình đầy đủ cho kết quả trực tiếp là 154 PUT (\(-10\) PUT so với 164).
+
+Khi cắt bước dựng của ControlFlow chạy độc lập, bộ kiểm thử giữ các đầu vào đã chấm từ bước đề xuất (kể cả lần đề xuất lại). Cột token ghi tổng số token để sinh tập đầu vào tương ứng; riêng dòng Naive LLM tính trên toàn bộ 159 bài nhận phản hồi trong lần chạy HumanEval (năm bài thiếu PUT vượt base test bị bỏ qua, gồm thêm hai bài thiếu mẫu ngoài 157 bài đối sánh).
+
+\begin{table}[!htbp]
+\centering
+\caption[Ablation theo thành phần và lượt sinh dùng Qwen trên HumanEval]{Ablation theo cấu hình, tiêu chí và lượt sinh dùng Qwen trên 1.454 PUT HumanEval đã vượt base test. Cột \(\Delta\) là chênh lệch tổng PUT so với mốc sinh độc lập (174 PUT).}
+\label{tab:ablation}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
+\toprule
+Cấu hình & \shortstack[r]{Sai\\giá trị} & \shortstack[r]{Ngoại\\lệ} & \shortstack[r]{Quá\\giờ} & \shortstack[r]{Tổng\\PUT} & \(\Delta\) & \shortstack[r]{pass@1\\(\%)} & Token \\
+\midrule
+\multicolumn{8}{@{}l}{\textit{So sánh các cấu hình hợp nhất}} \\
+ConceptTesting (đầy đủ) & 100 & 41 & 23 & 164 & -- & 79,63 & 6.302.789 \\
+ConceptTesting (sinh độc lập, mốc cắt) & 98 & 52 & 24 & 174 & 0 & 79,01 & 6.147.301 \\
+ConceptTesting (rút gọn: 1 lượt + CF C1/C2) & 83 & 22 & 16 & 121 & \(-53\) & 82,28 & 2.189.628 \\
+EP/BVA, DT (1 lượt) + ControlFlow (độc lập) & 77 & 47 & 25 & 149 & \(-25\) & 80,56 & 4.406.720 \\
+\midrule
+\multicolumn{8}{@{}l}{\textit{Bỏ từng tiêu chí (cắt từ mốc độc lập 174 PUT)}} \\
+Bỏ đầu vào EP/BVA & 90 & 52 & 24 & 166 & \(-8\) & 79,51 & 4.534.656 \\
+Bỏ đầu vào DT & 86 & 46 & 24 & 156 & \(-18\) & 80,12 & 4.691.241 \\
+Bỏ đầu vào ControlFlow & 97 & 37 & 20 & 154 & \(-20\) & 80,25 & 3.068.705 \\
+\midrule
+\multicolumn{8}{@{}l}{\textit{Cắt lượt sinh thứ hai hoặc bước dựng (từ mốc độc lập 174 PUT)}} \\
+Cắt lượt hai EP/BVA & 95 & 52 & 24 & 171 & \(-3\) & 79,20 & 5.300.506 \\
+Cắt lượt hai DT & 89 & 47 & 24 & 160 & \(-14\) & 79,88 & 5.324.511 \\
+Cắt lượt hai EP/BVA và DT & 82 & 47 & 24 & 153 & \(-21\) & 80,31 & 4.477.716 \\
+Cắt bước dựng của ControlFlow & 97 & 37 & 23 & 157 & \(-17\) & 80,06 & 4.780.555 \\
+\midrule
+Naive LLM (baseline) & 61 & 14 & 15 & 90 & -- & 84,20 & 382.845 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+So với cấu hình sinh độc lập (174 PUT), cấu hình đầy đủ chạy tuần tự phát hiện ít hơn 10 PUT tính chung nhưng ghi nhận nhiều PUT trả sai giá trị hơn (100 so với 98) và tăng số PUT bổ sung thuộc nhóm ngoài tài nguyên của ControlFlow từ hai lên bốn. Hai cấu hình cũng dùng hướng dẫn sinh khác nhau ở nhánh ControlFlow (cấu hình độc lập cho phép nhiều đầu vào kích hoạt lỗi tài nguyên hơn), nên mức chênh lệch phản ánh đồng thời ảnh hưởng của hướng dẫn và việc cập nhật mốc độ phủ.
+
+Ở khối bỏ từng tiêu chí trên mốc 174 PUT, bỏ DT làm mất 18 PUT (giảm 12 sai giá trị và sáu ngoại lệ), mạnh hơn rõ rệt so với bỏ EP/BVA (mất 8 PUT, toàn bộ là sai giá trị). Bỏ ControlFlow làm giảm 20 PUT (từ 174 xuống 154), nhưng 18 trong 20 PUT này thuộc nhóm tài nguyên, chỉ một PUT thuộc nhóm sai giá trị và một PUT thuộc nhóm ngoại lệ logic.
+
+Ở khối cắt lượt sinh, khi chỉ giữ lượt đầu của hai nhánh chức năng đứng riêng, EP/BVA và DT lần lượt phát hiện 67 và 87 PUT, hợp lại đạt 107 PUT (so với 154 PUT khi đủ hai lượt). Khi ghép cùng ControlFlow chạy độc lập, cắt đồng thời lượt hai của cả hai nhánh chức năng làm giảm 21 PUT (174 xuống 153) trong khi giảm lượng token từ 6.147.301 xuống 4.477.716. Cắt riêng lượt hai DT gây sụt mạnh hơn cắt lượt hai EP/BVA (\(-14\) so với \(-3\) PUT). Với ControlFlow chạy độc lập, cắt bước dựng đầu vào làm giảm 17 PUT (174 xuống 157), cho thấy bước dựng đóng góp phần lớn các phát hiện riêng của nhánh này.
+
+\subsection{Đối chiếu khi giới hạn số đầu vào}
+
+Để kiểm tra xem ưu thế của cơ chế hai lượt có chỉ đến từ việc tăng số lượng đầu vào hay không, khóa luận lấy mẫu lại từ các đầu vào chức năng đã lưu. Khi giữ tối đa 10 đầu vào lượt hai mỗi bài, hợp EP/BVA và DT phát hiện 135 PUT nếu chọn theo thứ tự sinh thô (gồm 99 PUT ngoài nhóm tài nguyên) và 147 PUT nếu chọn theo thứ tự tập đã giữ (gồm 104 PUT ngoài nhóm tài nguyên).
+
+Phép đối chiếu thứ hai khớp đúng số đầu vào hợp lệ giữa hai cấu hình theo từng bài, với \(k_t=\min(n_A,n_B)\), qua 100 lần lấy mẫu đều không hoàn lại. Ở cùng số đầu vào đem chấm, cơ chế hai lượt hỗn hợp (lượt đầu theo lược đồ JSON bắt buộc, lượt hai dùng JSON tự do) phát hiện trung bình nhiều hơn 24,5 PUT so với cấu hình một lượt, trong đó 16,0 PUT thuộc nhóm ngoài tài nguyên. So với một biến thể đối chứng khác vẫn chạy hai lượt nhưng giữ lược đồ JSON bắt buộc ở cả hai lượt (thay vì chuyển sang JSON tự do ở lượt hai), mức chênh lệch trung bình ở cùng số đầu vào là 47,0 PUT chung và 30,8 PUT ngoài nhóm tài nguyên. Kết quả này cho thấy ưu thế của cơ chế hai lượt hỗn hợp vẫn duy trì khi kiểm soát số lượng đầu vào đem chấm, dù việc tách riêng tác dụng của thông tin phản hồi vẫn cần hai lần sinh hai lượt có cùng ngân sách.
+
+\subsection{Đóng góp của từng tiêu chí trên MBPP+}
+
+Bảng~\ref{tab:mbpp-detections} phân rã kết quả trên 2.140 PUT MBPP+ khi tất cả cấu hình dùng Gemini 3.1 Flash-Lite. Phép hợp đếm mỗi PUT một lần kể cả khi nhiều nhánh cùng phát hiện.
+
+\begin{table}[!htbp]
+\centering
+\caption{Đóng góp theo từng tiêu chí trên 2.140 PUT MBPP+ đã vượt base test với test do Gemini sinh}
+\label{tab:mbpp-detections}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Thành phần / bộ kiểm thử & Sai giá trị & Ngoại lệ & Quá giờ & Tổng PUT \\
+\midrule
+Naive LLM (baseline) & 552 & 104 & 10 & 666 \\
+\midrule
+Chỉ EP/BVA & 490 & 133 & 8 & 631 \\
+Chỉ DT & 568 & 135 & 8 & 711 \\
+Chỉ ControlFlow (C1/C2) & 389 & 111 & 3 & 503 \\
+Hợp EP/BVA và DT & 585 & 149 & 9 & 743 \\
+\midrule
+\textbf{ConceptTesting (rút gọn)} & 595 & 154 & 9 & \textbf{758} \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Ở cùng trần 20 đầu vào mỗi bài với Naive LLM (666 PUT), riêng nhánh DT đã phát hiện 711 PUT (nhiều hơn baseline 45 PUT, trong đó tăng 16 sai giá trị và 31 ngoại lệ). EP/BVA đứng riêng đạt 631 PUT, thấp hơn Naive LLM về tổng số nhưng có nhiều ngoại lệ hơn (133 so với 104); khi kết hợp với DT, tập hợp tăng từ 711 lên 743 PUT (+32 PUT nhờ các tình huống biên và lớp hành vi riêng của EP/BVA). ControlFlow chỉ theo đích C1/C2 đứng riêng đạt 503 PUT và khi ghép thêm vào hợp EP/BVA và DT tiếp tục bổ sung 15 PUT mới, gồm mười PUT trả sai giá trị và năm PUT phát sinh ngoại lệ, đưa tổng lên 758 PUT.
+
+\subsection{Tổng hợp ảnh hưởng của từng tiêu chí và đánh đổi chi phí}
+
+Để đối chiếu đồng thời khả năng phát hiện lỗi, độ phủ C1/C2 và chi phí token theo từng tiêu chí trên cả hai benchmark và hai mô hình, Bảng~\ref{tab:criteria-coverage-cost} tổng hợp độ phủ và tổng lượng token ghi nhận của từng nhánh trong ba cấu hình đã chạy.
+
+\begin{table}[!htbp]
+\centering
+\caption[Độ phủ C1/C2 và chi phí token theo từng tiêu chí]{Độ phủ C1/C2 (số PUT đạt 100\% và trung bình C2) cùng chi phí token theo từng tiêu chí trên HumanEval (1.454 PUT / 1.151 có nhánh) và MBPP+ (2.140 PUT / 1.434 có nhánh).}
+\label{tab:criteria-coverage-cost}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrrr@{}}
+\toprule
+Cấu hình & Thành phần & \shortstack[r]{PUT\\lệch} & \shortstack[r]{C1 100\%\\(PUT)} & \shortstack[r]{C2 100\%\\(PUT)} & \shortstack[r]{C2 TB\\(\%)} & Token \\
+\midrule
+\multirow{4}{*}{\shortstack[l]{HumanEval\\Qwen\\(đầy đủ)}} & Chỉ EP/BVA (2 lượt) & 133 & 1.188 & 859 & 94,76 & 1.456.060 \\
+ & Chỉ DT (2 lượt) & 140 & 1.191 & 860 & 94,79 & 1.612.645 \\
+ & Hợp EP/BVA và DT & 154 & 1.192 & 863 & 94,82 & 3.068.705 \\
+ & \textbf{ConceptTesting (đầy đủ)} & \textbf{164} & \textbf{1.195} & \textbf{866} & \textbf{94,89} & \textbf{6.302.789} \\
+\midrule
+\multirow{5}{*}{\shortstack[l]{HumanEval\\Gemini\\(rút gọn)}} & Chỉ EP/BVA (1 lượt) & 114 & 1.179 & 841 & 94,50 & 570.457 \\
+ & Chỉ DT (1 lượt) & 116 & 1.187 & 850 & 94,68 & 570.628 \\
+ & Chỉ ControlFlow (C1/C2) & 35 & 1.172 & 838 & 94,22 & 820.293 \\
+ & Hợp EP/BVA và DT & 132 & 1.191 & 859 & 94,76 & 1.141.085 \\
+ & \textbf{ConceptTesting (rút gọn)} & \textbf{132} & \textbf{1.193} & \textbf{864} & \textbf{94,85} & \textbf{1.961.378} \\
+\midrule
+\multirow{5}{*}{\shortstack[l]{MBPP+\\Gemini\\(rút gọn)}} & Chỉ EP/BVA (1 lượt) & 631 & 1.731 & 1.014 & 91,12 & 664.352 \\
+ & Chỉ DT (1 lượt) & 711 & 1.763 & 1.043 & 91,96 & 671.059 \\
+ & Chỉ ControlFlow (C1/C2) & 503 & 1.715 & 1.000 & 90,98 & 1.082.114 \\
+ & Hợp EP/BVA và DT & 743 & 1.770 & 1.055 & 92,17 & 1.335.411 \\
+ & \textbf{ConceptTesting (rút gọn)} & \textbf{758} & \textbf{1.777} & \textbf{1.063} & \textbf{92,38} & \textbf{2.417.525} \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Bảng quyết định (DT) là tiêu chí đơn lẻ đóng góp lớn nhất một cách nhất quán trên cả hai benchmark và hai mô hình. DT đạt số PUT phát hiện cao nhất trong ba nhánh trên HumanEval Qwen đầy đủ (140 so với 133 của EP/BVA), Qwen rút gọn (96 so với 81), Gemini rút gọn (116 so với 114) và MBPP+ Gemini (711 so với 631 của EP/BVA và 503 của ControlFlow chỉ theo đích C1/C2). Trong phép bỏ nhánh trên mốc 174 PUT, bỏ DT làm mất 18 PUT, cao hơn mức mất 8 PUT khi bỏ EP/BVA. Về độ phủ C2, DT cũng đứng đầu trong nhóm nhánh đơn lẻ ở cả ba cấu hình trong Bảng~\ref{tab:criteria-coverage-cost}, dù khoảng cách so với EP/BVA trên HumanEval Qwen đầy đủ rất sát (860 so với 859 PUT đạt C2 100\%, cách một PUT), trong khi chênh lệch rõ hơn trên HumanEval Gemini (850 so với 841) và MBPP+ Gemini (1.043 so với 1.014).
+
+Hai nhánh chức năng EP/BVA và DT bổ trợ trực tiếp cho nhau. Trên HumanEval, EP/BVA phát hiện thêm 14 PUT riêng ngoài DT ở Qwen đầy đủ, 17 PUT ở Qwen rút gọn và 16 PUT ở Gemini rút gọn; trên MBPP+, ghép EP/BVA vào DT bổ sung thêm 32 PUT. Kết hợp với cơ chế hai lượt có phản hồi theo danh mục, hai nhánh chức năng tạo ra phần lớn mức tăng của giải pháp trên Qwen (từ 107 lên 154 PUT khi đứng riêng, chiếm 93,9\% tổng số 164 PUT của cấu hình đầy đủ) trong khi chỉ dùng 3.068.705 token (48,7\% tổng chi phí). Tương tự với Gemini, cặp EP/BVA và DT chiếm 58,2\% lượng token trên HumanEval (1.141.085 trên 1.961.378 token, so với 390.865 token của Naive LLM) và 55,2\% lượng token trên MBPP+ (1.335.411 trên 2.417.525 token, so với 419.377 token của Naive LLM), nhưng đã đóng góp toàn bộ 132/132 PUT phát hiện trên HumanEval và 743/758 PUT (98,0\%) trên MBPP+. Do EP và BVA sinh chung một tập đầu vào, thực nghiệm hiện tại chưa tách riêng được phần đóng góp của EP so với BVA.
+
+Cuối cùng, ControlFlow đóng vai trò bổ trợ nhưng có sự đánh đổi rõ rệt về chi phí token trên cả hai mô hình. Trên HumanEval Qwen đầy đủ, ControlFlow tiêu tốn 3.234.084 trên 6.302.789 token (51,3\% tổng chi phí) để bổ sung 10 PUT phát hiện mới (gồm bốn PUT ngoài nhóm tài nguyên và sáu PUT tài nguyên) và đưa thêm ba PUT đạt đủ C1/C2 100\% (từ 1.192 lên 1.195 ở C1 và từ 863 lên 866 ở C2; tăng phủ trên 10 PUT ở mỗi chỉ số), vì hai nhánh chức năng hai lượt đã phủ phần lớn dòng, cạnh và lỗi trước đó. Trên HumanEval Gemini, ControlFlow chỉ theo đích C1/C2 dùng 820.293 token (41,8\% tổng chi phí) và không phát hiện thêm PUT lệch nào ngoài 132 PUT của EP/BVA và DT, nhưng vẫn nâng số PUT đạt C2 100\% từ 859 lên 864 (+5 PUT). Ngược lại, ControlFlow phát huy hiệu quả phát hiện lỗi rõ hơn trong ba tình huống: khi nhánh chức năng chỉ sinh một lượt (bổ sung tám PUT sai giá trị ở HumanEval/125 trên Qwen rút gọn), khi các chỉ số C1/C2 đã bão hòa nhưng vẫn cần kiểm nghĩa vụ đặc tả (hai PUT ở HumanEval/50), và trên MBPP+ (dùng 1.082.114 token, chiếm 44,8\% tổng chi phí, để bổ sung 15 PUT gồm mười sai giá trị và năm ngoại lệ, đồng thời nâng số PUT đạt C2 100\% từ 1.055 lên 1.063).
 
 \section{Kiểm chứng bổ trợ bằng các công cụ sinh test}
 \label{sec:tool-aggregation}
 
-CrossHair, Pynguin, UTBot Python và Hypothesis Ghostwriter sinh test từ cùng bộ mã của mỗi benchmark. Để kiểm tra base test còn bỏ sót hành vi nào, phép chấm lấy các lời gọi từ test do công cụ sinh và dùng cài đặt tham chiếu để xác định đáp án. Mỗi lời gọi phải khớp chữ ký và cho cùng kết quả qua hai lượt chạy tham chiếu. Với HumanEval, input còn phải thỏa contract của bài.
+CrossHair, Pynguin, UTBot Python và Hypothesis Ghostwriter sinh test từ cùng bộ mã của mỗi benchmark. Trong bước gom đầu vào ban đầu, bộ chấm đối chiếu kết quả của các lời gọi trích từ pytest với đáp án từ cài đặt tham chiếu trong giới hạn hai giây mỗi đầu vào; mỗi lời gọi phải khớp chữ ký và cho cùng đáp án qua hai lượt chạy tham chiếu. Trên HumanEval, cả phép kiểm chứng bằng công cụ và phép chấm ConceptTesting đều kiểm contract thực thi gốc của benchmark trước khi lấy đáp án; trên MBPP+, không có contract thực thi cho miền đầu vào.
 
-Phép kiểm dùng 3.041 PUT trên 378 bài MBPP+ và 1.634 PUT trên 164 bài HumanEval. ``Bị loại'' trong Bảng~\ref{tab:tool-base-screen} gồm PUT trượt phép kiểm, phát sinh lỗi khi chạy hoặc quá giờ.
+Phép gom ban đầu dùng toàn bộ 3.041 PUT trên 378 bài MBPP+ và 1.634 PUT trên 164 bài HumanEval. Bảng~\ref{tab:tool-base-screen} dùng kết quả sàng lọc đã lưu khi chuẩn bị các tập mã. Với MBPP+, 2.133 PUT đạt theo mốc này. Các PUT kế thừa giữ kết quả trên MBPP gốc, còn mã sinh bổ sung được chấm bằng bộ kiểm thử cơ sở MBPP+. Con số 2.150 ở Mục~\ref{sec:mbpp-base-screening} đến từ lượt chạy lại bộ kiểm thử cơ sở MBPP+ trên cùng tập mã. Cột ``Bị loại'' gồm PUT trượt phép kiểm, phát sinh lỗi khi chạy hoặc quá giờ.
 
 \begin{table}[!htbp]
 \centering
@@ -277,11 +472,11 @@ HumanEval & 164 & 1.634 & 1.465 & 145 & 23 & 1 & 169 \\
 \end{tabular*}
 \end{table}
 
-Kết quả theo từng tool và dòng gộp được ghi ở Bảng~\ref{tab:tool-aggregation-mbpp} và Bảng~\ref{tab:tool-aggregation-he}. Tử số trong cột ``PUT lệch oracle / được chấm'' là số PUT có ít nhất một disagreement lặp lại trên input hợp lệ; mẫu số là số PUT đã được chạy đủ. Cột cuối lấy riêng các PUT đã đạt base test. Số input là số bộ đối số sau khi loại trùng trong từng dòng; một input có thể làm lộ sai khác trên nhiều PUT.
+Bảng~\ref{tab:tool-aggregation-mbpp} và Bảng~\ref{tab:tool-aggregation-he} ghi kết quả ở bước gom hai giây mỗi đầu vào theo hai cách chạy. Cột \textit{PUT fail pytest / chạy được} ghi kết quả khi chạy bộ test do từng công cụ sinh trên chính PUT nguồn. Mẫu số đếm PUT có bộ test chạy tới kết quả đạt hoặc trượt. Để tính cột \textit{PUT lệch oracle / được chấm}, bộ chấm gom các đầu vào qua oracle theo từng bài và chạy lại trên các PUT của bài đó. Mẫu số đếm PUT được chấm đủ với tập đầu vào tương ứng, tử số đếm PUT có ít nhất một sai khác lặp lại. Cột cuối áp dụng cách đếm này cho PUT đã đạt base test. Số đầu vào tính theo bộ đối số sau khi loại trùng trong từng dòng.
 
 \begin{table}[!htbp]
 \centering
-\caption{PUT lệch oracle với test do bốn công cụ sinh trên 378 bài MBPP+}
+\caption{PUT lệch oracle ở ngưỡng hai giây mỗi đầu vào với bốn công cụ trên 378 bài MBPP+}
 \label{tab:tool-aggregation-mbpp}
 \scriptsize
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
@@ -300,7 +495,7 @@ Gộp 4 tool, loại trùng & 2.496/3.036 & 5.467 & 1.604/2.911 & 890/2.055 \\
 
 \begin{table}[!htbp]
 \centering
-\caption{PUT lệch oracle với test do bốn công cụ sinh trên 164 bài HumanEval}
+\caption{PUT lệch oracle ở ngưỡng hai giây mỗi đầu vào với bốn công cụ trên 164 bài HumanEval}
 \label{tab:tool-aggregation-he}
 \scriptsize
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
@@ -317,88 +512,169 @@ Gộp 4 tool, loại trùng & 944/1.634 & 3.312 & 222/1.444 & 123/1.299 \\
 \end{tabular*}
 \end{table}
 
-Sau khi gộp input từ bốn công cụ, 890 trong 2.055 PUT MBPP+ đã vượt base test lệch tham chiếu khi chấm thêm, tương ứng 43,31\%. Trên HumanEval, con số tương ứng là 123/1.299 PUT (9,47\%).
+Ở bước gom hai giây mỗi đầu vào, 890 trong 2.055 PUT MBPP+ (43,31\%) và 123 trong 1.299 PUT HumanEval (9,47\%) đã vượt base test lệch tham chiếu. Trong phép đo độ phủ bổ trợ trên cùng tập đầu vào hai giây này, số PUT đạt C2 100\% tăng từ 703 lên 839 trong 1.159 PUT có nhánh của HumanEval và từ 366 lên 1.050 trong 1.450 PUT có nhánh của MBPP+ (mẫu số gồm cả PUT thuộc các bài chưa có đầu vào bổ sung).
 
-Trên 237 bài MBPP+, nhóm công cụ và Naive LLM dùng Gemini chấm được cùng 1.980 PUT đã vượt base test. Nhóm công cụ ghi nhận 853 PUT lệch tham chiếu, Naive LLM ghi nhận 651 PUT lệch (trong đó có ba trường hợp chỉ gặp lỗi biểu diễn đầu ra) và hai bên trùng nhau ở 512 PUT. Hai phép chấm dùng chung bản tham chiếu nhưng khác quy tắc so sánh kết quả và thời hạn mỗi input (hai giây với nhóm công cụ, tám giây với Naive LLM).
+Để so sánh ngang trực tiếp với ConceptTesting mà không lệch mẫu số hay giới hạn thời gian, toàn bộ đầu vào qua oracle của bốn công cụ được chấm lại bằng đúng bộ chấm cô lập tám giây mỗi đầu vào và cơ chế xác nhận hai lượt của ConceptTesting trên đúng 1.454 PUT thuộc 157 bài HumanEval và 2.140 PUT thuộc 255 bài MBPP+ (Bảng~\ref{tab:tools4-8s-breakdown} và Bảng~\ref{tab:tools4-8s-direct-compare}). Trên HumanEval, bước lọc trùng với bộ kiểm thử cơ sở loại 212 đầu vào, giữ lại 3.184 đầu vào hợp lệ trên 129 bài (1.194 PUT nhận đầu vào bổ sung). Trên MBPP+, tập gộp có 4.783 đầu vào hợp lệ trên 252 bài (2.113 PUT nhận đầu vào bổ sung); nếu loại thêm 46 đầu vào trùng bộ kiểm thử cơ sở (còn 4.737 đầu vào), số PUT phát hiện vẫn giữ nguyên ở mức 902.
 
-Trong một phép đo bổ trợ, hệ thống thêm input đã qua oracle của bốn công cụ vào base test rồi đo độ phủ trên các PUT đã vượt base test. Số PUT đạt C2 100\% tăng từ 703 lên 839 trong 1.159 PUT có nhánh của HumanEval và từ 366 lên 1.050 trong 1.450 PUT có nhánh của MBPP+. Mẫu số gồm cả PUT thuộc các bài chưa có input bổ sung.
+\begin{table}[!htbp]
+\centering
+\caption[Kết quả bốn công cụ ở ngưỡng tám giây trên mẫu số đối sánh chính]{Kết quả từng công cụ và phép gộp bốn công cụ ở ngưỡng tám giây mỗi đầu vào trên 1.454 PUT HumanEval và 2.140 PUT MBPP+.}
+\label{tab:tools4-8s-breakdown}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrrrrr@{}}
+\toprule
+Benchmark & Công cụ & \shortstack[r]{Input\\hợp lệ} & \shortstack[r]{PUT\\chấm} & \shortstack[r]{PUT\\lệch} & \shortstack[r]{Tỷ lệ\\(\%)} & \shortstack[r]{Sai giá\\trị} & \shortstack[r]{Ngoại\\lệ} & \shortstack[r]{Quá\\giờ} \\
+\midrule
+\multirow{5}{*}{\shortstack[l]{HumanEval\\(1.454 PUT)}} & CrossHair & 478 & 1.046 & 45 & 3,09 & 39 & 6 & 0 \\
+ & Pynguin & 857 & 1.052 & 61 & 4,20 & 33 & 25 & 3 \\
+ & UTBot Python & 386 & 783 & 48 & 3,30 & 7 & 21 & 20 \\
+ & Ghostwriter & 1.588 & 560 & 55 & 3,78 & 21 & 20 & 14 \\
+ & \textbf{Gộp 4 công cụ} & \textbf{3.184} & \textbf{1.194} & \textbf{121} & \textbf{8,32} & \textbf{57} & \textbf{43} & \textbf{21} \\
+\midrule
+\multirow{5}{*}{\shortstack[l]{MBPP+\\(2.140 PUT)}} & CrossHair & 1.057 & 2.021 & 597 & 27,90 & 423 & 170 & 4 \\
+ & Pynguin & 1.882 & 1.967 & 708 & 33,08 & 418 & 285 & 5 \\
+ & UTBot Python & 1.280 & 1.588 & 433 & 20,23 & 307 & 108 & 18 \\
+ & Ghostwriter & 823 & 217 & 46 & 2,15 & 42 & 4 & 0 \\
+ & \textbf{Gộp 4 công cụ} & \textbf{4.783} & \textbf{2.113} & \textbf{902} & \textbf{42,15} & \textbf{572} & \textbf{321} & \textbf{9} \\
+\bottomrule
+\end{tabular*}
 
-\input{chapters/c4/coverage_results}
+\smallskip
+\parbox{\linewidth}{\footnotesize \textit{Ghi chú:} Tỷ lệ (\%) chia cho mẫu số chuẩn của bảng (1.454 PUT trên HumanEval; 2.140 PUT trên MBPP+). Nếu tính trên số PUT thực sự nhận đầu vào bổ sung của nhóm bốn công cụ, tỷ lệ là 10,13\% (121/1.194) trên HumanEval và 42,69\% (902/2.113) trên MBPP+. Khi tách theo nhóm tài nguyên (Mục~\ref{sec:evaluation-metrics}), hợp bốn công cụ gồm 57 sai giá trị, 21 ngoại lệ logic và 43 nhóm tài nguyên trên HumanEval; 572 sai giá trị, 309 ngoại lệ logic và 21 nhóm tài nguyên trên MBPP+.}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\caption[Đối chiếu trực tiếp bốn công cụ (8 giây) với ConceptTesting, Naive LLM và EvalPlus]{Đối chiếu trực tiếp hợp bốn công cụ ở ngưỡng tám giây với các giải pháp trên cùng mẫu số 1.454 PUT HumanEval và 2.140 PUT MBPP+.}
+\label{tab:tools4-8s-direct-compare}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrrrr@{}}
+\toprule
+Benchmark & Đối sánh (A so với B) & \shortstack[r]{PUT\\của A} & \shortstack[r]{PUT\\của B} & Trùng & Chỉ A & Chỉ B & Hợp \\
+\midrule
+\multirow{5}{*}{\shortstack[l]{HumanEval\\(1.454 PUT)}} & 4 công cụ vs ConceptTesting Qwen (đầy đủ) & 121 & 164 & 97 & 24 & 67 & 188 \\
+ & 4 công cụ vs ConceptTesting Gemini (rút gọn) & 121 & 132 & 82 & 39 & 50 & 171 \\
+ & 4 công cụ vs Naive LLM Qwen & 121 & 90 & 54 & 67 & 36 & 157 \\
+ & 4 công cụ vs Naive LLM Gemini & 121 & 107 & 66 & 55 & 41 & 162 \\
+ & 4 công cụ vs EvalPlus chính thức & 121 & 130 & 73 & 48 & 57 & 178 \\
+\midrule
+\multirow{3}{*}{\shortstack[l]{MBPP+\\(2.140 PUT)}} & 4 công cụ vs ConceptTesting Gemini (rút gọn) & 902 & 758 & 617 & 285 & 141 & 1.043 \\
+ & 4 công cụ vs Naive LLM Gemini & 902 & 666 & 527 & 375 & 139 & 1.041 \\
+ & 4 công cụ vs EvalPlus chính thức & 902 & 404 & 318 & 584 & 86 & 988 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Phép đối chiếu đồng nhất ở ngưỡng tám giây làm rõ vai trò của contract miền và tính bổ trợ giữa hai hướng tiếp cận. Trên HumanEval (có contract miền thực thi), mỗi công cụ truyền thống chỉ phát hiện từ 45 đến 61 PUT (3,09\% đến 4,20\%) và phép gộp cả bốn công cụ đạt 121 PUT (8,32\%) -- vượt Naive LLM (90 PUT ở Qwen; 107 PUT ở Gemini) nhưng thấp hơn rõ rệt cả ConceptTesting Qwen (164 PUT) lẫn ConceptTesting Gemini (132 PUT). Ngay cả khi thu hẹp về đúng 1.194 PUT mà nhóm công cụ có đầu vào hợp lệ, ConceptTesting vẫn dẫn trước (156 PUT ở Qwen và 124 PUT ở Gemini so với 121 PUT của nhóm bốn công cụ). Xét phần phát hiện riêng theo nhóm tài nguyên, trong 67 PUT chỉ có ConceptTesting Qwen tìm ra thì 48 PUT là sai giá trị (cùng một ngoại lệ logic và 18 nhóm tài nguyên), trong khi 24 PUT riêng của nhóm công cụ chỉ gồm năm sai giá trị (cùng chín ngoại lệ logic và mười nhóm tài nguyên). Khi hợp bốn công cụ với ConceptTesting Qwen, tổng số PUT lệch đạt 188 trong 1.454 PUT (12,93\%).
+
+Trên MBPP+ (không có contract miền thực thi), ConceptTesting Gemini (758 PUT, 35,42\%) vẫn vượt từng công cụ khi đứng riêng (Pynguin 708, CrossHair 597, UTBot Python 433 và Ghostwriter 46 PUT) và phủ tốt hơn tập lỗi của EvalPlus MBPP+ chính thức (trùng 327/404 PUT, đạt 80,94\%, so với 318/404 PUT hay 78,71\% của hợp bốn công cụ). Tuy nhiên, phép gộp cả bốn công cụ đạt 902 PUT (42,15\%), cao hơn ConceptTesting Gemini 144 PUT. Phân tích tập phát hiện riêng cho thấy bản chất khác biệt rõ: trong 285 PUT riêng của nhóm bốn công cụ, có tới 160 PUT (56,1\%) là ngoại lệ logic (cùng 115 sai giá trị và mười nhóm tài nguyên) do các công cụ tìm kiếm và đột biến ngẫu nhiên dễ tạo kiểu dữ liệu hoặc cấu trúc ngoài ràng buộc khi không có contract; trái lại, trong 141 PUT riêng của ConceptTesting Gemini, 125 PUT (88,7\%) là sai giá trị (chỉ 14 ngoại lệ logic và hai nhóm tài nguyên), phản ánh khả năng đánh trúng lỗi ngữ nghĩa theo đặc tả. Phép hợp giữa ConceptTesting Gemini và nhóm bốn công cụ đạt 1.043 trong 2.140 PUT (48,74\%), cho thấy hai hướng tiếp cận bổ trợ mạnh cho nhau.
 
 \section{Dùng lại test trên các bộ mã khác}
 \label{sec:cross-model-evaluation}
 
-Trên HumanEval, phép đánh giá dùng lại các tập input do Qwen và Gemini sinh với EP/BVA và DT V2 cùng ControlFlow gốc. Khi chấm lời giải của mô hình khác, bộ chấm giữ ca cơ sở và thêm input đã chọn cho đúng bài. Một input làm lộ sai khác nếu PUT lệch tham chiếu HumanEval+ qua hai lượt với thời hạn tám giây mỗi lượt.
+Phép chấm chéo trên HumanEval bổ sung vào bộ kiểm thử cơ sở của từng bài đúng hai bộ kiểm thử chính của ConceptTesting trong Bảng~\ref{tab:overall-comparison}: bộ cấu hình đầy đủ do Qwen sinh và bộ cấu hình rút gọn do Gemini sinh trên tập mã Qwen. Một ca kiểm thử trong bộ dùng lại phát hiện PUT nếu PUT lệch tham chiếu HumanEval+ với cùng đầu vào qua hai lượt, với tám giây mỗi lượt; đồng thời, khóa luận đo thêm độ phủ C1/C2 trên toàn bộ PUT đã vượt bộ kiểm thử cơ sở của bốn tập mã chéo.
 
-\subsection{Kết quả trên Qwen, GPT-6 Luna và Flint}
+\subsection{Kết quả phát hiện lỗi trên Qwen, GPT-6 Luna và Flint}
 
-GPT-6 Luna có 1.640 PUT trên 164 bài, trong đó 1.601 vượt HumanEval gốc; còn bộ mã Flint dùng để chấm lại có 270 PUT trên 161 bài, với 266 PUT đạt HumanEval gốc và 255 PUT đạt HumanEval+ (tính cả test cơ sở lẫn test bổ sung của EvalPlus). Bảng~\ref{tab:cross-model-he} chỉ tính PUT đã vượt test gốc và có kết quả chấm từ cả hai bộ test, riêng dòng cuối tách nhóm Flint đã vượt HumanEval+.
-Cột ``\% PUT fail'' lấy số PUT ở cột ``Hợp hai bộ test'' chia cho số PUT chung được chấm. Mỗi PUT lệch tham chiếu được tính một lần, kể cả khi cả hai bộ test đều phát hiện.
+Tập mã GPT-6 Luna gồm 1.640 PUT trên 164 bài (mỗi bài mười cài đặt sau bước sinh bù vị trí thiếu), trong đó 1.601 PUT vượt HumanEval gốc. Tập mã Flint (\nolinkurl{recursive/flint-v1.0}) gồm 270 PUT trên 161 bài (do lọc trùng cây cú pháp và giới hạn chiều dài phản hồi ở các lượt gọi sinh mã), với 266 PUT vượt HumanEval gốc và 255 PUT vượt HumanEval+ chính thức (cả ca kiểm thử cơ sở lẫn bổ sung). Bảng~\ref{tab:cross-model-he} xét các PUT đã vượt bộ kiểm thử gốc và nằm trong các bài có đầu vào lưu từ hai bộ kiểm thử chính (157 bài trên Qwen và GPT-6 Luna; 153 bài trên Flint). Dòng cuối tách riêng 250 PUT Flint đã vượt cả HumanEval+ chính thức.
 
 \begin{table}[!htbp]
 \centering
-\caption[Số PUT lệch tham chiếu khi dùng lại test V2 và ControlFlow gốc]{Số PUT lệch tham chiếu khi dùng lại test EP/BVA, DT V2 và ControlFlow gốc do Gemini và Qwen sinh}
+\caption[Số PUT lệch tham chiếu khi dùng lại hai bộ kiểm thử ConceptTesting chính]{Số PUT lệch tham chiếu (8 giây/đầu vào) khi dùng lại hai bộ kiểm thử ConceptTesting chính của Gemini (rút gọn) và Qwen (đầy đủ).}
 \label{tab:cross-model-he}
 \small
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
 \toprule
 Bộ mã & \shortstack[r]{PUT chung\\được chấm} & \shortstack[r]{Test\\Gemini} & \shortstack[r]{Test\\Qwen} & \shortstack[r]{Cả hai\\phát hiện} & \shortstack[r]{Hợp hai\\bộ test} & \% PUT fail \\
 \midrule
-Qwen & 1.454 & 79 & 121 & 72 & 128 & 8,80 \\
-GPT-6 Luna & 1.544 & 54 & 64 & 45 & 73 & 4,73 \\
-Flint đạt HumanEval gốc & 258 & 5 & 17 & 5 & 17 & 6,59 \\
-Flint đạt HumanEval+ & 250 & 3 & 9 & 3 & 9 & 3,60 \\
+Qwen (tập gốc) & 1.454 & 132 & 164 & 120 & 176 & 12,10 \\
+GPT-6 Luna & 1.544 & 58 & 89 & 58 & 89 & 5,76 \\
+Flint đạt HumanEval gốc & 258 & 13 & 19 & 11 & 21 & 8,14 \\
+Flint đạt HumanEval+ & 250 & 10 & 11 & 8 & 13 & 5,20 \\
 \bottomrule
 \end{tabular*}
 \end{table}
 
-Trên bộ mã Qwen đã dùng khi sinh test, tỷ lệ 8,80\% tương ứng với 128 trong 1.454 PUT đã vượt test gốc. Khi dùng lại test trên Luna, hai bộ phát hiện chung 45 PUT, nên phép hợp ghi nhận \(54+64-45=73\) PUT trên 1.544 PUT chung, tương ứng 4,73\%. Test Gemini tìm riêng 9 PUT và test Qwen tìm riêng 19 PUT, đều thuộc nhóm sai giá trị.
+Trên tập mã nguồn Qwen, hai bộ kiểm thử chính tái hiện đúng mốc 132 PUT (Gemini rút gọn), 164 PUT (Qwen đầy đủ) và 176 PUT khi hợp lại (12,10\%) như ở Bảng~\ref{tab:overall-comparison}, với 120 PUT trùng nhau. Khi dùng lại hai bộ kiểm thử này trên mã GPT-6 Luna (tập đầu vào hợp lệ gồm 3.956 lời gọi từ Gemini và 13.466 từ Qwen, hợp thành 16.001 lời gọi khác nhau), bộ Gemini phát hiện 58 PUT (48 sai giá trị, hai ngoại lệ và tám quá giờ) và bộ Qwen phát hiện 89 PUT (79 sai giá trị, hai ngoại lệ và tám quá giờ), trong đó nhánh ControlFlow của Qwen bổ sung một PUT mới ngoài EP/BVA và DT. Bộ Qwen bao phủ toàn bộ 58 PUT của bộ Gemini và tìm riêng thêm 31 PUT đều thuộc nhóm sai giá trị, đưa phép hợp lên 89 trong 1.544 PUT chung (5,76\%, trải trên 17 bài).
 
-Trên Flint, hợp hai bộ test làm lộ sai khác ở 17 trong 258 PUT đã vượt HumanEval gốc. Trong nhóm 250 PUT đã vượt HumanEval+ và được cả hai bộ test chấm, vẫn có 9 PUT lệch tham chiếu, tương ứng 3,60\%. Kết quả trên Luna và Flint cho thấy có thể dùng lại input theo từng bài để phát hiện thêm sai khác trên các cài đặt do mô hình khác sinh.
-
-EP/BVA và DT của Gemini trong phép đối chiếu này lấy từ một đợt sinh độc lập với hai nhánh tương ứng ở Bảng~\ref{tab:extra-detections}. Trên mã Luna, Gemini có 3.263 input hợp lệ và Qwen có 4.779. Hai bộ test cũng có thể thiếu input ở các bài khác nhau.
-
-Trong năm PUT Flint lệch tham chiếu khi dùng test Gemini, có ba PUT đã vượt HumanEval+: ở bài 137, một PUT dùng số thập phân để giữ phần chênh mà số thực của tham chiếu làm tròn, còn ở bài 157, hai PUT chấp nhận sai số khi kiểm tra đẳng thức Pythagore. Cách phân loại ba sai khác này vì thế phụ thuộc vào quy ước về độ chính xác số trong đặc tả.
-
-Lần sinh mở rộng bộ mã Flint đặt mục tiêu 1.454 PUT vượt HumanEval+; tại mốc 16 giờ 35 ngày 24/11/2026, đã có 801 PUT trên đủ 164 bài và 716 PUT vượt HumanEval+, còn kết quả phát hiện ở Bảng~\ref{tab:cross-model-he} thuộc bộ 270 PUT đã chấm.
+Trên mã Flint (3.833 đầu vào hợp lệ của Gemini và 13.057 của Qwen, hợp thành 15.514 đầu vào), bộ Gemini và Qwen lần lượt phát hiện 13 và 19 trong 258 PUT đã vượt HumanEval gốc (11 PUT trùng); phép hợp ghi nhận 21 PUT (8,14\% trên 13 bài, gồm 15 sai giá trị, hai ngoại lệ và bốn quá giờ). Đáng chú ý, trong 250 PUT Flint đã vượt cả HumanEval+ chính thức và được hai bộ kiểm thử chấm đủ, phép hợp vẫn phát hiện 13 PUT lệch tham chiếu (5,20\% trên tám bài: tám sai giá trị, hai ngoại lệ và ba quá giờ; bộ Qwen phát hiện 11 và bộ Gemini phát hiện 10, với tám PUT chung). Trong nhóm sai giá trị này có các trường hợp nhạy quy ước độ chính xác số thực như một PUT ở HumanEval/137 (dùng kiểu thập phân giữ phần chênh bị làm tròn ở tham chiếu) và hai PUT ở HumanEval/157 (dùng dung sai cho đẳng thức Pythagore), bên cạnh các sai khác logic ở các bài khác (như HumanEval/66 và HumanEval/67). Kết quả trên GPT-6 Luna và Flint khẳng định bộ kiểm thử sinh theo concept trên tập mã Qwen chuyển giao tốt để phát hiện lỗi trên lời giải của các mô hình khác.
 
 \subsection{Chấm mã GPT-4o công khai}
 \label{sec:gpt4o-evaluation}
 
-Nhóm rBridge công bố một lời giải GPT-4o cho mỗi bài trong 164 bài HumanEval~\cite{rbridgeDataset}, với phản hồi bài 41 chỉ có thân hàm nên được ghép vào prompt gốc. Khi chạy test gốc bằng bộ chấm của OpenAI với giới hạn ba giây mỗi lời giải~\cite{openaiHumanEvalScoring}, có 149 lời giải đạt và 15 lời giải trượt (trong đó một lời giải quá giờ); do mỗi bài chỉ có một lời giải, điểm đo được chính là pass@1.
+Nhóm rBridge công bố mã GPT-4o cho 164 bài HumanEval, mỗi bài một lời giải~\cite{rbridgeDataset}. Phản hồi của bài 41 chỉ có thân hàm nên được ghép vào prompt gốc. Khi chạy bộ kiểm thử gốc bằng bộ chấm OpenAI với giới hạn ba giây mỗi bài~\cite{openaiHumanEvalScoring}, 149 lời giải đạt và 15 trượt, trong đó có một trường hợp quá giờ. Với một mẫu mỗi bài, tỷ lệ lời giải đạt chính là pass@1.
 
-Trong 149 bài vượt HumanEval gốc, 146 bài có input bổ sung để chấm. Ba bài còn lại giữ kết quả test gốc khi tính điểm trên đủ 164 bài. Bảng~\ref{tab:gpt4o-rbridge-pass1} tính một lời giải là đạt nếu vượt cả test gốc lẫn các test được thêm cho bài đó.
+Trong 149 bài vượt HumanEval gốc, 146 bài có đầu vào bổ sung từ hai bộ kiểm thử chính (12.763 đầu vào hợp lệ của Qwen đầy đủ và 3.710 của Gemini rút gọn, hợp thành 15.159 đầu vào); ba bài còn lại giữ kết quả bộ kiểm thử gốc khi tính điểm trên đủ 164 bài. Bảng~\ref{tab:gpt4o-rbridge-pass1} tính một lời giải là đạt nếu vượt cả bộ kiểm thử gốc lẫn các ca kiểm thử bổ sung của bài đó.
 
 \begin{table}[!htbp]
 \centering
-\caption[Pass@1 của cùng 164 lời giải GPT-4o từ rBridge]{Pass@1 của 164 lời giải GPT-4o từ rBridge. Test bổ sung do Qwen và Gemini sinh bằng EP/BVA, DT V2 và ControlFlow gốc.}
+\caption[pass@1 của cùng 164 lời giải GPT-4o từ rBridge]{pass@1 của 164 lời giải GPT-4o từ rBridge khi bổ sung hai bộ kiểm thử ConceptTesting chính của Qwen (đầy đủ) và Gemini (rút gọn).}
 \label{tab:gpt4o-rbridge-pass1}
 \small
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
 \toprule
-Bộ test & \shortstack[r]{PUT bị loại\\thêm} & \shortstack[r]{Bài còn\\đạt} & \shortstack[r]{Pass@1\\(\%)} \\
+Bộ test & \shortstack[r]{PUT bị loại\\thêm} & \shortstack[r]{Bài còn\\đạt} & \shortstack[r]{pass@1\\(\%)} \\
 \midrule
 HumanEval gốc & -- & 149/164 & 90,85 \\
-Thêm test V2 + ControlFlow gốc của Qwen & 9 & 140/164 & 85,37 \\
-Thêm test V2 + ControlFlow gốc của Gemini & 8 & 141/164 & 85,98 \\
-Thêm test của cả hai mô hình & 10 & 139/164 & \textbf{84,76} \\
+Thêm ConceptTesting Qwen (đầy đủ) & 8 & 141/164 & 85,98 \\
+Thêm ConceptTesting Gemini (rút gọn) & 12 & 137/164 & \textbf{83,54} \\
+Thêm cả hai bộ ConceptTesting & 12 & 137/164 & \textbf{83,54} \\
 \bottomrule
 \end{tabular*}
 \end{table}
 
-Khi gộp hai bộ test, pass@1 giảm 6,10 điểm phần trăm. Trong mười lời giải lệch tham chiếu, bảy trả sai giá trị, một phát sinh ngoại lệ và hai quá giờ.
+Khi bổ sung hai bộ kiểm thử chính, pass@1 của GPT-4o trên rBridge giảm 7,31 điểm phần trăm (từ 90,85\% xuống 83,54\%, tức loại thêm 12 trong 164 bài). Bộ Qwen phát hiện tám lời giải (sáu sai giá trị, một ngoại lệ và một quá giờ) và đều nằm trong 12 lời giải do bộ Gemini phát hiện; bốn lời giải riêng của Gemini gồm một sai giá trị, một ngoại lệ và hai quá giờ. Khi hợp hai bộ kiểm thử theo thứ tự ưu tiên loại lỗi, 12 lời giải bị loại gồm bảy sai giá trị, hai ngoại lệ và ba quá giờ.
 
-EvalPerf công bố mã GPT-4o đã được chọn để đo hiệu năng thực thi~\cite{evalperfBenchmark}. Trên 580 PUT của 29 bài HumanEval, test của ConceptTesting làm 20 PUT quá giờ, và cả 20 cùng thuộc HumanEval/24. Trên 82 bài MBPP+ có 1.640 PUT nguồn, trong đó 1.020 PUT được chấm thêm bằng test ConceptTesting của Gemini, Naive LLM của Qwen hoặc cả hai, ghi nhận 177 PUT lệch tham chiếu (57 sai giá trị, 115 ngoại lệ và năm quá giờ). Các tỷ lệ này mô tả tập mẫu đã chọn cho EvalPerf, còn việc kết luận lỗi chức năng trên MBPP+ vẫn phụ thuộc vào kiểm miền đầu vào theo từng đề.
+EvalPerf công bố các tập mã GPT-4o được chọn để đo hiệu năng thực thi~\cite{evalperfBenchmark}. Trên 580 PUT của 29 bài HumanEval, hai bộ kiểm thử chính đóng góp 2.654 đầu vào hợp lệ từ Qwen và 749 từ Gemini (hợp thành 3.162 đầu vào). Bộ Qwen không ghi nhận sai khác (0/580), còn nhánh EP/BVA của bộ Gemini làm 12 trong 580 PUT quá giờ (2,07\%), cả 12 đều thuộc HumanEval/24 (các cài đặt tìm ước lớn nhất theo độ phức tạp tuyến tính gặp đầu vào nguyên lớn), trong khi tám cài đặt tối ưu hơn của bài này vẫn vượt kiểm thử.
+
+Trên 82 bài MBPP+, EvalPerf có 1.640 PUT nguồn, trong đó 1.020 PUT có đầu vào bổ sung từ các bộ MBPP+ đã lưu. Khi tách theo nguồn test, bộ kiểm thử ConceptTesting của Gemini (1.627 đầu vào hợp lệ) phát hiện 176 trong 1.020 PUT lệch tham chiếu, gồm 57 sai giá trị, 114 ngoại lệ và năm quá giờ; bộ Naive LLM của Qwen trên tập con 164 bài (495 đầu vào hợp lệ) chấm 540 PUT và phát hiện 47 PUT, đều thuộc nhóm ngoại lệ. Khi hợp cả hai nguồn (1.997 đầu vào hợp lệ), tổng số PUT lệch là 177 trong 1.020 (57 sai giá trị, 115 ngoại lệ và năm quá giờ). Đây là kết quả trên tập mã đã chọn cho EvalPerf; muốn xác nhận lỗi chức năng trên MBPP+, vẫn cần kiểm miền đầu vào theo từng đề.
+
+\subsection{Độ phủ C1 và C2 chéo mô hình trên HumanEval}
+\label{sec:cross-model-coverage}
+
+Bên cạnh khả năng phát hiện lỗi, khóa luận đo trực tiếp độ phủ dòng (C1) và độ phủ nhánh (C2) của hai bộ kiểm thử chính khi chạy trên toàn bộ PUT đã vượt HumanEval gốc của bốn tập mã chéo (Bảng~\ref{tab:cross-model-coverage}). Mỗi tập mã được đo với đúng cùng quy trình \textit{coverage.py} và giới hạn tám giây mỗi đầu vào như Mục~\ref{sec:coverage-results}; tổng số lượt chạy bị quá giờ khi ghi vết rất nhỏ (6/19.442 lượt trên Luna, 7/3.797 trên Flint, 2/1.158 trên rBridge và 20/6.619 trên EvalPerf).
+
+\begin{table}[!htbp]
+\centering
+\caption[Độ phủ C1 và C2 chéo mô hình của hai bộ ConceptTesting chính]{Độ phủ dòng (C1) và độ phủ nhánh (C2) trước và sau khi thêm hai bộ ConceptTesting chính trên bốn tập mã HumanEval của các mô hình khác.}
+\label{tab:cross-model-coverage}
+\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrrrr@{}}
+\toprule
+Tập mã (C1 / C2) & Bộ kiểm thử & \shortstack[r]{C1 100\%\\(PUT)} & \shortstack[r]{C1 TB\\(\%)} & \shortstack[r]{Tăng\\C1} & \shortstack[r]{C2 100\%\\(PUT)} & \shortstack[r]{C2 TB\\(\%)} & \shortstack[r]{Tăng\\C2} \\
+\midrule
+\multirow{4}{*}{\shortstack[l]{GPT-6 Luna\\(1.601 / 811)}} & Base & 1.358 & 97,73 & 0 & 545 & 91,43 & 0 \\
+ & Qwen (đầy đủ) & 1.408 & 98,43 & 81 & 593 & 93,73 & 82 \\
+ & Gemini (rút gọn) & 1.398 & 98,34 & 81 & 582 & 93,51 & 82 \\
+ & \textbf{Hợp hai bộ} & \textbf{1.408} & \textbf{98,43} & \textbf{81} & \textbf{593} & \textbf{93,73} & \textbf{82} \\
+\midrule
+\multirow{4}{*}{\shortstack[l]{Flint\\(266 / 175)}} & Base & 223 & 97,69 & 0 & 122 & 93,17 & 0 \\
+ & Qwen (đầy đủ) & 237 & 98,51 & 17 & 136 & 95,10 & 18 \\
+ & Gemini (rút gọn) & 236 & 98,48 & 17 & 135 & 95,05 & 18 \\
+ & \textbf{Hợp hai bộ} & \textbf{237} & \textbf{98,51} & \textbf{17} & \textbf{136} & \textbf{95,10} & \textbf{18} \\
+\midrule
+\multirow{4}{*}{\shortstack[l]{GPT-4o rBridge\\(149 / 105)}} & Base & 126 & 98,21 & 0 & 77 & 95,30 & 0 \\
+ & Qwen (đầy đủ) & 142 & 99,52 & 16 & 93 & 98,32 & 17 \\
+ & Gemini (rút gọn) & 141 & 99,48 & 16 & 92 & 98,22 & 17 \\
+ & \textbf{Hợp hai bộ} & \textbf{142} & \textbf{99,52} & \textbf{16} & \textbf{93} & \textbf{98,32} & \textbf{17} \\
+\midrule
+\multirow{4}{*}{\shortstack[l]{GPT-4o EvalPerf\\(580 / 380)}} & Base & 484 & 97,30 & 0 & 272 & 91,59 & 0 \\
+ & Qwen (đầy đủ) & 523 & 98,00 & 41 & 312 & 93,85 & 42 \\
+ & Gemini (rút gọn) & 523 & 98,00 & 41 & 312 & 93,85 & 42 \\
+ & \textbf{Hợp hai bộ} & \textbf{523} & \textbf{98,00} & \textbf{41} & \textbf{312} & \textbf{93,85} & \textbf{42} \\
+\bottomrule
+\end{tabular*}
+
+\smallskip
+\parbox{\linewidth}{\footnotesize \textit{Ghi chú:} Cặp số dưới tên tập mã là tổng số PUT đo C1 và số PUT có nhánh đo C2 (chỉ xét các PUT đã vượt bộ kiểm thử cơ sở). Các cột ``Tăng C1'' và ``Tăng C2'' đếm số PUT có số dòng hoặc số cạnh được phủ tăng thực sự so với mốc Base.}
+\end{table}
+
+Dù không dùng bất kỳ dòng mã nào của GPT-6 Luna, Flint hay GPT-4o khi sinh đầu vào, hai bộ kiểm thử chính vẫn nâng nhất quán cả C1 lẫn C2 trên cả bốn tập mã. Trên GPT-6 Luna, số PUT đạt C1 100\% tăng thêm 50 (từ 1.358 lên 1.408/1.601 PUT) và C2 100\% tăng thêm 48 (từ 545 lên 593/811 PUT có nhánh; trung bình C2 từ 91,43\% lên 93,73\%). Trên Flint, số PUT đạt 100\% tăng thêm 14 ở cả C1 lẫn C2 (C2 trung bình từ 93,17\% lên 95,10\%). Trên GPT-4o rBridge, độ phủ C1 trung bình đạt 99,52\% (142/149 PUT đạt 100\%, phân vị p10 đạt 100\%) và C2 trung bình tăng từ 95,30\% lên 98,32\% (93/105 PUT đạt 100\%, p10 tăng từ 83,33\% lên 94,67\%). Trên 580 PUT của GPT-4o EvalPerf, C1 100\% tăng thêm 39 PUT và C2 100\% tăng thêm 40 PUT (trung bình C2 từ 91,59\% lên 93,85\%). Ở cả bốn tập mã, riêng bộ Qwen đầy đủ đã đạt mức phủ tương đương phép hợp hai bộ, còn bộ Gemini rút gọn cũng đạt rất sát (kém từ 0 đến 11 PUT đạt 100\%).
 
 \subsection{Đối chiếu trên cùng mã MBPP+}
 \label{sec:mbpp-common-puts}
 
-Trên 886 PUT MBPP+ mà cả hai lần chạy cùng chấm được, ConceptTesting dùng Gemini ghi nhận 293 PUT lệch tham chiếu, còn Naive LLM dùng Qwen trên tập 164 bài ghi nhận 264 PUT; hai bộ test cùng phát hiện 253 PUT và khi gộp lại đạt 304 PUT. Phép đối chiếu dùng chung mã và tham chiếu nhưng khác số nhánh sinh và ngân sách.
-
-\section{Giới hạn của kết quả}
-
-Dù 149 trong 157 danh mục concept của EP/BVA của Gemini qua được bộ đọc cấu trúc, 571 lớp trong đó vẫn thiếu điều kiện hoặc bộ chọn để kiểm tư cách thành viên và cả 169 biên đều thiếu tham số cùng mốc danh định; kết quả chấm thực thi vẫn xác nhận sai khác ở 114 PUT nhưng chưa có số đo độ phủ lớp và biên.
-
-Đi qua một cạnh mới chỉ xác nhận mục tiêu cấu trúc, trong khi đầu ra của PUT vẫn có thể đúng. Ngược lại, ở bài tách từ, việc nhắm một cạnh của PUT 4 tạo ra một chuỗi làm lộ sai khác trên nhiều cài đặt, cho thấy kết quả theo số PUT còn phụ thuộc vào mức độ các lời giải của cùng một bài chia sẻ cách xử lý đầu vào.
-
-Kết quả giữ nguyên quy tắc lọc kiểu và miền đã dùng ở từng lần chạy, trong đó HumanEval và MBPP khác nhau về bộ PUT, điều kiện nhận task và mức kiểm miền, còn tỷ lệ phát hiện dùng mẫu số là số PUT đã vượt base test và được chấm thêm. Khi đặc tả cho phép nhiều đáp án đúng, một sai khác lặp lại vẫn cần đối chiếu với đặc tả để xác định lỗi chức năng; vì chưa có nhãn lỗi đầy đủ cho bộ PUT, khóa luận cũng chưa thể tính precision và recall. Về hiệu năng, chi phí sinh hiện được báo qua số lần gọi mô hình và số token, còn độ trễ đầu cuối trên cùng một cấu hình máy chưa được đo. Tương tự, mức tăng C1/C2 ở Mục~\ref{sec:coverage-results} mới chỉ đo trên các tập PUT ban đầu, còn các bộ mã mới được đánh giá qua sai khác với tham chiếu.
+Trong 886 PUT MBPP+ được chấm ở cả hai lần chạy, ConceptTesting dùng Gemini và Naive LLM dùng Qwen (tập 164 bài) lần lượt ghi nhận 293 và 264 PUT lệch tham chiếu. Hai bộ kiểm thử cùng phát hiện 253 PUT và hợp lại đạt 304 PUT. Phép đối chiếu dùng chung mã và tham chiếu nhưng khác số nhánh sinh và ngân sách.

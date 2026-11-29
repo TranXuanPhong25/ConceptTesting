@@ -84,6 +84,9 @@ def test_default_shell_has_no_concept_or_witness_stages(tmp_path, monkeypatch):
     assert set(result["arms"]) == {"plain"}
     assert result["tested_base_pass"] == 1
     assert len(model.requests) == 1
+    assert "guidance_id" not in model.requests[0][-1]["content"]
+    saved_inputs = artifacts.read("tasks/7/inputs.json")["arms"]["plain"]["inputs"]
+    assert saved_inputs == [{"args": "([7, 8],)", "kwargs": "{}"}]
     assert [e["stage"] for e in pipeline.stage_events if e["state"] == "complete"] == [
         "input_context", "input_generation", "reference_oracle", "put_evaluation"
     ]

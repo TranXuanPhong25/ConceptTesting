@@ -124,7 +124,7 @@ def test_retry_keeps_original_targets_and_base_examples(
         assert second['feedback']['remaining_target_ids'] == ([] if 7 in first_hits else ['p0:C1:7'])
         assert second['feedback']['candidates'][0]['hit_targets']
         assert second['feedback']['candidates'][0]['call'] == {
-            'args': '([1, 2], 2)', 'kwargs': '{}', 'guidance_id': None,
+            'args': '([1, 2], 2)', 'kwargs': '{}',
         }
         assert bool(second['feedback']['errors']) == invalid_concept
         assert 'concepts' in second['feedback'] and 'concept_checks' in second['feedback']

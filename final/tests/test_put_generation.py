@@ -13,30 +13,75 @@ from final.src.runtime.execution import ExecutionError
 TASK = {"prompt": "def f(x):\n    return x\n", "entry_point": "f"}
 
 
-def test_generation_calls_model_once_and_logs_invalid_source(caplog):
+def test_generation_counts_repeated_source_toward_target(caplog):
     source = "raise RuntimeError('must not execute')\ndef f(x): return x\n"
-    candidates = [
-        {"code": "def wrong(x): return x", "approach": "wrong entry"},
-        {"code": source, "approach": "identity"},
-        {"code": "def f(x): return -x", "approach": "over budget"},
-    ]
+    batches = iter([
+        [
+            {"code": "def wrong(x): return x", "approach": "wrong entry"},
+            {"code": source, "approach": "identity"},
+            {"code": "def f(x): return -x", "approach": "over budget"},
+        ],
+        [{"code": source, "approach": "same source"}],
+    ])
     requests = []
 
     def generate(messages, **kwargs):
         requests.append((messages, kwargs))
-        return ModelResponse(json.dumps({"programs": candidates}))
+        return ModelResponse(json.dumps({"programs": next(batches)}))
 
     result = generate_puts(SimpleNamespace(generate=generate), TASK, count=2, seed=17)
-    assert [p["code"] for p in result] == [source]
-    assert result[0]["id"] == 0
+    assert [p["code"] for p in result] == [source, source]
+    assert [p["id"] for p in result] == [0, 1]
     assert set(result[0]) == {"id", "code", "approach"}
     assert "Skipping invalid PUT" in caplog.text
-    assert len(requests) == 1
+    assert [request[1]["seed"] for request in requests] == [17, 18]
+    for (messages, _), count in zip(requests, [2, 1]):
+        assert f"Return up to {count} of the most" in messages[1]["content"]
     assert requests[0][1] == {"temperature": .9, "max_tokens": 4072, "seed": 17}
 
 
-@pytest.mark.parametrize("text", ["invalid JSON", '{}', '{"programs":null}', '{"programs":{}}'])
-def test_bad_response_is_logged_without_retry(text, caplog):
+@pytest.mark.parametrize("batch_size,limits,put_count", [(4, [4, 4, 1], 9), (1, [4, 4, 4, 4], 4)])
+def test_generation_stops_at_target_or_call_limit(batch_size, limits, put_count):
+    requests = []
+
+    def generate(messages, **kwargs):
+        requests.append(messages)
+        candidates = [
+            {"code": f"def f(x): return x + {len(requests) * 4 + i}", "approach": "addition"}
+            for i in range(batch_size)
+        ]
+        return ModelResponse(json.dumps({"programs": candidates}))
+
+    result = generate_puts(SimpleNamespace(generate=generate), TASK)
+    assert len(requests) == len(limits)
+    for messages, limit in zip(requests, limits):
+        assert f"Return up to {limit} of the most" in messages[1]["content"]
+    assert len(result) == put_count
+
+
+@pytest.mark.parametrize("ending", ["]", "\n}", "]\n```"])
+def test_generation_repairs_one_missing_closing_delimiter(ending):
+    candidate = {"code": "def f(x):\n    return x", "approach": "identity"}
+    prefix = '```json\n' if ending.endswith('```') else ''
+    text = prefix + '{"programs": [' + json.dumps(candidate) + ending
+    requests = []
+
+    def generate(*args, **kwargs):
+        requests.append(1)
+        return ModelResponse(text)
+
+    assert generate_puts(SimpleNamespace(generate=generate), TASK, count=1) == [
+        {"id": 0, **candidate}
+    ]
+    assert len(requests) == 1
+
+
+@pytest.mark.parametrize("text", [
+    "invalid JSON", '```', '{}', '{"programs":null}', '{"programs":{}}',
+    '{"programs":[{"code":"def f(x):\n    return x","approach":"identity"}]',
+    '{"programs":[{"code":"def f(x):',
+])
+def test_bad_response_uses_call_budget(text, caplog):
     requests = []
 
     def generate(*args, **kwargs):
@@ -44,8 +89,8 @@ def test_bad_response_is_logged_without_retry(text, caplog):
         return ModelResponse(text)
 
     assert generate_puts(SimpleNamespace(generate=generate), TASK) == []
-    assert len(requests) == 1
-    assert "PUT generation failed" in caplog.text
+    assert len(requests) == 4
+    assert "Invalid PUT generation response" in caplog.text
 
 
 def test_model_failure_is_logged_without_retry_or_exposing_details(caplog):
@@ -73,14 +118,32 @@ def test_inline_retry_is_bounded_and_preserves_request(monkeypatch, failures):
             raise TransportError("completion", "HTTPError", http_status=503, retryable=True)
         return ModelResponse('{"programs":[{"code":"def f(x): return x", "approach":"identity"}]}')
 
-    result = generate_puts(SimpleNamespace(generate=generate), TASK)
+    result = generate_puts(SimpleNamespace(generate=generate), TASK, count=1)
     assert len(requests) == min(failures + 1, 3)
     assert all(request == requests[0] for request in requests)
     assert delays == [5, 20][:min(failures, 2)]
     assert bool(result) is (failures < 3)
 
 
-@pytest.mark.parametrize("count", [0, 31, True])
+def test_retries_share_call_limit_and_keep_prior_programs(monkeypatch):
+    requests, delays = [], []
+    monkeypatch.setattr("final.src.benchmarks.PUT_generation.time.sleep", delays.append)
+
+    def generate(messages, **kwargs):
+        requests.append((messages, kwargs))
+        if len(requests) >= 3:
+            raise TransportError("completion", "HTTPError", http_status=503, retryable=True)
+        candidate = {"code": f"def f(x): return x + {len(requests)}", "approach": "addition"}
+        return ModelResponse(json.dumps({"programs": [candidate]}))
+
+    result = generate_puts(SimpleNamespace(generate=generate), TASK)
+    assert len(result) == 2
+    assert len(requests) == 4
+    assert requests[-1] == requests[-2]
+    assert delays == [5]
+
+
+@pytest.mark.parametrize("count", [0, 10, True])
 def test_invalid_count_is_rejected_before_call(count):
     with pytest.raises(ValueError, match="count"):
         generate_puts(None, TASK, count=count)
@@ -196,7 +259,7 @@ def test_cli_selects_tasks_and_passes_model_and_put_count(tmp_path, monkeypatch,
 
 
 @pytest.mark.parametrize("arguments", [
-    ["--num-tasks", "0"], ["--num-tasks", "4"], ["--puts-per-task", "31"],
+    ["--num-tasks", "0"], ["--num-tasks", "4"], ["--puts-per-task", "10"],
     ["--task-ids", "999"], ["--task-ids", "0", "HumanEval/0"],
     ["--num-tasks", "1", "--task-ids", "0"],
 ])
@@ -279,7 +342,7 @@ def test_all_datasets_generate_and_save_real_sandbox_outcomes(tmp_path, monkeypa
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(module, "DatasetLoader", lambda _: SimpleNamespace(load_tasks=lambda: [task]))
     monkeypatch.setattr(module, "create_model", lambda **kwargs: SimpleNamespace(generate=generate))
-    module.main(["--dataset-type", dataset_type])
+    module.main(["--dataset-type", dataset_type, "--puts-per-task", "1"])
     record = json.loads((tmp_path / f"final/out/put_generation/cohort_{dataset_type}.json").read_text())["tasks"][0]
     assert record["generated"] == 1
     assert record["base_pass"] == int(correct)

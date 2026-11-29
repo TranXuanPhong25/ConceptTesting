@@ -1,7 +1,7 @@
 """Generation-only catalogue contract; legacy catalogue readers stay tolerant."""
 import json
 
-from ..response_json import read_input_object, strip_code_fence
+from ..response_json import read_input_object, recover_input_records, strip_code_fence
 
 
 def read_catalogue_response(text):
@@ -18,15 +18,7 @@ def read_catalogue_response(text):
     try:
         inputs,end=decoder.raw_decode(cleaned)
     except ValueError:
-        inputs=[];position=1
-        for _ in range(128):
-            while position<len(cleaned) and cleaned[position] in ' \t\r\n,':position+=1
-            try:row,position=decoder.raw_decode(cleaned,position)
-            except (ValueError,RecursionError):break
-            if not isinstance(row,dict):break
-            inputs.append(row)
-        if not inputs:raise ValueError('no_complete_input_records') from None
-        return {'inputs':inputs},['complete_input_records_recovered']
+        return {'inputs': recover_input_records(cleaned)}, ['complete_input_records_recovered']
     tail=cleaned[end:].strip()
     if tail.startswith(','):tail=tail[1:].lstrip()
     if not tail:return {'inputs':inputs},['input_list_envelope_restored']

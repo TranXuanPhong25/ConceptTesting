@@ -184,7 +184,7 @@ def test_lean_dt_schema_drops_infeasible_prose_and_normalizes_cleanly():
     raw = {
         "catalogue": {
             "status": "applicable",
-            "condition_predicates": {"C1": "len(numbers) >= 2", "C2": "threshold > 0"},
+            "condition_predicates": {"C1": "len(numbers) >= 2", "C2": "threshold > 0.0"},
             "rules": {
                 "R00": {"status": "infeasible"},
                 "R01": {"status": "feasible", "fault_hypothesis": "short list not False"},
@@ -509,6 +509,7 @@ def test_vf3_hybrid_review_edge_cases_json_safe_r2_40_inputs_14_classes_and_sche
     assert len(batch["inputs"]) == 40
     first_feedback = ctx.artifacts.read(f'{ctx.task_directory}/{EpBvaArm.name}/round_0_feedback.json')
     assert len(batch['inputs']) - len(first_feedback['admission']) == 20
+    assert {row['status'] for row in first_feedback['admission']} == {'pending'}
     assert "r2:python_literal_fallback" in batch.get("response_repairs", [])
     # Strict JSON serializability (no set/NaN crash) and default param populated into nominal.
     json.dumps(batch, allow_nan=False)
@@ -601,8 +602,12 @@ def test_vf3_hybrid_separate_id_patterns_and_round2_per_item_recovery(tmp_path):
     assert recovered_set[0]["arguments"]["values"][1] == {"__python_type__": "tuple", "items": [3, 4]}
 
 
-def test_truncated_response_recovers_only_complete_input_records():
+@pytest.mark.parametrize('prefix', ['{"inputs":', ''])
+def test_truncated_response_recovers_only_complete_input_records(prefix):
     from final.src.modular.black_box.catalogue_response import read_catalogue_response
-    raw, repairs = read_catalogue_response('{"inputs":[{"arguments":{"xs":[4,4]}},{"arguments":{"xs":[5,')
-    assert raw['inputs'] == [{'arguments': {'xs': [4, 4]}}]
+
+    raw, repairs = read_catalogue_response(
+        prefix + '[{"arguments":{"xs":[9223372036854775808,0.25,1e400]}},{"arguments":{"xs":[5,'
+    )
+    assert raw['inputs'] == [{'arguments': {'xs': [2**63, 0.25, float('inf')]}}]
     assert 'complete_input_records_recovered' in repairs

@@ -28,8 +28,6 @@ from .references import HumanEvalPlusReferencePrograms
 from .reporting import Reporter
 from .spec_obligation import RepairedControlFlowObligationArm
 from .pynguin.adapter import PynguinInputGenerator
-from .tool_sampling.generator import ToolInputGenerator
-from .tool_sampling.reporting import ToolReporter
 
 
 def generate_task_inputs(context: TaskContext, input_generator: InputGenerator) -> dict:
@@ -62,7 +60,6 @@ class BenchmarkPipeline:
         settings: PipelineSettings | None = None,
         calls=None,
         input_generator: InputGenerator | None = None,
-        tool_config: dict | None = None,
         pynguin_settings=None,
         reference_programs=None,
         dataset=None,
@@ -72,15 +69,9 @@ class BenchmarkPipeline:
     ):
         self.artifacts = artifacts
         self.settings = settings or PipelineSettings()
-        if sum(option is not None for option in (arms, input_generator, tool_config, pynguin_settings)) > 1:
+        if sum(option is not None for option in (arms, input_generator, pynguin_settings)) > 1:
             raise ValueError('Choose one input source')
-        if tool_config is not None:
-            input_generator = ToolInputGenerator(
-                tool_config.get('budgets'),
-                preparations=tool_config.get('preparations'),
-                semantic_controls=tool_config.get('semantic_controls'),
-            )
-        elif pynguin_settings is not None:
+        if pynguin_settings is not None:
             input_generator = PynguinInputGenerator(pynguin_settings)
         elif input_generator is None:
             input_generator = MethodInputGenerator(default_arms() if arms is None else arms)
@@ -88,7 +79,6 @@ class BenchmarkPipeline:
         # Input methods exposed for configuration and reporting.
         self.arms = tuple(input_generator.methods)
         self.catalogue_arms = tuple(arm.name for arm in self.arms if isinstance(arm, StructuredCatalogueArm))
-        self.tool_sampling = input_generator if isinstance(input_generator, ToolInputGenerator) else None
         self.pynguin = input_generator if isinstance(input_generator, PynguinInputGenerator) else None
         self.calls = None if artifacts.read_only else calls
         self.cohort_path = Path(cohort_path).resolve()
@@ -101,9 +91,7 @@ class BenchmarkPipeline:
             self.reference_programs = dataset.load_reference_programs()
         else:
             self.reference_programs = HumanEvalPlusReferencePrograms()
-        if self.tool_sampling is not None:
-            self.reporter = ToolReporter()
-        elif self.catalogue_arms or self.pynguin is not None:
+        if self.catalogue_arms or self.pynguin is not None:
             self.reporter = CatalogueReporter()
         else:
             self.reporter = Reporter()
@@ -117,7 +105,7 @@ class BenchmarkPipeline:
     def _needs_input_context(self) -> bool:
         if isinstance(self.input_generator, MethodInputGenerator):
             return self.input_generator.prepare_packet
-        if self.tool_sampling is not None or self.pynguin is not None:
+        if self.pynguin is not None:
             return True
         # Compatibility for saved-input audit scripts with packet receipts.
         return type(self.input_generator).prepare_context is not InputGenerator.prepare_context
@@ -187,8 +175,6 @@ class BenchmarkPipeline:
                 for ctx in contexts:
                     _generate_one(ctx)
             # Finish generation for every task before any oracle or PUT receives the inputs.
-            if self.tool_sampling is not None:
-                self.tool_sampling.validate_generation(contexts)
             if self.pynguin is not None:
                 self.pynguin.validate_generation(contexts)
             with self.native_execution_lock('evaluation' if self.pynguin is None else None):
@@ -198,11 +184,6 @@ class BenchmarkPipeline:
             summary = self.reporter.build_summary(contexts, self.cohort)
             self.input_generator.extend_summary(contexts, summary, self.reporter)
             self.artifacts.write_metadata("modular_summary.json", summary)
-            report_text = self.reporter.render(summary)
-            for arm in self.arms:
-                if isinstance(arm, RepairedControlFlowObligationArm):
-                    report_text += arm.render_summary(summary)
-            self.artifacts.path("REPORT.md").write_text(report_text)
             return summary
 
     def evaluate_task(self, context):
@@ -225,15 +206,6 @@ class BenchmarkPipeline:
             'put_evaluation',
             lambda: evaluate_puts(context),
         )
-        if self.tool_sampling is not None:
-            self._run_step(
-                context,
-                'tool_selection_audit',
-                lambda: self.tool_sampling.post_evaluation(
-                    context,
-                    self.reference_programs,
-                ),
-            )
 
     @contextmanager
     def native_execution_lock(self, phase):
@@ -275,8 +247,6 @@ class BenchmarkPipeline:
         if self.settings.scorer == "confirm_first_failures":
             put_config["unstable_scope"] = "retested-inputs"
         stages.append({"name": "put_evaluation", "configuration": put_config})
-        if self.tool_sampling is not None:
-            stages.append({"name": "tool_selection_audit"})
         stages.append({
             "name": "reporting",
             "class": type(self.reporter).__module__ + "." + type(self.reporter).__qualname__,
@@ -293,10 +263,8 @@ class BenchmarkPipeline:
         ]
         package_names = [
             "coverage", "numpy", "scipy", "evalplus", "langchain-openai",
-            "langchain-core", "openai", "httpx",
+            "langchain-core", "openai", "httpx", "ijson", "pydantic",
         ]
-        if self.catalogue_arms:
-            package_names.append("pydantic")
         package_names.extend(self.input_generator.runtime_dependencies())
         model = getattr(self.calls, "model", None)
         package_names.extend(getattr(model, "runtime_dependencies", lambda: ())())

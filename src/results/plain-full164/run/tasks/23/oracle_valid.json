@@ -1,0 +1,149 @@
+{
+  "tests": [
+    {
+      "args": "('a',)",
+      "kwargs": "{}",
+      "expected": "1",
+      "input_key": "('dict', ((('str', \"'string'\"), ('str', \"'a'\")),))"
+    },
+    {
+      "args": "('ab',)",
+      "kwargs": "{}",
+      "expected": "2",
+      "input_key": "('dict', ((('str', \"'string'\"), ('str', \"'ab'\")),))"
+    },
+    {
+      "args": "('abc',)",
+      "kwargs": "{}",
+      "expected": "3",
+      "input_key": "('dict', ((('str', \"'string'\"), ('str', \"'abc'\")),))"
+    },
+    {
+      "args": "('abcd',)",
+      "kwargs": "{}",
+      "expected": "4",
+      "input_key": "('dict', ((('str', \"'string'\"), ('str', \"'abcd'\")),))"
+    },
+    {
+      "args": "('hello world',)",
+      "kwargs": "{}",
+      "expected": "11",
+      "input_key": "('dict', ((('str', \"'string'\"), ('str', \"'hello world'\")),))"
+    },
+    {
+      "args": "('12345',)",
+      "kwargs": "{}",
+      "expected": "5",
+      "input_key": "('dict', ((('str', \"'string'\"), ('str', \"'12345'\")),))"
+    },
+    {
+      "args": "('test string with spaces',)",
+      "kwargs": "{}",
+      "expected": "23",
+      "input_key": "('dict', ((('str', \"'string'\"), ('str', \"'test string with spaces'\")),))"
+    },
+    {
+      "args": "('special!@#$%',)",
+      "kwargs": "{}",
+      "expected": "12",
+      "input_key": "('dict', ((('str', \"'string'\"), ('str', \"'special!@#$%'\")),))"
+    },
+    {
+      "args": "('unicode: café',)",
+      "kwargs": "{}",
+      "expected": "13",
+      "input_key": "('dict', ((('str', \"'string'\"), ('str', \"'unicode: café'\")),))"
+    },
+    {
+      "args": "('emoji: 🚀🌟',)",
+      "kwargs": "{}",
+      "expected": "9",
+      "input_key": "('dict', ((('str', \"'string'\"), ('str', \"'emoji: 🚀🌟'\")),))"
+    },
+    {
+      "args": "('newline: line1\\nline2',)",
+      "kwargs": "{}",
+      "expected": "20",
+      "input_key": "('dict', ((('str', \"'string'\"), ('str', \"'newline: line1\\\\nline2'\")),))"
+    },
+    {
+      "args": "('tab: col1\\tcol2',)",
+      "kwargs": "{}",
+      "expected": "14",
+      "input_key": "('dict', ((('str', \"'string'\"), ('str', \"'tab: col1\\\\tcol2'\")),))"
+    },
+    {
+      "args": "('mixed: a1b2c3',)",
+      "kwargs": "{}",
+      "expected": "13",
+      "input_key": "('dict', ((('str', \"'string'\"), ('str', \"'mixed: a1b2c3'\")),))"
+    },
+    {
+      "args": "('repeating: aaaaaaaaaa',)",
+      "kwargs": "{}",
+      "expected": "21",
+      "input_key": "('dict', ((('str', \"'string'\"), ('str', \"'repeating: aaaaaaaaaa'\")),))"
+    },
+    {
+      "args": "('long_string_50_chars_12345678901234567890123456789012345678901234567890',)",
+      "kwargs": "{}",
+      "expected": "71",
+      "input_key": "('dict', ((('str', \"'string'\"), ('str', \"'long_string_50_chars_12345678901234567890123456789012345678901234567890'\")),))"
+    },
+    {
+      "args": "(\"single_quote: it's\",)",
+      "kwargs": "{}",
+      "expected": "18",
+      "input_key": "('dict', ((('str', \"'string'\"), ('str', '\"single_quote: it\\'s\"')),))"
+    },
+    {
+      "args": "('double_quote: say \"hello\"',)",
+      "kwargs": "{}",
+      "expected": "25",
+      "input_key": "('dict', ((('str', \"'string'\"), ('str', '\\'double_quote: say \"hello\"\\'')),))"
+    },
+    {
+      "args": "('backslash: path\\\\to\\\\file',)",
+      "kwargs": "{}",
+      "expected": "23",
+      "input_key": "('dict', ((('str', \"'string'\"), ('str', \"'backslash: path\\\\\\\\to\\\\\\\\file'\")),))"
+    },
+    {
+      "args": "('empty_middle: a',)",
+      "kwargs": "{}",
+      "expected": "15",
+      "input_key": "('dict', ((('str', \"'string'\"), ('str', \"'empty_middle: a'\")),))"
+    },
+    {
+      "args": "('null_like: \\x00\\x01\\x02',)",
+      "kwargs": "{}",
+      "expected": "14",
+      "input_key": "('dict', ((('str', \"'string'\"), ('str', \"'null_like: \\\\x00\\\\x01\\\\x02'\")),))"
+    }
+  ],
+  "rejected": [],
+  "arm_indices": {
+    "plain": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19
+    ]
+  }
+}

@@ -73,9 +73,7 @@ def evaluate_programs(context) -> dict:
     scorer = context.settings.scorer
     if scorer not in ("confirm_first_failures", "full_two_repeats"):
         raise ValueError(f"Unknown scorer: {scorer}")
-    passing_programs = [
-        program for program in context.cohort_task["programs"] if program["base"]["status"] == "pass"
-    ]
+    passing_programs = context.base_pass_programs()
     program_outcomes = {}
     for program in passing_programs:
         job = {

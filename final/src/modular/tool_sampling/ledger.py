@@ -5,6 +5,7 @@ import json
 import math
 
 from ..call_builder import input_identity, supported_value
+from ..common import predicates
 from .membership import evaluate, expression
 
 STAGES = ('P1', 'P2', 'P3', 'P4', 'P5', 'V1', 'V2', 'V3')
@@ -18,7 +19,7 @@ def error(stage, code, detail):
     return {'stage': stage, 'code': code, 'detail': str(detail)}
 
 
-def check_value(value, expected=None, path='arguments', depth=0):
+def check_value(value, path='arguments', depth=0):
     errors = []
     if depth > 8 or (type(value) in (tuple, list, set, dict) and len(value) > 1000):
         return [error('P3', 'non_json_literal', path + ':resource_limit')]
@@ -29,32 +30,29 @@ def check_value(value, expected=None, path='arguments', depth=0):
             value.encode('utf-8')
         except UnicodeError:
             errors.append(error('P3', 'string_encoding', path))
-    if expected and expected != 'any':
-        kinds = {'int': int, 'bool': bool, 'float': float, 'str': str, 'list': list}
-        kind = list if expected.startswith('list[') else kinds[expected]
-        if type(value) is not kind:
-            code = 'bool_int_confusion' if kind is int and type(value) is bool else 'type_mismatch'
-            errors.append(error('P3', code, path + ':' + expected))
     if type(value) not in (tuple, list, set, dict) and not supported_value(value):
         if not (type(value) is float and not math.isfinite(value)):
             errors.append(error('P3', 'non_json_literal', path))
     if type(value) in (tuple, list, set):
         for index, item in enumerate(value):
-            inner_type = expected[5:-1] if expected and expected.startswith('list[') and type(value) is list else None
-            errors.extend(check_value(item, inner_type, path=f'{path}[{index}]', depth=depth + 1))
+            errors.extend(check_value(item, path=f'{path}[{index}]', depth=depth + 1))
     elif type(value) is dict:
         for key, item in value.items():
             errors.extend(check_value(item, path=f'{path}.{key}', depth=depth + 1))
     return errors
 
 
-def predicate_status(text, arguments):
+def predicate_status(text, arguments, *, python=False):
     try:
-        expression(text, arguments)
+        if python:
+            predicates.expression(text, arguments)
+        else:
+            expression(text, arguments.keys())
     except (ValueError, SyntaxError) as exc:
         return 'unknown', type(exc).__name__ + ':' + str(exc)
     try:
-        return ('true' if evaluate(text, arguments) else 'false'), None
+        result = (predicates.evaluate if python else evaluate)(text, arguments)
+        return ('true' if result else 'false'), None
     except Exception as exc:
         return 'error', type(exc).__name__ + ':' + str(exc)
 
@@ -95,6 +93,7 @@ class CandidateLedger:
             errors.append(error('P2', 'wrong_record_type', type(raw).__name__))
             return
         named = 'arguments' in raw
+        # Saved candidates can include guidance_id. Only the bound call is carried forward.
         allowed = {'arguments', 'guidance_id', 'covers'} if named else {'args', 'kwargs', 'guidance_id', 'covers'}
         required = {'arguments'} if named else {'args'}
         for field in sorted(required - set(raw)):
@@ -113,7 +112,7 @@ class CandidateLedger:
                     # Decode each field independently so one bad type tag does
                     # not hide other errors in the same value-decoding stage.
                     arguments[key] = self.builder.decode_arguments({key: value})[key] if key in self.builder.signature.parameters else value
-                    errors.extend(check_value(arguments[key], self.model.get('admission_types', self.model['types']).get(key), key))
+                    errors.extend(check_value(arguments[key], key))
                 except (TypeError, ValueError) as exc:
                     errors.append(error('P3', 'non_json_literal', str(key) + ':' + str(exc)))
         else:
@@ -142,22 +141,18 @@ class CandidateLedger:
                     errors.append(error('P5', 'unknown_kwarg', sorted(unknown)))
                     return
                 call = self.builder.build_values(arguments)
-                bound = self.builder.signature.bind(*ast.literal_eval(call['args']), **ast.literal_eval(call['kwargs']))
+                arguments = self.builder.bind_call(call)
             else:
                 unknown = set(values['kwargs']) - set(self.builder.signature.parameters)
                 if unknown:
                     errors.append(error('P5', 'unknown_kwarg', sorted(unknown)))
                     return
                 bound = self.builder.signature.bind(*values['args'], **values['kwargs'])
-            bound.apply_defaults()
-            arguments = dict(bound.arguments)
+                bound.apply_defaults()
+                arguments = dict(bound.arguments)
         except (TypeError, ValueError) as exc:
             code = 'type_mismatch' if str(exc).startswith('argument_type_mismatch:') else 'arg_count_mismatch'
             errors.append(error('P5', code, exc))
-            return
-        for key, value in arguments.items():
-            errors.extend(check_value(value, self.model.get('admission_types', self.model['types']).get(key), key))
-        if errors:
             return
         try:
             call = self.builder.build_values(arguments)
@@ -167,27 +162,19 @@ class CandidateLedger:
         row['standard_args'] = call
         row['bound_values'] = {name: repr(value) for name, value in arguments.items()}
         row['dedup_group'] = identity(input_identity(self.builder.signature, call))
-        domain, detail = predicate_status(self.model['domain'], arguments)
-        row['domain'] = domain
-        if domain == 'false':
-            errors.append(error('V1', 'domain_rejects', self.model['domain']))
-            return
-        if domain != 'true':
-            errors.append(error('V1', 'membership_unknown' if domain == 'unknown' else 'membership_error', detail))
-            return
+        row['domain'] = 'pending'
         row['membership'] = {}
         for target in self.model['targets']:
-            context, context_error = predicate_status(target.get('context', 'True'), arguments)
+            context, context_error = predicate_status(target.get('context', 'true'), arguments)
             membership, target_error = predicate_status(target.get('predicate'), arguments)
-            row['membership'][target['id']] = {'domain': domain, 'context': context, 'target': membership,
+            row['membership'][target['id']] = {'domain': row['domain'], 'context': context, 'target': membership,
                                                'hit': context == membership == 'true'}
             for status, detail in ((context, context_error), (membership, target_error)):
                 if status in {'unknown', 'error'}:
                     errors.append(error('V2', 'membership_' + status, target['id'] + ':' + detail))
 
     def pool(self):
-        return [row for row in self.groups.values() if row.get('domain') == 'true'
-                and not any(item['stage'].startswith('P') or item['stage'] == 'V1' for item in row['errors'])]
+        return list(self.groups.values())
 
     def selected_rows(self):
         return [row for row in self.pool() if row['selected']]

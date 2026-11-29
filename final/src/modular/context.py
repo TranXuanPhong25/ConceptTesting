@@ -2,7 +2,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from functools import cached_property
 from typing import TYPE_CHECKING, Any, Protocol
+
+from .call_builder import CallBuilder
 
 if TYPE_CHECKING:
     from final.src.models.core_model import ModelResponse
@@ -72,3 +75,29 @@ class TaskContext:
     @property
     def task_directory(self) -> str:
         return f"tasks/{self.task_number}"
+
+    @cached_property
+    def call_builder(self) -> CallBuilder:
+        return CallBuilder.for_source(
+            self.task["prompt"],
+            self.task["entry_point"],
+        )
+
+    def typed_call_builder(self) -> CallBuilder:
+        input_types = self.metadata.get("input_types")
+        if not input_types:
+            return self.call_builder
+        return CallBuilder.for_source(
+            self.task["prompt"],
+            self.task["entry_point"],
+            input_types=input_types,
+        )
+
+    def base_pass_programs(self, *, visible_only: bool = False) -> list[JsonObject]:
+        programs = (self.cohort_task or {}).get("programs", [])
+        visible = set(self.packet["visible_put_ids"]) if visible_only and self.packet is not None else None
+        return [
+            program
+            for program in programs
+            if program["base"]["status"] == "pass" and (visible is None or program["id"] in visible)
+        ]

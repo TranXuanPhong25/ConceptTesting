@@ -16,6 +16,50 @@ if str(ROOT) not in sys.path:
 from final.src.runtime.artifacts import save
 
 
+def _render_vietnamese_report(dataset: str, digest_obj: dict) -> str:
+    label = "HumanEval" if dataset == "humaneval" else "MBPP+"
+    arm = digest_obj["arms"]["control_flow_4tool"]
+    cf = digest_obj.get("control_flow_4tool", {})
+    union = digest_obj.get("tools4_union", {})
+    usage = digest_obj.get("tester_calls", {})
+    cfg = digest_obj["config"]
+    lines = [
+        f"# Kết quả Control-flow + 4-tool trace · {label}",
+        "",
+        (
+            f"**Kết luận ngắn**: `control_flow_4tool` phát hiện **{arm['detected']}/{digest_obj['evaluated_base_pass']}** "
+            f"base-pass PUTs lệch oracle trên **{arm['tasks_detected']}/{digest_obj['eligible_tasks']}** eligible task "
+            f"(từ **{arm['valid_inputs']}** novel valid inputs). "
+            f"4 tool đã cắt target C1/C2 từ **{cf.get('base_targets_before_4tool')} → {cf.get('residual_targets_after_4tool')}** "
+            f"(loại **{cf.get('targets_eliminated_by_4tool')}** target, đóng trọn **{cf.get('tasks_closed_by_4tool')}** task với 0 call LLM)."
+        ),
+        "",
+        (
+            "**Giới hạn kết luận**: kết quả đo trên frozen cohort hiện có; với MBPP+ chỉ kiểm reference mismatch "
+            "(chưa có executable domain contract chung, spec validity còn `pending`). "
+            "Số liệu `detected` đếm unique PUT, không phải số input."
+        ),
+        "",
+        "## Cấu hình & chi phí",
+        f"- Dataset: `{label}` ({cfg['requested_task_count']} requested tasks, {digest_obj['eligible_tasks']} eligible tasks, {digest_obj['evaluated_base_pass']} base-pass PUTs)",
+        f"- Model: `{cfg['model_name']}` (backend `{cfg['model_backend']}`), `context_tokens={cfg['context_tokens']}`, `completion_tokens={cfg['completion_tokens']}`, `inputs_per_task={cfg['inputs_per_task']}`, `timeout_seconds={cfg['timeout_seconds']}`, `workers={cfg['workers']}`",
+        f"- 4-tool prior source (oracle-free): `{cfg['tool_runs_dir']}` (4 tool: CrossHair, Pynguin, UTBot, Ghostwriter; loại Klara)",
+        f"- Model calls: `{usage.get('received', 0)}/{usage.get('calls', 0)}` responses/attempts (unknown `{usage.get('unknown', 0)}`), known tokens: `{usage.get('known_usage', {}).get('total_tokens', 0)}`",
+        "",
+        "## So sánh union với bộ 4 tool đã lưu",
+        f"- Saved 4-tool detected PUTs (trên tập task chạy): `{union.get('tools4_base_pass_detected')}`",
+        f"- `control_flow_4tool` standalone: `{arm['detected']}` PUTs",
+        f"- `Tools4 ∪ control_flow_4tool`: `{union.get('union_detected')}` PUTs (tăng ròng ngoài 4 tool: **+{union.get('cf4tool_unique_over_tools4')}** PUTs)",
+        "",
+        "## Chi tiết JSON",
+        "```json",
+        json.dumps(digest_obj, ensure_ascii=False, indent=2),
+        "```",
+        "",
+    ]
+    return "\n".join(lines)
+
+
 def publish_directory(output_dir: Path, *, port: int = 4200) -> dict:
     from prefect.client.orchestration import get_client
     from prefect.client.schemas.actions import ArtifactCreate, ArtifactUpdate
@@ -54,6 +98,7 @@ def publish_directory(output_dir: Path, *, port: int = 4200) -> dict:
         ),
     }
 
+    digest_obj = None
     digest_path = output_dir / "result_digest.json"
     if digest_path.is_file():
         digest_obj = clean(json.loads(digest_path.read_text()))
@@ -84,10 +129,15 @@ def publish_directory(output_dir: Path, *, port: int = 4200) -> dict:
         )
 
     report_path = output_dir / "REPORT.md"
+    report = ""
     if report_path.is_file():
+        report = report_path.read_text(encoding="utf-8")
+    elif digest_obj is not None and state_name == "complete":
+        report = _render_vietnamese_report(config["dataset"], digest_obj)
+    if report:
         artifacts["cf4tool-report"] = (
             "markdown",
-            clean(report_path.read_text(encoding="utf-8"))[:80000],
+            clean(report)[:80000],
             "Báo cáo tiếng Việt đầy đủ kết quả, giới hạn kết luận, budget, token và union với 4 tool.",
         )
 

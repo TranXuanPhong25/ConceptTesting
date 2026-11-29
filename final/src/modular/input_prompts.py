@@ -13,7 +13,10 @@ INPUT_SIZE_GUIDANCE = (
 )
 INPUTS_ONLY = "INPUTS ONLY: no assertions or expected outputs."
 INPUTS_WITH_CATALOGUE = "Return inputs with a compact catalogue; no assertions or expected outputs."
-PLAIN_OUTPUT = 'Return JSON: {"inputs":[{"arguments":{"parameter_name":"a value of the correct type"},"guidance_id":null}]}.'
+PLAIN_OUTPUT = 'Return JSON: {"inputs":[{"arguments":{"parameter_name":"a value of the correct type"}}]}.'
+LEGACY_PLAIN_OUTPUT = (
+    'Return JSON: {"inputs":[{"arguments":{"parameter_name":"a value of the correct type"},"guidance_id":null}]}.'
+)
 CATALOGUE_OUTPUT = (
     "Return one JSON object matching the supplied JSON Schema: catalogue and inputs. "
     "covers labels are optional; no expected outputs."
@@ -56,11 +59,10 @@ The reference supplies outputs later. Use the specification/domain, not majority
 Do not repeat base inputs. {size_guidance}Fewer valid calls are better than padding.
 """
 
+    domain = f'INPUT DOMAIN CONTRACT:\n{contract}\n' if contract.strip() else ''
     task_context = f'''SPECIFICATION:
 {task['prompt']}
-INPUT DOMAIN CONTRACT:
-{contract}
-ORIGINAL BASE TESTS:
+{domain}ORIGINAL BASE TESTS:
 {task['test']}{augmented_base}
 BASE-PASSING IMPLEMENTATIONS (original line labels):
 {json.dumps([{'id':program['id'],'code':compact_source(program['code'])} for program in programs],separators=(',',':'))}
@@ -84,12 +86,17 @@ def render_input_prompt(packet, variant="shared"):
 
     # Preserve the exact request text when resuming a saved flat packet.
     common = packet["common"]
+    instructions, separator, context = common.partition("\n\nSPECIFICATION:\n")
     if variant == "plain":
-        instructions, separator, context = common.partition("\n\nSPECIFICATION:\n")
         instructions = instructions.replace(" small, distinct new calls", " distinct new calls", 1)
         return instructions.replace(INPUT_SIZE_GUIDANCE, "", 1) + separator + context
     if variant == "catalogue":
-        return common.replace(PLAIN_OUTPUT, CATALOGUE_OUTPUT, 1).replace(INPUTS_ONLY, INPUTS_WITH_CATALOGUE)
+        instructions = (
+            instructions.replace(LEGACY_PLAIN_OUTPUT, CATALOGUE_OUTPUT, 1)
+            .replace(PLAIN_OUTPUT, CATALOGUE_OUTPUT, 1)
+            .replace(INPUTS_ONLY, INPUTS_WITH_CATALOGUE)
+        )
+        return instructions + separator + context
     return common
 
 

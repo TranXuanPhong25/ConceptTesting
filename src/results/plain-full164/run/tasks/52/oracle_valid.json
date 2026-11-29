@@ -1,0 +1,149 @@
+{
+  "tests": [
+    {
+      "args": "([], 0)",
+      "kwargs": "{}",
+      "expected": "True",
+      "input_key": "('dict', ((('str', \"'l'\"), ('list', ())), (('str', \"'t'\"), ('int', '0'))))"
+    },
+    {
+      "args": "([100], 100)",
+      "kwargs": "{}",
+      "expected": "False",
+      "input_key": "('dict', ((('str', \"'l'\"), ('list', (('int', '100'),))), (('str', \"'t'\"), ('int', '100'))))"
+    },
+    {
+      "args": "([99], 100)",
+      "kwargs": "{}",
+      "expected": "True",
+      "input_key": "('dict', ((('str', \"'l'\"), ('list', (('int', '99'),))), (('str', \"'t'\"), ('int', '100'))))"
+    },
+    {
+      "args": "([-5, -10, -1], -1)",
+      "kwargs": "{}",
+      "expected": "False",
+      "input_key": "('dict', ((('str', \"'l'\"), ('list', (('int', '-5'), ('int', '-10'), ('int', '-1')))), (('str', \"'t'\"), ('int', '-1'))))"
+    },
+    {
+      "args": "([-5, -10, -1], -6)",
+      "kwargs": "{}",
+      "expected": "False",
+      "input_key": "('dict', ((('str', \"'l'\"), ('list', (('int', '-5'), ('int', '-10'), ('int', '-1')))), (('str', \"'t'\"), ('int', '-6'))))"
+    },
+    {
+      "args": "([0.5, 0.9], 1)",
+      "kwargs": "{}",
+      "expected": "True",
+      "input_key": "('dict', ((('str', \"'l'\"), ('list', (('float', '0.5'), ('float', '0.9')))), (('str', \"'t'\"), ('int', '1'))))"
+    },
+    {
+      "args": "([0.5, 0.9], 0)",
+      "kwargs": "{}",
+      "expected": "False",
+      "input_key": "('dict', ((('str', \"'l'\"), ('list', (('float', '0.5'), ('float', '0.9')))), (('str', \"'t'\"), ('int', '0'))))"
+    },
+    {
+      "args": "([1, 2, 3], -1)",
+      "kwargs": "{}",
+      "expected": "False",
+      "input_key": "('dict', ((('str', \"'l'\"), ('list', (('int', '1'), ('int', '2'), ('int', '3')))), (('str', \"'t'\"), ('int', '-1'))))"
+    },
+    {
+      "args": "([1, 2, 3], 3)",
+      "kwargs": "{}",
+      "expected": "False",
+      "input_key": "('dict', ((('str', \"'l'\"), ('list', (('int', '1'), ('int', '2'), ('int', '3')))), (('str', \"'t'\"), ('int', '3'))))"
+    },
+    {
+      "args": "([1, 2, 3], 4)",
+      "kwargs": "{}",
+      "expected": "True",
+      "input_key": "('dict', ((('str', \"'l'\"), ('list', (('int', '1'), ('int', '2'), ('int', '3')))), (('str', \"'t'\"), ('int', '4'))))"
+    },
+    {
+      "args": "([True], 1)",
+      "kwargs": "{}",
+      "expected": "False",
+      "input_key": "('dict', ((('str', \"'l'\"), ('list', (('bool', 'True'),))), (('str', \"'t'\"), ('int', '1'))))"
+    },
+    {
+      "args": "([False], 0)",
+      "kwargs": "{}",
+      "expected": "False",
+      "input_key": "('dict', ((('str', \"'l'\"), ('list', (('bool', 'False'),))), (('str', \"'t'\"), ('int', '0'))))"
+    },
+    {
+      "args": "([1.5], 1)",
+      "kwargs": "{}",
+      "expected": "False",
+      "input_key": "('dict', ((('str', \"'l'\"), ('list', (('float', '1.5'),))), (('str', \"'t'\"), ('int', '1'))))"
+    },
+    {
+      "args": "([1.5], 2)",
+      "kwargs": "{}",
+      "expected": "True",
+      "input_key": "('dict', ((('str', \"'l'\"), ('list', (('float', '1.5'),))), (('str', \"'t'\"), ('int', '2'))))"
+    },
+    {
+      "args": "([10, 20, 30], 15)",
+      "kwargs": "{}",
+      "expected": "False",
+      "input_key": "('dict', ((('str', \"'l'\"), ('list', (('int', '10'), ('int', '20'), ('int', '30')))), (('str', \"'t'\"), ('int', '15'))))"
+    },
+    {
+      "args": "([10, 20, 30], 30)",
+      "kwargs": "{}",
+      "expected": "False",
+      "input_key": "('dict', ((('str', \"'l'\"), ('list', (('int', '10'), ('int', '20'), ('int', '30')))), (('str', \"'t'\"), ('int', '30'))))"
+    },
+    {
+      "args": "([10, 20, 30], 31)",
+      "kwargs": "{}",
+      "expected": "True",
+      "input_key": "('dict', ((('str', \"'l'\"), ('list', (('int', '10'), ('int', '20'), ('int', '30')))), (('str', \"'t'\"), ('int', '31'))))"
+    },
+    {
+      "args": "([1000000], 1000000)",
+      "kwargs": "{}",
+      "expected": "False",
+      "input_key": "('dict', ((('str', \"'l'\"), ('list', (('int', '1000000'),))), (('str', \"'t'\"), ('int', '1000000'))))"
+    },
+    {
+      "args": "([1000000], 999999)",
+      "kwargs": "{}",
+      "expected": "False",
+      "input_key": "('dict', ((('str', \"'l'\"), ('list', (('int', '1000000'),))), (('str', \"'t'\"), ('int', '999999'))))"
+    },
+    {
+      "args": "([1000000], 1000001)",
+      "kwargs": "{}",
+      "expected": "True",
+      "input_key": "('dict', ((('str', \"'l'\"), ('list', (('int', '1000000'),))), (('str', \"'t'\"), ('int', '1000001'))))"
+    }
+  ],
+  "rejected": [],
+  "arm_indices": {
+    "plain": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19
+    ]
+  }
+}

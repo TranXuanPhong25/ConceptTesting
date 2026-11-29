@@ -8,6 +8,25 @@ from coverage.parser import PythonParser
 from ..call_builder import entry_function
 
 
+def control_flow_trace_job(
+    context,
+    program,
+    tests,
+    *,
+    timeout_cap=1,
+):
+    return {
+        "mode": "control_flow",
+        "source": program["code"],
+        "entry": context.task["entry_point"],
+        "context": context.task["prompt"],
+        "contract": context.metadata.get("contract", ""),
+        "tests": tests,
+        "timeout": min(timeout_cap, context.settings.timeout_seconds),
+        "seed": context.settings.input_seed,
+    }
+
+
 def _uncovered_c2_arcs(exit_counts, adjacency, seen_arcs, reachable_lines):
     for line, exits in sorted(exit_counts.items()):
         if exits <= 1 or line not in reachable_lines:

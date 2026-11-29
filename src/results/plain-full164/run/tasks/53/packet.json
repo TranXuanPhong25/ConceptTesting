@@ -1,0 +1,25 @@
+{
+  "task_id": "HumanEval/53",
+  "visible_put_ids": [
+    3,
+    9,
+    2,
+    0,
+    6,
+    7,
+    1,
+    8,
+    4
+  ],
+  "prompt_tokens": {
+    "plain": 865
+  },
+  "prompt_blocks": {
+    "intro": "Generate up to 20 small, distinct new calls to expose specification violations\nin these base-passing implementations. INPUTS ONLY: no assertions or expected outputs.\nThe reference supplies outputs later. Use the specification/domain, not majority correctness.\nDo not repeat base inputs. Keep floats finite, integers bounded, strings/lists modest\n(normally <=30 elements), and execution under 3 seconds. Fewer valid calls are better than padding.\n",
+    "plain_intro": "Generate up to 20 distinct new calls to expose specification violations\nin these base-passing implementations. INPUTS ONLY: no assertions or expected outputs.\nThe reference supplies outputs later. Use the specification/domain, not majority correctness.\nDo not repeat base inputs. Fewer valid calls are better than padding.\n",
+    "catalogue_intro": "Generate up to 20 small, distinct new calls to expose specification violations\nin these base-passing implementations. Return inputs with a compact catalogue; no assertions or expected outputs.\nThe reference supplies outputs later. Use the specification/domain, not majority correctness.\nDo not repeat base inputs. Keep floats finite, integers bounded, strings/lists modest\n(normally <=30 elements), and execution under 3 seconds. Fewer valid calls are better than padding.\n",
+    "output": "Return JSON: {\"inputs\":[{\"arguments\":{\"parameter_name\":\"a value of the correct type\"}}]}.",
+    "arguments": "arguments maps the EXACT function parameter names to JSON values. A list parameter needs a\nnested JSON array as its value; a string parameter needs a string value. Do not write Python\nargs/kwargs strings, parentheses, expressions, multiplication or arithmetic inside values.\nThe call builder handles argument ordering, singleton tuple commas and literal serialization.\nOnly for actual tuple/set values, use {\"__python_type__\":\"tuple\",\"items\":[1,2]}\nor {\"__python_type__\":\"set\",\"items\":[1,2]}. Unused default parameters may be omitted.\n\n",
+    "task_context": "SPECIFICATION:\n\n\ndef add(x: int, y: int):\n    \"\"\"Add two numbers x and y\n    >>> add(2, 3)\n    5\n    >>> add(5, 7)\n    12\n    \"\"\"\n\nINPUT DOMAIN CONTRACT:\n\n    assert isinstance(x, int), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(y, int), \"invalid inputs\" # $_CONTRACT_$\n\nORIGINAL BASE TESTS:\n\n\nMETADATA = {}\n\n\ndef check(candidate):\n    import random\n\n    assert candidate(0, 1) == 1\n    assert candidate(1, 0) == 1\n    assert candidate(2, 3) == 5\n    assert candidate(5, 7) == 12\n    assert candidate(7, 5) == 12\n\n    for i in range(100):\n        x, y = random.randint(0, 1000), random.randint(0, 1000)\n        assert candidate(x, y) == x + y\n\n\nBASE-PASSING IMPLEMENTATIONS (original line labels):\n[{\"id\":3,\"code\":\"1: def add(x: int, y: int):\\n8:     return sum([x, y])\"},{\"id\":9,\"code\":\"1: def add(x: int, y: int):\\n8:     neg_y = -y\\n9:     return x - neg_y\"},{\"id\":2,\"code\":\"1: def add(x: int, y: int):\\n8:     return x - (-y)\"},{\"id\":0,\"code\":\"1: def add(x: int, y: int):\\n8:     return x + y\"},{\"id\":6,\"code\":\"1: def add(x: int, y: int):\\n8:     if y >= 0:\\n9:         while y > 0:\\n10:             x = x + 1\\n11:             y = y - 1\\n12:     else:\\n13:         while y < 0:\\n14:             x = x - 1\\n15:             y = y + 1\\n16:     return x\"},{\"id\":7,\"code\":\"1: def add(x: int, y: int):\\n8:     return sum([x] + [y])\"},{\"id\":1,\"code\":\"1: import operator\\n3: def add(x: int, y: int):\\n10:     return operator.add(x, y)\"},{\"id\":8,\"code\":\"1: def add(x: int, y: int):\\n8:     return sum(i for i in (x, y))\"},{\"id\":4,\"code\":\"1: def add(x: int, y: int):\\n8:     total = 0\\n9:     for val in (x, y):\\n10:         total += val\\n11:     return total\"}]\n"
+  }
+}

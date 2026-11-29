@@ -124,7 +124,7 @@ def test_catalogue_pipeline_freezes_all_tasks_before_measurement_and_put(tmp_pat
     pipeline, model, events, tasks = make_pipeline(tmp_path, monkeypatch, tasks=tasks, fail=True)
     result = pipeline.run(tasks, {task["task_id"]: META for task in tasks})
     assert len(model.messages) == 6  # 2 tasks * (1 plain + 2 vf3_hybrid rounds)
-    assert events.count("reference") == 4
+    assert events.count("reference") == 2
     assert events.count("put") == 4
     for task in tasks:
         names = [event["stage"] for event in pipeline.stage_events
@@ -143,7 +143,10 @@ def test_catalogue_pipeline_freezes_all_tasks_before_measurement_and_put(tmp_pat
     assert result["arms"]["ep_bva_vf3_hybrid"]["detected"] == 2
     assert result["detection_kinds"]["ep_bva_vf3_hybrid"]["wrong_value"] == 2
     assert len(result["comparisons"]) == 1
-    report = (tmp_path / "run" / "REPORT.md").read_text()
+    from final.src.modular.reporting import render_saved_report
+
+    assert not (tmp_path / "run" / "REPORT.md").exists()
+    report = render_saved_report(tmp_path / "run")
     assert "Kết quả testing arms" in report and "4096 tokens/call" in report
 
 

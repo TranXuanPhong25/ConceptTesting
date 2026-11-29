@@ -12,6 +12,7 @@ from pathlib import Path
 import random
 import time
 
+from final.src.benchmarks import MAX_PUTS_PER_TASK
 from final.src.benchmarks.PUT_generation import generate_puts, run_base_tests, save_cohort
 from final.src.modular import available_arms, selected_arms
 from final.src.modular.artifacts import ArtifactStore
@@ -144,8 +145,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--puts-per-task",
         type=int,
+        choices=range(1, MAX_PUTS_PER_TASK + 1),
         default=5,
-        help="Number of PUTs to generate in Stage 1 when --cohort is not supplied (1-30)",
+        help="Target PUTs in Stage 1 when --cohort is not supplied",
     )
     parser.add_argument(
         "--arms",
@@ -208,8 +210,6 @@ def main(arguments: list[str] | None = None) -> int:
 
     if options.num_tasks < 1:
         parser.error("--num-tasks must be >= 1")
-    if not 1 <= options.puts_per_task <= 30:
-        parser.error("--puts-per-task must be between 1 and 30")
 
     seed = options.seed if options.seed is not None else random.SystemRandom().randint(1, 10**6)
     dataset, all_tasks, metadata = load_dataset_bundle(options.dataset)

@@ -1,11 +1,53 @@
 """Task-clustered comparison and report rendering, with descriptive intermediate names."""
 import hashlib
+import json
 import random
 
-import numpy
-from scipy.stats import binomtest, permutation_test
-
+from .arm_names import REPAIRED_OBLIGATION_ARM_NAME
 from .cohort import call_usage
+
+
+def render_saved_report(directory):
+    legacy_report = directory / "REPORT.md"
+    if legacy_report.is_file():
+        return legacy_report.read_text()
+    summary_path = directory / "modular_summary.json"
+    if not summary_path.is_file():
+        return ""
+    summary = json.loads(summary_path.read_text())
+    if "tester_calls_by_arm" in summary and "settings" in summary:
+        from .catalogue_reporting import CatalogueReporter
+
+        reporter = CatalogueReporter()
+    else:
+        reporter = Reporter()
+    report = reporter.render(summary)
+    if REPAIRED_OBLIGATION_ARM_NAME in summary:
+        report += render_repaired_obligation_summary(summary)
+    return report
+
+
+def render_repaired_obligation_summary(summary):
+    metrics = summary[REPAIRED_OBLIGATION_ARM_NAME]
+    eligible = summary['expected_tasks'] - len(summary['skips'])
+    if not eligible:
+        return "\nTất cả task đã chọn được ghi skip theo lý do trong summary.\n"
+    arm = summary['arms'][REPAIRED_OBLIGATION_ARM_NAME]
+    recovery = metrics['proposal_recovery']
+    seeds = metrics['seed_traces']
+    calls = metrics['call_usage']
+    return (f"\n## CF + obligation v1 sửa proposal và chia lượt trace\n\n"
+            f"Phát hiện {arm['detected']}/{summary['evaluated_base_pass']} PUT ở "
+            f"{arm['tasks_detected']}/{eligible} task đủ điều kiện từ {arm['valid_inputs']} input qua oracle. "
+            f"Retry propose: {recovery.get('propose_retry_succeeded_tasks', 0)}/{recovery.get('propose_retry_tasks', 0)} task phục hồi sạch. "
+            f"Có {recovery['parse_error_tasks']} task lỗi parse ở proposal phải fallback sang repair_construct. "
+            f"Lượt construct nhận full history ở {recovery['full_history_sent_tasks']} task. "
+            f"Số task thiếu history là {recovery['history_not_sent_tasks']}. "
+            f"Trước construct có {seeds['observations']} lượt trace seed trên {seeds['tasks']} task có target. "
+            f"Trạng thái theo target gồm {seeds['target_status']}.\n\n"
+            f"Đã nhận {calls['received']} response trên {calls['calls']} attempts, "
+            f"{calls['known_usage']['total_tokens']} token có usage và {calls['unknown']} attempts chưa rõ usage. "
+            f"Target hit được tính theo candidate đã trace. Oracle chấm các input trong suite cuối.\n")
 
 
 class Reporter:
@@ -168,6 +210,9 @@ class Reporter:
         return detected_programs
 
     def compare(self, rows, left_arm, right_arm):
+        import numpy
+        from scipy.stats import binomtest, permutation_test
+
         left_rates = []
         right_rates = []
         matched_rows = []
@@ -236,4 +281,4 @@ class Reporter:
 
     @staticmethod
     def mean_paired_difference(left_values, right_values, axis):
-        return numpy.mean(left_values - right_values, axis=axis)
+        return (left_values - right_values).mean(axis=axis)

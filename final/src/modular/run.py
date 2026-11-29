@@ -47,8 +47,6 @@ def load_options(arguments=None):
     parser.add_argument("--model-backend", choices=("qwen", "vertex", "openrouter"),
                         help="Live transport; defaults to FINAL_MODEL_BACKEND or existing Qwen backend")
     parser.add_argument("--model-name", help="Model ID for the selected live backend")
-    parser.add_argument("--tool-config", type=Path,
-                        help="Opt-in tool pipeline JSON: {budgets: {...}, preparations: optional task map}")
     parser.add_argument("--pynguin-config", type=Path, help="Opt-in PynguinSettings JSON; upstream input baseline")
     parser.add_argument("--task-ids", nargs="+", help="Explicit subset, e.g. HumanEval/0 HumanEval/18")
     parser.add_argument("--input-budget", type=positive_integer, default=20,
@@ -58,25 +56,18 @@ def load_options(arguments=None):
 
 
 def load_pipeline_settings(parser, options):
-    if options.pynguin_config and (options.tool_config or options.arms):
+    if options.pynguin_config and options.arms:
         parser.error('--pynguin-config cannot be combined with other generator options')
-    tool_config = pynguin_settings = None
+    pynguin_settings = None
     if options.pynguin_config:
         from .pynguin import PynguinSettings
         pynguin_settings = PynguinSettings(**json.loads(options.pynguin_config.read_text()))
         if options.input_budget > 20:
             parser.error('Pynguin requires --input-budget <=20')
-    if options.tool_config:
-        if options.arms:
-            parser.error("--tool-config cannot be combined with --arms")
-        document = json.loads(options.tool_config.read_text())
-        if not isinstance(document, dict) or set(document) - {"budgets", "preparations", "semantic_controls"}:
-            parser.error("Tool config accepts budgets, optional preparations and semantic_controls only")
-        tool_config = document
     if options.tool_runs_dir is not None and 'control_flow_4tool' not in (options.arms or ()):
         parser.error('--tool-runs-dir requires control_flow_4tool in --arms')
     arms = None
-    if tool_config is None and pynguin_settings is None:
+    if pynguin_settings is None:
         arms = selected_arms(options.arms, tool_runs_dir=options.tool_runs_dir) if options.arms else default_arms()
     if options.input_tokens + 128 >= options.context_tokens:
         parser.error("Completion reserve must leave prompt context")
@@ -87,7 +78,7 @@ def load_pipeline_settings(parser, options):
     )
     if options.pynguin_config:
         pynguin_settings.validate_environment()
-    return settings, arms, tool_config, pynguin_settings
+    return settings, arms, pynguin_settings
 
 
 def construct_pipeline(
@@ -96,15 +87,13 @@ def construct_pipeline(
     artifacts,
     settings,
     arms,
-    tool_config,
     pynguin_settings,
 ):
     calls = None
     model = None
     if artifacts.exists("manifest.json") or (artifacts.exists("status.json") and not artifacts.exists("modular_manifest.json")):
         parser.error("Use a new --artifacts directory for a modular run")
-    requires_model = arms is not None or (tool_config is not None and tool_config.get('preparations') is None)
-    if requires_model:
+    if arms is not None:
         from final.src.models import create_model
         model = create_model(
             backend=options.model_backend,
@@ -117,7 +106,6 @@ def construct_pipeline(
         artifacts,
         calls=calls,
         arms=arms,
-        tool_config=tool_config,
         pynguin_settings=pynguin_settings,
         settings=settings,
         dataset=DatasetLoader('HE-py'),
@@ -154,7 +142,7 @@ def main(arguments=None):
         )
         print(results)
         return 0
-    settings, arms, tool_config, pynguin_settings = load_pipeline_settings(parser, options)
+    settings, arms, pynguin_settings = load_pipeline_settings(parser, options)
     tasks, metadata = prepare_pipeline(parser, options)
     artifacts = ArtifactStore(options.artifacts)
     pipeline = construct_pipeline(
@@ -163,7 +151,6 @@ def main(arguments=None):
         artifacts,
         settings,
         arms,
-        tool_config,
         pynguin_settings,
     )
     status_path = artifacts.path("status.json")

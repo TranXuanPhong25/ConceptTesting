@@ -1,21 +1,23 @@
 @startuml
 !include thesis-style.iuml
 start
-:Nhận đề bài, contract, base test,\ntập PUT và độ phủ cơ sở;
-partition "Sinh input theo từng bài" {
+:Nhận đặc tả, contract, base test,\ntập PUT vượt base test và độ phủ cơ sở;
+partition "Giai đoạn 1 · Tiêu chí chức năng" {
   split
-    :**EP/BVA**\nChọn lớp, đại diện\nvà giá trị sát biên;
+    :**EP/BVA**\nSinh danh mục concept lớp, biên\nvà đầu vào ban đầu;
+    :Đo phủ danh mục trước oracle;\nphản hồi concept thiếu và rà điểm mù ở lượt hai;
   split again
-    :**DT**\nChọn tổ hợp\nđiều kiện;
-  split again
-    :**ControlFlow**\nChọn đích C1/C2\nvà thử input trên PUT;
+    :**DT**\nSinh bảng điều kiện, quy tắc\nvà đầu vào ban đầu;
+    :Đo phủ hàng khả thi trước oracle;\nphản hồi hàng thiếu và rà điểm mù ở lượt hai;
   end split
-  :Nhận input từ ba nhánh, gắn đối số\ntheo chữ ký và giữ nguồn sinh;
+  :Chuẩn hóa đầu vào, kiểm miền\nvà giữ các lời gọi qua oracle;
 }
-:Chốt input của tất cả các bài;
-:Oracle kiểm miền, chạy tham chiếu hai lượt\nvà gộp input trùng;
-:Kiểm lớp, biên, quy tắc trên input qua oracle\nkhi cấu hình có danh mục concept;
-:Bộ chấm thử mọi PUT đạt test cơ sở,\nchạy lại các input cho kết quả bất thường;
-:Tổng hợp kết quả theo nhánh;
+partition "Giai đoạn 2 · Luồng điều khiển" {
+  :Chạy đầu vào EP/BVA và DT trên PUT,\ncập nhật mốc độ phủ dòng và cạnh;
+  :**ControlFlow**\nChọn đích C1/C2 thiếu trên CFG;\nsinh concept nghĩa vụ và đầu vào bổ sung;
+  :Kiểm đầu vào mới qua oracle;
+}
+:Hợp đầu vào hợp lệ và đáp án tham chiếu\nthành bộ ca kiểm thử bổ sung;
+:Chấm trên mọi PUT vượt base test,\nchạy lại đầu vào gây sai khác;
 stop
 @enduml

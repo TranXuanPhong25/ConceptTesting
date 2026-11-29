@@ -21,7 +21,7 @@ Khi đọc một task, đi theo `cohort.json` → `packet.json` → `calls/<call
 | `modular_manifest.json` | `BenchmarkPipeline.write_manifest()` ghi task IDs, settings, stages, arms, generator, model và package versions. Dùng để xem config thực tế của run. |
 | `status.json` | Trạng thái do CLI hoặc runner ghi, có thể gồm phase, PID và thông tin lỗi tùy runner. |
 | `progress.json` | Tiến độ do một số worker ghi, ví dụ số task đã sinh input và số task đã evaluate. |
-| `modular_summary.json` | Kết quả tổng hợp khi run xong. Replay đếm từ `result.json` và đối chiếu summary khi có. |
+| `modular_summary.json` | Kết quả tổng hợp khi run xong. Replay đếm từ `result.json` và đối chiếu summary khi có. Prefect dựng báo cáo trực tiếp từ summary. |
 | `rescore_metrics.json` | Metrics của output rescore, gồm detection kinds theo arm và union cùng số model calls mới. |
 | `manifest.json` | Tên manifest của pipeline cũ. CLI modular nhận diện tên này để chặn ghi vào run cũ. |
 | `generation_frozen.json`, `keepalive/*.json` | Có thể gặp trong output cũ hoặc runner khác. File đầu ghi dấu vết generation, file sau ghi observer/keepalive usage. Modular replay hiện tại lấy kết quả từ task results. |
@@ -32,9 +32,8 @@ Khi đọc một task, đi theo `cohort.json` → `packet.json` → `calls/<call
 |---|---|
 | `packet.json` | `load_or_prepare_packet` / `prepare_task_packet` ghi PUT được chọn (`visible_put_ids`), các khối prompt (`prompt_blocks`) và token counts, hoặc lý do skip. Packet cũ lưu prompt dạng chuỗi trong `common`. |
 | `inputs.json` | `generate_task_inputs` lưu batch chung gồm `task_id` và `arms`, hoặc `skip`. Mỗi arm có `inputs` và có thể kèm `rejected`, `catalogue`, `concepts` hay metadata riêng. Pipeline đọc lại file có sẵn khi resume và kiểm tra envelope trước khi giao cho oracle. |
-| `reference_program.json` | `run_reference_oracle` ghi provenance của reference khi provider bật tính năng đó. |
-| `oracle_<repeat>.json` | Kết quả từng lần chạy reference, trước bước tổng hợp input hợp lệ. |
-| `oracle_valid.json` | Input đã qua oracle và expected output tương ứng, kèm mapping về arm và thông tin reject. `evaluate_puts` dùng dữ liệu này trong context. |
+| `oracle_0.json` | Checkpoint của lượt chạy reference trước bước tổng hợp input hợp lệ. Run cũ có thể có thêm `oracle_1.json` và `reference_program.json`. Nguồn reference nằm trong `modular_manifest.json`. |
+| `oracle_valid.json` | Input đã qua oracle và expected output tương ứng, kèm mapping về arm và thông tin reject. Resume đọc lại file này để đưa vào `evaluate_puts`. Audit tra input và expected output theo index. |
 | `catalogue_measurements.json` | `measure_task_catalogues` ghi kết quả đo class, boundary và rule cho các arm dùng catalogue, dựa trên input đã qua bước kiểm tra của oracle. |
 | `evaluation/<put_id>_0.json`, `evaluation/<put_id>_retry_1.json` | Kết quả chạy từng PUT, gồm lần đầu và lần xác nhận khi cần. |
 | `result.json` | Kết quả đánh giá của một task, dùng cho reporting và replay. Có `inputs.json` mới xác nhận batch đã được lưu, còn `result.json` là dấu mốc evaluation của task. |

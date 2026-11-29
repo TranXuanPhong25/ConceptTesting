@@ -1,0 +1,149 @@
+{
+  "tests": [
+    {
+      "args": "({'a': 'value1', 'b': 'value2', 'c': 'value3'},)",
+      "kwargs": "{}",
+      "expected": "True",
+      "input_key": "('dict', ((('str', \"'dict'\"), ('dict', ((('str', \"'a'\"), ('str', \"'value1'\")), (('str', \"'b'\"), ('str', \"'value2'\")), (('str', \"'c'\"), ('str', \"'value3'\"))))),))"
+    },
+    {
+      "args": "({'X': 'value1', 'Y': 'value2', 'Z': 'value3'},)",
+      "kwargs": "{}",
+      "expected": "True",
+      "input_key": "('dict', ((('str', \"'dict'\"), ('dict', ((('str', \"'X'\"), ('str', \"'value1'\")), (('str', \"'Y'\"), ('str', \"'value2'\")), (('str', \"'Z'\"), ('str', \"'value3'\"))))),))"
+    },
+    {
+      "args": "({'a': 'value1', 'B': 'value2'},)",
+      "kwargs": "{}",
+      "expected": "False",
+      "input_key": "('dict', ((('str', \"'dict'\"), ('dict', ((('str', \"'a'\"), ('str', \"'value1'\")), (('str', \"'B'\"), ('str', \"'value2'\"))))),))"
+    },
+    {
+      "args": "({'Name': 'John', 'age': '30'},)",
+      "kwargs": "{}",
+      "expected": "False",
+      "input_key": "('dict', ((('str', \"'dict'\"), ('dict', ((('str', \"'Name'\"), ('str', \"'John'\")), (('str', \"'age'\"), ('str', \"'30'\"))))),))"
+    },
+    {
+      "args": "({'1': 'one', '2': 'two'},)",
+      "kwargs": "{}",
+      "expected": "False",
+      "input_key": "('dict', ((('str', \"'dict'\"), ('dict', ((('str', \"'1'\"), ('str', \"'one'\")), (('str', \"'2'\"), ('str', \"'two'\"))))),))"
+    },
+    {
+      "args": "({'A': 'one', 'b': 'two'},)",
+      "kwargs": "{}",
+      "expected": "False",
+      "input_key": "('dict', ((('str', \"'dict'\"), ('dict', ((('str', \"'A'\"), ('str', \"'one'\")), (('str', \"'b'\"), ('str', \"'two'\"))))),))"
+    },
+    {
+      "args": "({'Hello': 'world'},)",
+      "kwargs": "{}",
+      "expected": "False",
+      "input_key": "('dict', ((('str', \"'dict'\"), ('dict', ((('str', \"'Hello'\"), ('str', \"'world'\")),))),))"
+    },
+    {
+      "args": "({'HELLO': 'world'},)",
+      "kwargs": "{}",
+      "expected": "True",
+      "input_key": "('dict', ((('str', \"'dict'\"), ('dict', ((('str', \"'HELLO'\"), ('str', \"'world'\")),))),))"
+    },
+    {
+      "args": "({'hello': 'world'},)",
+      "kwargs": "{}",
+      "expected": "True",
+      "input_key": "('dict', ((('str', \"'dict'\"), ('dict', ((('str', \"'hello'\"), ('str', \"'world'\")),))),))"
+    },
+    {
+      "args": "({'a': 'x', 'b': 'y', 'c': 'z', 'd': 'w'},)",
+      "kwargs": "{}",
+      "expected": "True",
+      "input_key": "('dict', ((('str', \"'dict'\"), ('dict', ((('str', \"'a'\"), ('str', \"'x'\")), (('str', \"'b'\"), ('str', \"'y'\")), (('str', \"'c'\"), ('str', \"'z'\")), (('str', \"'d'\"), ('str', \"'w'\"))))),))"
+    },
+    {
+      "args": "({'A': 'x', 'B': 'y', 'C': 'z', 'D': 'w'},)",
+      "kwargs": "{}",
+      "expected": "True",
+      "input_key": "('dict', ((('str', \"'dict'\"), ('dict', ((('str', \"'A'\"), ('str', \"'x'\")), (('str', \"'B'\"), ('str', \"'y'\")), (('str', \"'C'\"), ('str', \"'z'\")), (('str', \"'D'\"), ('str', \"'w'\"))))),))"
+    },
+    {
+      "args": "({'a': 'x', 'B': 'y', 'c': 'z'},)",
+      "kwargs": "{}",
+      "expected": "False",
+      "input_key": "('dict', ((('str', \"'dict'\"), ('dict', ((('str', \"'a'\"), ('str', \"'x'\")), (('str', \"'B'\"), ('str', \"'y'\")), (('str', \"'c'\"), ('str', \"'z'\"))))),))"
+    },
+    {
+      "args": "({'a': 'x', 'b': 'y', 'C': 'z'},)",
+      "kwargs": "{}",
+      "expected": "False",
+      "input_key": "('dict', ((('str', \"'dict'\"), ('dict', ((('str', \"'a'\"), ('str', \"'x'\")), (('str', \"'b'\"), ('str', \"'y'\")), (('str', \"'C'\"), ('str', \"'z'\"))))),))"
+    },
+    {
+      "args": "({'a': 'x', 'b': 'y', 'c': 'z', 'D': 'w'},)",
+      "kwargs": "{}",
+      "expected": "False",
+      "input_key": "('dict', ((('str', \"'dict'\"), ('dict', ((('str', \"'a'\"), ('str', \"'x'\")), (('str', \"'b'\"), ('str', \"'y'\")), (('str', \"'c'\"), ('str', \"'z'\")), (('str', \"'D'\"), ('str', \"'w'\"))))),))"
+    },
+    {
+      "args": "({'a': 'x', 'B': 'y', 'C': 'z', 'd': 'w'},)",
+      "kwargs": "{}",
+      "expected": "False",
+      "input_key": "('dict', ((('str', \"'dict'\"), ('dict', ((('str', \"'a'\"), ('str', \"'x'\")), (('str', \"'B'\"), ('str', \"'y'\")), (('str', \"'C'\"), ('str', \"'z'\")), (('str', \"'d'\"), ('str', \"'w'\"))))),))"
+    },
+    {
+      "args": "({'a': 'x', 'b': 'y', 'c': 'z', 'D': 'w', 'e': 'v'},)",
+      "kwargs": "{}",
+      "expected": "False",
+      "input_key": "('dict', ((('str', \"'dict'\"), ('dict', ((('str', \"'a'\"), ('str', \"'x'\")), (('str', \"'b'\"), ('str', \"'y'\")), (('str', \"'c'\"), ('str', \"'z'\")), (('str', \"'D'\"), ('str', \"'w'\")), (('str', \"'e'\"), ('str', \"'v'\"))))),))"
+    },
+    {
+      "args": "({'A': 'x', 'B': 'y', 'c': 'z', 'D': 'w'},)",
+      "kwargs": "{}",
+      "expected": "False",
+      "input_key": "('dict', ((('str', \"'dict'\"), ('dict', ((('str', \"'A'\"), ('str', \"'x'\")), (('str', \"'B'\"), ('str', \"'y'\")), (('str', \"'c'\"), ('str', \"'z'\")), (('str', \"'D'\"), ('str', \"'w'\"))))),))"
+    },
+    {
+      "args": "({'a': 'x', 'b': 'y', 'c': 'z', 'd': 'w', 'E': 'v'},)",
+      "kwargs": "{}",
+      "expected": "False",
+      "input_key": "('dict', ((('str', \"'dict'\"), ('dict', ((('str', \"'a'\"), ('str', \"'x'\")), (('str', \"'b'\"), ('str', \"'y'\")), (('str', \"'c'\"), ('str', \"'z'\")), (('str', \"'d'\"), ('str', \"'w'\")), (('str', \"'E'\"), ('str', \"'v'\"))))),))"
+    },
+    {
+      "args": "({'a': 'x', 'b': 'y', 'c': 'z', 'd': 'w', 'e': 'v', 'F': 'u'},)",
+      "kwargs": "{}",
+      "expected": "False",
+      "input_key": "('dict', ((('str', \"'dict'\"), ('dict', ((('str', \"'a'\"), ('str', \"'x'\")), (('str', \"'b'\"), ('str', \"'y'\")), (('str', \"'c'\"), ('str', \"'z'\")), (('str', \"'d'\"), ('str', \"'w'\")), (('str', \"'e'\"), ('str', \"'v'\")), (('str', \"'F'\"), ('str', \"'u'\"))))),))"
+    },
+    {
+      "args": "({'a': 'x', 'b': 'y', 'c': 'z', 'd': 'w', 'e': 'v', 'f': 'u'},)",
+      "kwargs": "{}",
+      "expected": "True",
+      "input_key": "('dict', ((('str', \"'dict'\"), ('dict', ((('str', \"'a'\"), ('str', \"'x'\")), (('str', \"'b'\"), ('str', \"'y'\")), (('str', \"'c'\"), ('str', \"'z'\")), (('str', \"'d'\"), ('str', \"'w'\")), (('str', \"'e'\"), ('str', \"'v'\")), (('str', \"'f'\"), ('str', \"'u'\"))))),))"
+    }
+  ],
+  "rejected": [],
+  "arm_indices": {
+    "plain": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19
+    ]
+  }
+}

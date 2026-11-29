@@ -261,14 +261,16 @@ def run(directory):
     dataset=DatasetLoader('HE-py')
     tasks=[task for task in dataset.load_tasks() if int(task['task_id'].split('/')[-1]) in plan['task_numbers']]
     arms = selected_arms(config['arms'], tool_runs_dir=tool_runs_dir) if config['mode'] == 'batch' else None
-    tool_config = {'budgets': config['tool_sampling']} if config['mode'] == 'tools' else None
     gen_workers = 6 if config['mode'] == 'batch' and config.get('model_backend', 'qwen') in ('qwen', 'openrouter') else 1
+    if config['mode'] == 'batch' and config.get('model_backend') == 'openrouter':
+        gen_workers = int(os.environ.get('OPENROUTER_GENERATION_WORKERS', str(gen_workers)))
+        if gen_workers < 1:
+            raise ValueError('OPENROUTER_GENERATION_WORKERS must be positive')
     artifacts = ArtifactStore(directory)
     pipeline = BenchmarkPipeline(
         Path(plan['cohort']),
         artifacts,
         arms=arms,
-        tool_config=tool_config,
         pynguin_settings=pynguin_settings,
         settings=settings,
         calls=RecordedModelCalls(model, artifacts) if model is not None else None,
@@ -292,11 +294,6 @@ def run(directory):
             comparisons=summary['comparisons'],
             detection_kinds=summary['detection_kinds'],
         )
-    if 'tool_sampling' in summary:
-        result['tool_sampling'] = summary['tool_sampling']
-        result['tool_treatments'] = summary.get('tool_treatments', {})
-        result['domain_authorities'] = summary.get('domain_authorities', {})
-        result['detection_kinds'] = summary['detection_kinds']
     if plan.get('resume_from'):
         imports=read(directory/'import_receipts.json')
         old = imports.get('original_tester_calls') or imports['original_writer_usage']

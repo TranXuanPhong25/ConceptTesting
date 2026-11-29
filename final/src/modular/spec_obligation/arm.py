@@ -154,8 +154,7 @@ class RepairedControlFlowObligationArm(InputGenerationMethod):
             'candidate_receipts': [], 'errors': list(evidence.errors),
             'functional_bug_detection': 'pending_shared_reference_evaluation'}
         input_budget = min(20, context.settings.input_budget)
-        model = {'types': {name: 'any' for name in evidence.builder.signature.parameters},
-                 'domain': 'True', 'targets': [], 'strategies': {}}
+        model = {'targets': [], 'strategies': {}}
         ledger = CandidateLedger(context.task['task_id'], self.name, evidence.builder, model)
         selected_obligations = []
         failed_proposal = None
@@ -441,25 +440,3 @@ class RepairedControlFlowObligationArm(InputGenerationMethod):
             'observations': sum(batch.get('seed_observation_count', 0) for batch in batches),
             'target_status': {status: sum(row['status'] == status for row in seeds)
                               for status in ('hit', 'miss', 'unknown', 'untried')}}
-
-    def render_summary(self, summary):
-        metrics = summary[self.name]
-        eligible = summary['expected_tasks'] - len(summary['skips'])
-        if not eligible:
-            return "\nTất cả task đã chọn được ghi skip theo lý do trong summary.\n"
-        arm = summary['arms'][self.name]
-        recovery = metrics['proposal_recovery']
-        seeds = metrics['seed_traces']
-        calls = metrics['call_usage']
-        return (f"\n## CF + obligation v1 sửa proposal và chia lượt trace\n\n"
-                f"Phát hiện {arm['detected']}/{summary['evaluated_base_pass']} PUT ở "
-                f"{arm['tasks_detected']}/{eligible} task đủ điều kiện từ {arm['valid_inputs']} input qua oracle. "
-                f"Retry propose: {recovery.get('propose_retry_succeeded_tasks', 0)}/{recovery.get('propose_retry_tasks', 0)} task phục hồi sạch. "
-                f"Có {recovery['parse_error_tasks']} task lỗi parse ở proposal phải fallback sang repair_construct. "
-                f"Lượt construct nhận full history ở {recovery['full_history_sent_tasks']} task. "
-                f"Số task thiếu history là {recovery['history_not_sent_tasks']}. "
-                f"Trước construct có {seeds['observations']} lượt trace seed trên {seeds['tasks']} task có target. "
-                f"Trạng thái theo target gồm {seeds['target_status']}.\n\n"
-                f"Đã nhận {calls['received']} response trên {calls['calls']} attempts, "
-                f"{calls['known_usage']['total_tokens']} token có usage và {calls['unknown']} attempts chưa rõ usage. "
-                f"Target hit được tính theo candidate đã trace. Oracle chấm các input trong suite cuối.\n")

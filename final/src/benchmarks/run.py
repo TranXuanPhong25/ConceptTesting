@@ -98,11 +98,6 @@ def execute(directory, *, replay=False):
         except BaseException as error:
             save(directory/'status.json', {'state':'interrupted' if isinstance(error, (InterruptedError, KeyboardInterrupt)) else 'failed',
                 'pid':os.getpid(), 'error_type':type(error).__name__, 'results':'pending; see saved task receipts'})
-            progress = json.loads((directory/'progress.json').read_text()) if (directory/'progress.json').exists() else {}
-            from final.src.modular.cohort import call_usage
-            (directory/'REPORT.md').write_text('# Run chưa hoàn tất\n\nMetric chưa có là pending; không coi là 0 detection. '
-                'Lỗi: '+type(error).__name__+'. Xem receipts theo task và worker.log.\n\n```json\n'
-                +json.dumps({'config':config,'progress':progress,'tester_calls':call_usage(directory)},ensure_ascii=False,indent=2)+'\n```\n')
             raise
 
 

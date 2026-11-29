@@ -1,0 +1,15 @@
+{
+  "messages": [
+    {
+      "role": "system",
+      "content": "You generate valid Python function inputs to expose implementation bugs."
+    },
+    {
+      "role": "user",
+      "content": "Generate up to 20 distinct new calls to expose specification violations\nin these base-passing implementations. INPUTS ONLY: no assertions or expected outputs.\nThe reference supplies outputs later. Use the specification/domain, not majority correctness.\nDo not repeat base inputs. Fewer valid calls are better than padding.\nReturn JSON: {\"inputs\":[{\"arguments\":{\"parameter_name\":\"a value of the correct type\"}}]}.\narguments maps the EXACT function parameter names to JSON values. A list parameter needs a\nnested JSON array as its value; a string parameter needs a string value. Do not write Python\nargs/kwargs strings, parentheses, expressions, multiplication or arithmetic inside values.\nThe call builder handles argument ordering, singleton tuple commas and literal serialization.\nOnly for actual tuple/set values, use {\"__python_type__\":\"tuple\",\"items\":[1,2]}\nor {\"__python_type__\":\"set\",\"items\":[1,2]}. Unused default parameters may be omitted.\n\nSPECIFICATION:\n\ndef rounded_avg(n, m):\n    \"\"\"You are given two positive integers n and m, and your task is to compute the\n    average of the integers from n through m (including n and m). \n    Round the answer to the nearest integer and convert that to binary.\n    If n is greater than m, return -1.\n    Example:\n    rounded_avg(1, 5) => \"0b11\"\n    rounded_avg(7, 5) => -1\n    rounded_avg(10, 20) => \"0b1111\"\n    rounded_avg(20, 33) => \"0b11010\"\n    \"\"\"\n\nINPUT DOMAIN CONTRACT:\n\n    assert type(n) == int and type(m) == int, \"invalid inputs\" # $_CONTRACT_$\n    assert n > 0 and m > 0, \"invalid inputs\"  # $_CONTRACT_$\n\nORIGINAL BASE TESTS:\ndef check(candidate):\n\n    # Check some simple cases\n    assert candidate(1, 5) == \"0b11\"\n    assert candidate(7, 13) == \"0b1010\"\n    assert candidate(964,977) == \"0b1111001010\"\n    assert candidate(996,997) == \"0b1111100100\"\n    assert candidate(560,851) == \"0b1011000010\"\n    assert candidate(185,546) == \"0b101101110\"\n    assert candidate(362,496) == \"0b110101101\"\n    assert candidate(350,902) == \"0b1001110010\"\n    assert candidate(197,233) == \"0b11010111\"\n\n\n    # Check some edge cases that are easy to work out by hand.\n    assert candidate(7, 5) == -1\n    assert candidate(5, 1) == -1\n    assert candidate(5, 5) == \"0b101\"\n\n\nBASE-PASSING IMPLEMENTATIONS (original line labels):\n[{\"id\":6,\"code\":\"1: def rounded_avg(n, m):\\n2:     if n > m:\\n3:         return -1\\n4:     avg = (n + m) / 2\\n5:     rounded_avg_val = round(avg)\\n6:     return bin(int(rounded_avg_val))\"},{\"id\":1,\"code\":\"1: def rounded_avg(n, m):\\n2:     if n > m:\\n3:         return -1\\n4:     count = m - n + 1\\n5:     total = (n + m) * count // 2\\n6:     avg_float = total / count\\n7:     rounded_avg_int = round(avg_float)\\n8:     return bin(int(rounded_avg_int))\"}]\n\n"
+    }
+  ],
+  "temperature": 0.7,
+  "max_tokens": 4096,
+  "seed": 314262
+}

@@ -1,11 +1,10 @@
 """One class per experiment type; shared mechanics, no name-based dispatch."""
 from __future__ import annotations
 
-import ast
 from abc import ABC, abstractmethod
 
 from ..context import TaskContext, JsonObject
-from ..call_builder import CallBuilder
+from ..input_contract import validate_input_literal
 from ..input_prompts import render_input_prompt
 from ..response_json import load_response_json
 
@@ -72,12 +71,12 @@ class InputGenerationMethod(ABC):
     def _decode_input_records(self, input_records, context, *, finish_reason):
         rejected_records = []
         accepted_records = []
-        builder = CallBuilder.for_source(context.task['prompt'], context.task['entry_point'])
+        builder = context.call_builder
         for record_index, input_record in enumerate(input_records):
             try:
                 # VALIDATION START: shared named-argument encoder, or validated Python literals.
                 if isinstance(input_record, dict) and "arguments" in input_record:
-                    accepted = builder.build(input_record["arguments"], guidance_id=input_record.get("guidance_id"))
+                    accepted = builder.build(input_record["arguments"])
                 else:
                     accepted = self.parse_input(input_record)
                 # VALIDATION END: shared named-argument encoder, or validated Python literals.
@@ -90,29 +89,9 @@ class InputGenerationMethod(ABC):
         return {"inputs": accepted_records, "rejected": rejected_records, "finish_reason": finish_reason}
 
     @staticmethod
-    def validate_input_literal_fields(input_record: JsonObject) -> None:
-        """Only bounded args/kwargs strings may reach the Python literal parser."""
-        if not isinstance(input_record, dict):
-            raise ValueError("Input record must be an object")
-        for field_name in ("args", "kwargs"):
-            literal = input_record.get(field_name)
-            if not isinstance(literal, str) or len(literal) > 16000:
-                raise ValueError("Invalid or oversized literal")
-
-    @staticmethod
-    def validate_parsed_call_arguments(positional_arguments, keyword_arguments) -> None:
-        """A call needs a positional sequence and keyword mapping with string keys."""
-        if not isinstance(positional_arguments, (list, tuple)) or not isinstance(keyword_arguments, dict):
-            raise ValueError("Invalid args/kwargs")
-        for keyword_name in keyword_arguments:
-            if not isinstance(keyword_name, str):
-                raise ValueError("Keyword names must be strings")
-
-    @staticmethod
     def parse_input(input_record: JsonObject) -> JsonObject:
-        InputGenerationMethod.validate_input_literal_fields(input_record)
-        positional_arguments = ast.literal_eval(input_record["args"])
-        keyword_arguments = ast.literal_eval(input_record["kwargs"])
-        InputGenerationMethod.validate_parsed_call_arguments(positional_arguments, keyword_arguments)
-        return {"args": input_record["args"], "kwargs": input_record["kwargs"],
-                "guidance_id": input_record.get("guidance_id")}
+        validate_input_literal(input_record)
+        return {
+            "args": input_record["args"],
+            "kwargs": input_record["kwargs"],
+        }

@@ -11,6 +11,7 @@ from prefect.artifacts import create_markdown_artifact, create_table_artifact
 from prefect.context import get_run_context
 from prefect.client.orchestration import get_client
 from final.src.models import OPENROUTER_DEFAULT_MODEL
+from final.src.modular.cohort import call_usage
 from final.src.modular.context import DEFAULT_CONTEXT_TOKENS, DEFAULT_INPUT_TOKENS
 from .flows import ROOT, OUT, BENCHMARK_PYTHON, command, watch_worker, active_external_writers
 from .routing import endpoint_identity_for_profile
@@ -20,11 +21,35 @@ async def attach_adapter_outputs(directory):
     config = json.loads((directory/'config_snapshot.json').read_text())
     await create_markdown_artifact(key='adapter-config', markdown='```json\n'
         +json.dumps(config, ensure_ascii=False, indent=2)+'\n```')
-    if (directory/'REPORT.md').exists():
-        await create_markdown_artifact(key='adapter-report', markdown=(directory/'REPORT.md').read_text()[:80000],
+    result_path = directory / 'result_digest.json'
+    result = json.loads(result_path.read_text()) if result_path.exists() else {}
+    report_path = directory / 'REPORT.md'
+    report = report_path.read_text() if report_path.is_file() else ''
+    if not report and result:
+        report = (
+            f"# MBPP\n\nĐã chấm {result['evaluated_base_pass']} base-pass PUT trên "
+            f"{result['tasks']} task. `detected` đếm PUT lệch reference qua hai lượt chấm. "
+            "Coverage và spec audit còn pending.\n\n```json\n"
+            + json.dumps(result, ensure_ascii=False, indent=2) + '\n```\n'
+        )
+    status_path = directory / 'status.json'
+    if not report and status_path.is_file():
+        status = json.loads(status_path.read_text())
+        if status.get('state') in ('failed', 'interrupted', 'cancelled'):
+            progress_path = directory / 'progress.json'
+            details = {
+                'progress': json.loads(progress_path.read_text()) if progress_path.is_file() else {},
+                'tester_calls': call_usage(directory),
+            }
+            report = (
+                f"# Run chưa hoàn tất\n\nTrạng thái `{status['state']}`, "
+                f"lỗi `{status.get('error_type', 'pending')}`. Metric chưa có là pending.\n\n```json\n"
+                + json.dumps(details, ensure_ascii=False, indent=2) + '\n```\n'
+            )
+    if report:
+        await create_markdown_artifact(key='adapter-report', markdown=report[:80000],
             description='Kết quả/giới hạn hoặc lý do run dở dang, từ artifacts đã lưu.')
-    if (directory/'result_digest.json').exists():
-        result = json.loads((directory/'result_digest.json').read_text())
+    if result:
         await create_table_artifact(key='adapter-results', table=[{'arm':arm, **metrics} for arm, metrics in result['arms'].items()],
             description='Đơn vị detected là PUT có reference mismatch, chưa xác minh bug theo spec.')
         return result

@@ -80,9 +80,9 @@ def parse_obligations(raw, evidence, *, limit=3):
                        predicate_status='supported',
                        checker_scope='input_relation_and_bound_site_reach')
             try:
-                tree = expression(row['predicate'], evidence.builder.signature.parameters)
-                names = {node.id for node in ast.walk(tree) if isinstance(node, ast.Name)}
-                if not names & set(evidence.builder.signature.parameters):
+                parameters = evidence.builder.signature.parameters
+                tree = expression(row['predicate'], parameters)
+                if not any(isinstance(node, ast.Name) and node.id in parameters for node in ast.walk(tree)):
                     raise ValueError('predicate_must_depend_on_input')
             except (ValueError, SyntaxError, TypeError, RecursionError) as error:
                 row.update(predicate_status='unsupported', predicate_error=str(error)[:400])

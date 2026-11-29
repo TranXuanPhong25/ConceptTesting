@@ -1,0 +1,141 @@
+{
+  "tests": [
+    {
+      "args": "('',)",
+      "kwargs": "{}",
+      "expected": "True",
+      "input_key": "('dict', ((('str', \"'brackets'\"), ('str', \"''\")),))"
+    },
+    {
+      "args": "('><',)",
+      "kwargs": "{}",
+      "expected": "False",
+      "input_key": "('dict', ((('str', \"'brackets'\"), ('str', \"'><'\")),))"
+    },
+    {
+      "args": "('<<',)",
+      "kwargs": "{}",
+      "expected": "False",
+      "input_key": "('dict', ((('str', \"'brackets'\"), ('str', \"'<<'\")),))"
+    },
+    {
+      "args": "('>>',)",
+      "kwargs": "{}",
+      "expected": "False",
+      "input_key": "('dict', ((('str', \"'brackets'\"), ('str', \"'>>'\")),))"
+    },
+    {
+      "args": "('<><>',)",
+      "kwargs": "{}",
+      "expected": "True",
+      "input_key": "('dict', ((('str', \"'brackets'\"), ('str', \"'<><>'\")),))"
+    },
+    {
+      "args": "('><><',)",
+      "kwargs": "{}",
+      "expected": "False",
+      "input_key": "('dict', ((('str', \"'brackets'\"), ('str', \"'><><'\")),))"
+    },
+    {
+      "args": "('<<>>',)",
+      "kwargs": "{}",
+      "expected": "True",
+      "input_key": "('dict', ((('str', \"'brackets'\"), ('str', \"'<<>>'\")),))"
+    },
+    {
+      "args": "('><><><',)",
+      "kwargs": "{}",
+      "expected": "False",
+      "input_key": "('dict', ((('str', \"'brackets'\"), ('str', \"'><><><'\")),))"
+    },
+    {
+      "args": "('<<<>>>',)",
+      "kwargs": "{}",
+      "expected": "True",
+      "input_key": "('dict', ((('str', \"'brackets'\"), ('str', \"'<<<>>>'\")),))"
+    },
+    {
+      "args": "('><>>',)",
+      "kwargs": "{}",
+      "expected": "False",
+      "input_key": "('dict', ((('str', \"'brackets'\"), ('str', \"'><>>'\")),))"
+    },
+    {
+      "args": "('>>>>',)",
+      "kwargs": "{}",
+      "expected": "False",
+      "input_key": "('dict', ((('str', \"'brackets'\"), ('str', \"'>>>>'\")),))"
+    },
+    {
+      "args": "('<><><><>',)",
+      "kwargs": "{}",
+      "expected": "True",
+      "input_key": "('dict', ((('str', \"'brackets'\"), ('str', \"'<><><><>'\")),))"
+    },
+    {
+      "args": "('><><><><',)",
+      "kwargs": "{}",
+      "expected": "False",
+      "input_key": "('dict', ((('str', \"'brackets'\"), ('str', \"'><><><><'\")),))"
+    },
+    {
+      "args": "('<<><><>>',)",
+      "kwargs": "{}",
+      "expected": "True",
+      "input_key": "('dict', ((('str', \"'brackets'\"), ('str', \"'<<><><>>'\")),))"
+    },
+    {
+      "args": "('<<<<>>>>',)",
+      "kwargs": "{}",
+      "expected": "True",
+      "input_key": "('dict', ((('str', \"'brackets'\"), ('str', \"'<<<<>>>>'\")),))"
+    },
+    {
+      "args": "('>>><<<',)",
+      "kwargs": "{}",
+      "expected": "False",
+      "input_key": "('dict', ((('str', \"'brackets'\"), ('str', \"'>>><<<'\")),))"
+    },
+    {
+      "args": "('<><<>>><',)",
+      "kwargs": "{}",
+      "expected": "False",
+      "input_key": "('dict', ((('str', \"'brackets'\"), ('str', \"'<><<>>><'\")),))"
+    }
+  ],
+  "rejected": [
+    {
+      "index": 1,
+      "reason": "base_duplicate"
+    },
+    {
+      "index": 9,
+      "reason": "base_duplicate"
+    },
+    {
+      "index": 12,
+      "reason": "base_duplicate"
+    }
+  ],
+  "arm_indices": {
+    "plain": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16
+    ]
+  }
+}

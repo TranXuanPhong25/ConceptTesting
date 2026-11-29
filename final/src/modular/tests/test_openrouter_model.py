@@ -91,3 +91,89 @@ def test_luna_low_and_top_p_are_sent_in_request(monkeypatch):
     assert requests[0]['reasoning'] == {'effort': 'low'}
     assert requests[0]['top_p'] == .95
     assert 'stop' not in requests[0]
+
+
+@pytest.mark.parametrize(('model_id', 'provider', 'max_price', 'seed_supported'), [
+    ('deepseek/deepseek-v4-flash', 'baidu', {'prompt': .04, 'completion': .08}, False),
+    ('z-ai/glm-5.3-flash', 'relace', {'prompt': .05, 'completion': .10}, True),
+])
+def test_constrained_openrouter_profile(monkeypatch, model_id, provider, max_price, seed_supported):
+    monkeypatch.setenv('OPENROUTER_API_KEY', 'fixture-key')
+    monkeypatch.setenv('OPENROUTER_HTTP_TIMEOUT', '123')
+    monkeypatch.delenv('OPENROUTER_REASONING_EFFORT', raising=False)
+    model = create_model(backend='openrouter', model_name=model_id)
+    requests = []
+
+    def respond(request):
+        requests.append(json.loads(request.content))
+        return httpx.Response(200, json={
+            'id': 'fixture', 'object': 'chat.completion', 'created': 1, 'model': model_id,
+            'provider': provider.title(),
+            'choices': [{'index': 0, 'finish_reason': 'stop', 'message': {
+                'role': 'assistant', 'content': '{"inputs":[]}', 'reasoning': 'Private reasoning',
+            }}],
+            'usage': {'prompt_tokens': 11, 'completion_tokens': 8, 'total_tokens': 19,
+                      'completion_tokens_details': {'reasoning_tokens': 5}, 'cost': .000001},
+        })
+
+    monkeypatch.setattr(model, '_completion_http_client', lambda _: httpx.Client(transport=httpx.MockTransport(respond)))
+    messages = [{'role': 'user', 'content': 'Generate inputs.'}]
+    response = model.generate(messages, temperature=.8, max_tokens=2048, seed=7)
+    assert requests[0]['model'] == model_id and 'models' not in requests[0]
+    assert requests[0]['provider'] == {
+        'only': [provider], 'allow_fallbacks': False, 'require_parameters': True, 'max_price': max_price,
+    }
+    assert requests[0]['reasoning'] == {'effort': 'high'}
+    assert requests[0].get('seed') == (7 if seed_supported else None)
+    assert requests[0]['max_tokens'] == 2048 and requests[0]['temperature'] == .8
+    assert response.text == '{"inputs":[]}' and model.timeout == 123
+    assert response.usage['model'] == model_id and response.usage['provider'] == provider.title()
+    assert response.usage['reasoning_tokens'] == 5 and response.usage['cost'] == .000001
+    assert response.usage['latency_seconds'] >= 0
+    monkeypatch.setenv('OPENROUTER_REASONING_EFFORT', 'medium')
+    model.generate(messages, temperature=.8, max_tokens=2048, seed=7)
+    assert requests[1]['reasoning'] == {'effort': 'medium'}
+
+
+@pytest.mark.parametrize(('output_price', 'parameters', 'eligible'), [
+    ('0.00000005292', ['reasoning_effort', 'temperature', 'max_tokens'], True),
+    ('0.00000009', ['reasoning_effort', 'temperature', 'max_tokens'], False),
+    ('0.00000005292', ['temperature', 'max_tokens'], False),
+])
+def test_openrouter_provider_preflight(monkeypatch, output_price, parameters, eligible):
+    monkeypatch.setenv('OPENROUTER_API_KEY', 'fixture-key')
+    monkeypatch.delenv('OPENROUTER_TOP_P', raising=False)
+    model_id = 'deepseek/deepseek-v4-flash'
+    model = create_model(backend='openrouter', model_name=model_id)
+
+    def respond(url, **kwargs):
+        assert url.endswith(f'/models/{model_id}/endpoints')
+        return httpx.Response(200, request=httpx.Request('GET', url), json={'data': {'endpoints': [{
+            'tag': 'baidu/fp8', 'context_length': 65536, 'supported_parameters': parameters,
+            'pricing': {'prompt': '0.00000002646', 'completion': output_price},
+        }]}})
+
+    monkeypatch.setattr(httpx, 'get', respond)
+    if eligible:
+        assert model.check_endpoint()['provider'] == 'baidu/fp8'
+    else:
+        with pytest.raises(TransportError, match='NoEligibleProvider'):
+            model.check_endpoint()
+
+
+def test_constrained_openrouter_retries_rate_limits_and_reports_no_route(tmp_path, monkeypatch):
+    monkeypatch.setenv('OPENROUTER_API_KEY', 'fixture-key')
+    model = create_model(backend='openrouter', model_name='z-ai/glm-5.3-flash')
+    statuses = iter([429, 429, 404])
+    pauses = []
+    monkeypatch.setattr('final.src.models.checkpoint.time.sleep', pauses.append)
+
+    def respond(_):
+        return httpx.Response(next(statuses), json={'error': {'message': 'No endpoints match'}})
+
+    monkeypatch.setattr(model, '_completion_http_client', lambda _: httpx.Client(transport=httpx.MockTransport(respond)))
+    calls = RecordedModelCalls(model, ArtifactStore(tmp_path))
+    with pytest.raises(TransportError, match='NoEligibleProvider') as error:
+        calls.complete(0, 'plain', [{'role': 'user', 'content': 'hello'}],
+                       temperature=.7, max_tokens=1024, seed=3)
+    assert error.value.retryable is False and pauses == [5, 20]

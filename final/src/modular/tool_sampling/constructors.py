@@ -1,4 +1,4 @@
-"""Hypothesis and allpairspy constructors without PUT or reference access."""
+"""Hypothesis constructors without PUT or reference access."""
 import ast
 import time
 
@@ -91,7 +91,7 @@ def sample_hypothesis(ledger, *, draws, seed, seconds, predicate=None, source=No
         source_info = {'tool': 'hypothesis', 'seed': seed, 'draw_index': receipt['draws'], **(source or {})}
         receipt['draws'] += 1
         row = ledger.add({'arguments': values}, source_info)
-        if predicate and row.get('domain') == 'true':
+        if predicate and row['standard_args'] is not None:
             try:
                 if evaluate(predicate, values):
                     receipt['witness'] = row['dedup_group']
@@ -106,32 +106,3 @@ def sample_hypothesis(ledger, *, draws, seed, seconds, predicate=None, source=No
         receipt.update(status='unsupported', detail=type(exc).__name__ + ':' + str(exc))
     receipt['seconds'] = time.monotonic() - start
     return receipt
-
-
-def plan_combinations(ledger, *, rows, draws_per_row, seed, seconds):
-    from allpairspy import AllPairs
-    start = time.monotonic()
-    factors = ledger.model['factors']
-    names = list(factors)
-    results = []
-    if not names:
-        return {'tool': 'allpairspy', 'status': 'no_factors', 'results': [], 'seconds': time.monotonic() - start}
-    # No feasibility filter: partial rows cannot prove numerical impossibility.
-    # Native realization below verifies each full row; failures remain visible.
-    levels = [list(factors[name]) for name in names]
-    combinations = ([level] for level in levels[0]) if len(names) == 1 else AllPairs(levels)
-    for index, values in enumerate(combinations):
-        if index >= rows or time.monotonic() - start >= seconds:
-            break
-        coordinates = dict(zip(names, values))
-        predicates = [factors[name][level] for name, level in coordinates.items()]
-        query = ' and '.join(f'({item})' for item in [ledger.model['domain'], *predicates])
-        row_id = 'row_' + str(index)
-        receipt = sample_hypothesis(ledger, draws=draws_per_row, seed=seed + index,
-                                    seconds=max(.001, seconds - (time.monotonic() - start)), predicate=query,
-                                    source={'planner_row_id': row_id, 'planner_levels': coordinates})
-        result = {'planner_row_id': row_id, 'levels': coordinates, 'sampling': receipt,
-                  'status': 'realized' if receipt.get('witness') else 'unknown'}
-        results.append(result)
-    return {'tool': 'allpairspy', 'status': 'complete' if len(results) < rows else 'budget_limited',
-            'results': results, 'seconds': time.monotonic() - start}

@@ -1,0 +1,135 @@
+{
+  "tests": [
+    {
+      "args": "(['+', '+', '+'], [1, 1, 1, 1])",
+      "kwargs": "{}",
+      "expected": "4",
+      "input_key": "('dict', ((('str', \"'operand'\"), ('list', (('int', '1'), ('int', '1'), ('int', '1'), ('int', '1')))), (('str', \"'operator'\"), ('list', (('str', \"'+'\"), ('str', \"'+'\"), ('str', \"'+'\"))))))"
+    },
+    {
+      "args": "(['-', '-', '-'], [10, 3, 2, 1])",
+      "kwargs": "{}",
+      "expected": "4",
+      "input_key": "('dict', ((('str', \"'operand'\"), ('list', (('int', '10'), ('int', '3'), ('int', '2'), ('int', '1')))), (('str', \"'operator'\"), ('list', (('str', \"'-'\"), ('str', \"'-'\"), ('str', \"'-'\"))))))"
+    },
+    {
+      "args": "(['*', '*', '*'], [2, 3, 4, 5])",
+      "kwargs": "{}",
+      "expected": "120",
+      "input_key": "('dict', ((('str', \"'operand'\"), ('list', (('int', '2'), ('int', '3'), ('int', '4'), ('int', '5')))), (('str', \"'operator'\"), ('list', (('str', \"'*'\"), ('str', \"'*'\"), ('str', \"'*'\"))))))"
+    },
+    {
+      "args": "(['//', '//'], [100, 10, 5])",
+      "kwargs": "{}",
+      "expected": "2",
+      "input_key": "('dict', ((('str', \"'operand'\"), ('list', (('int', '100'), ('int', '10'), ('int', '5')))), (('str', \"'operator'\"), ('list', (('str', \"'//'\"), ('str', \"'//'\"))))))"
+    },
+    {
+      "args": "(['**', '**'], [2, 3, 2])",
+      "kwargs": "{}",
+      "expected": "512",
+      "input_key": "('dict', ((('str', \"'operand'\"), ('list', (('int', '2'), ('int', '3'), ('int', '2')))), (('str', \"'operator'\"), ('list', (('str', \"'**'\"), ('str', \"'**'\"))))))"
+    },
+    {
+      "args": "(['+', '*', '+'], [5, 0, 5, 5])",
+      "kwargs": "{}",
+      "expected": "10",
+      "input_key": "('dict', ((('str', \"'operand'\"), ('list', (('int', '5'), ('int', '0'), ('int', '5'), ('int', '5')))), (('str', \"'operator'\"), ('list', (('str', \"'+'\"), ('str', \"'*'\"), ('str', \"'+'\"))))))"
+    },
+    {
+      "args": "(['*', '+', '*'], [0, 5, 5, 5])",
+      "kwargs": "{}",
+      "expected": "25",
+      "input_key": "('dict', ((('str', \"'operand'\"), ('list', (('int', '0'), ('int', '5'), ('int', '5'), ('int', '5')))), (('str', \"'operator'\"), ('list', (('str', \"'*'\"), ('str', \"'+'\"), ('str', \"'*'\"))))))"
+    },
+    {
+      "args": "(['+', '-', '*', '//', '**'], [10, 2, 5, 10, 2, 3])",
+      "kwargs": "{}",
+      "expected": "6",
+      "input_key": "('dict', ((('str', \"'operand'\"), ('list', (('int', '10'), ('int', '2'), ('int', '5'), ('int', '10'), ('int', '2'), ('int', '3')))), (('str', \"'operator'\"), ('list', (('str', \"'+'\"), ('str', \"'-'\"), ('str', \"'*'\"), ('str', \"'//'\"), ('str', \"'**'\"))))))"
+    },
+    {
+      "args": "(['//'], [7, 3])",
+      "kwargs": "{}",
+      "expected": "2",
+      "input_key": "('dict', ((('str', \"'operand'\"), ('list', (('int', '7'), ('int', '3')))), (('str', \"'operator'\"), ('list', (('str', \"'//'\"),)))))"
+    },
+    {
+      "args": "(['**'], [2, 10])",
+      "kwargs": "{}",
+      "expected": "1024",
+      "input_key": "('dict', ((('str', \"'operand'\"), ('list', (('int', '2'), ('int', '10')))), (('str', \"'operator'\"), ('list', (('str', \"'**'\"),)))))"
+    },
+    {
+      "args": "(['+', '+'], [0, 0, 0])",
+      "kwargs": "{}",
+      "expected": "0",
+      "input_key": "('dict', ((('str', \"'operand'\"), ('list', (('int', '0'), ('int', '0'), ('int', '0')))), (('str', \"'operator'\"), ('list', (('str', \"'+'\"), ('str', \"'+'\"))))))"
+    },
+    {
+      "args": "(['-', '+'], [100, 100, 1])",
+      "kwargs": "{}",
+      "expected": "1",
+      "input_key": "('dict', ((('str', \"'operand'\"), ('list', (('int', '100'), ('int', '100'), ('int', '1')))), (('str', \"'operator'\"), ('list', (('str', \"'-'\"), ('str', \"'+'\"))))))"
+    },
+    {
+      "args": "(['*', '//'], [10, 5, 2])",
+      "kwargs": "{}",
+      "expected": "25",
+      "input_key": "('dict', ((('str', \"'operand'\"), ('list', (('int', '10'), ('int', '5'), ('int', '2')))), (('str', \"'operator'\"), ('list', (('str', \"'*'\"), ('str', \"'//'\"))))))"
+    },
+    {
+      "args": "(['+', '**'], [3, 2, 4])",
+      "kwargs": "{}",
+      "expected": "19",
+      "input_key": "('dict', ((('str', \"'operand'\"), ('list', (('int', '3'), ('int', '2'), ('int', '4')))), (('str', \"'operator'\"), ('list', (('str', \"'+'\"), ('str', \"'**'\"))))))"
+    },
+    {
+      "args": "(['//', '*'], [15, 3, 4])",
+      "kwargs": "{}",
+      "expected": "20",
+      "input_key": "('dict', ((('str', \"'operand'\"), ('list', (('int', '15'), ('int', '3'), ('int', '4')))), (('str', \"'operator'\"), ('list', (('str', \"'//'\"), ('str', \"'*'\"))))))"
+    },
+    {
+      "args": "(['**', '+'], [2, 5, 10])",
+      "kwargs": "{}",
+      "expected": "42",
+      "input_key": "('dict', ((('str', \"'operand'\"), ('list', (('int', '2'), ('int', '5'), ('int', '10')))), (('str', \"'operator'\"), ('list', (('str', \"'**'\"), ('str', \"'+'\"))))))"
+    },
+    {
+      "args": "(['-', '*'], [10, 2, 5])",
+      "kwargs": "{}",
+      "expected": "0",
+      "input_key": "('dict', ((('str', \"'operand'\"), ('list', (('int', '10'), ('int', '2'), ('int', '5')))), (('str', \"'operator'\"), ('list', (('str', \"'-'\"), ('str', \"'*'\"))))))"
+    },
+    {
+      "args": "(['*', '+'], [5, 5, 5])",
+      "kwargs": "{}",
+      "expected": "30",
+      "input_key": "('dict', ((('str', \"'operand'\"), ('list', (('int', '5'), ('int', '5'), ('int', '5')))), (('str', \"'operator'\"), ('list', (('str', \"'*'\"), ('str', \"'+'\"))))))"
+    }
+  ],
+  "rejected": [],
+  "arm_indices": {
+    "plain": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17
+    ]
+  }
+}

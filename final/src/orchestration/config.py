@@ -56,7 +56,7 @@ def normalize(values, *, saved_run=False):
 def validate_config_field_names(values):
     """Reject unknown fields, including credentials that must stay outside config."""
     unknown_fields = set(values) - set(DEFAULTS) - {
-        'tool_sampling', 'pynguin', 'tool_runs_dir', 'catalogue', 'per_put_base_examples',
+        'pynguin', 'tool_runs_dir', 'catalogue', 'per_put_base_examples',
     }
     if unknown_fields:
         raise ValueError('Unknown config fields: ' + ', '.join(sorted(unknown_fields)))
@@ -64,7 +64,7 @@ def validate_config_field_names(values):
 
 def validate_cohort_and_generation_mode(config):
     """Validate the frozen cohort and generation mode."""
-    if config['cohort'] not in COHORTS or config['mode'] not in ('batch', 'tools', 'pynguin'):
+    if config['cohort'] not in COHORTS or config['mode'] not in ('batch', 'pynguin'):
         raise ValueError('Unknown cohort or mode')
 
 
@@ -79,23 +79,10 @@ def validate_arm_selection(config, *, saved_run=False):
             raise ValueError('Pynguin modes require the fixed ordered arm selection: ' + ', '.join(allowed_arms))
         if config['inputs_per_task'] > 20:
             raise ValueError('Pynguin modes require suite <=20')
-    elif config['mode'] == 'tools':
-        from final.src.modular.tool_sampling.config import TOOL_ARMS, validate_budgets
-        allowed_arms = TOOL_ARMS
-        budgets = validate_budgets(config.get('tool_sampling'))
-        if config['arms'] != budgets['arms']:
-            raise ValueError('Tool arms must match tool_sampling.arms in order')
-        if config['inputs_per_task'] > 20 or budgets['audit_cap'] < config['inputs_per_task']:
-            raise ValueError('Tools require suite <=20 and audit_cap >= suite budget')
-        if config['scorer'] != 'confirm_first_failures':
-            raise ValueError('Tools require confirm_first_failures scorer')
     else:
         allowed_arms = ('plain', *VF3_HYBRID_ARM_NAMES, *ANALYSIS_FAMILY_COUNTS, REPAIRED_OBLIGATION_ARM_NAME)
         if saved_run:
             allowed_arms += ('direct',)
-
-    if config['mode'] != 'tools' and config.get('tool_sampling') is not None:
-        raise ValueError('tool_sampling requires tools mode')
 
     if config['mode'] != 'pynguin' and config.get('pynguin') is not None:
         raise ValueError('pynguin settings require pynguin mode')
@@ -185,7 +172,7 @@ def preview(values):
             pynguin_owners += min(passing, config['pynguin']['owner_limit'])
     if not eligible:
         raise ValueError('No eligible tasks for selected config')
-    arms = ('tool_preparation_shared',) if config['mode'] == 'tools' else config['arms']
+    arms = config['arms']
     logical = {}
     for arm in arms:
         cap = generation_call_cap(arm)
@@ -203,7 +190,7 @@ def preview(values):
         'max_input_slots_by_arm':max_input_slots_by_arm,
         'input_budget_unit':'per task per arm',
         'eligible_tasks':eligible,'skips':skipped,
-        'base_context':'spec/contract; no PUT outputs' if config['mode']=='tools' else 'original base tests',
+        'base_context':'original base tests',
         'parser':'shared named-arguments parser',
         'completion_token_cap_per_call':config['completion_tokens'],
         'completion_token_cap_total':total_calls if total_calls == 'pending' else total_calls*config['completion_tokens'],
@@ -215,7 +202,4 @@ def preview(values):
             'budget_unit': 'per visible owner PUT search; task totals sum owner caps'}
         result['base_context'] = 'same frozen base-pass PUT sources; no reference or hidden outcomes'
         result['parser'] = 'upstream Pynguin captured args/kwargs; shared admission after freeze'
-    if config['mode'] == 'tools':
-        result['tool_sampling_budgets'] = config['tool_sampling']
-        result['parser'] = 'Candidate ledger P1-P5/V1-V3; native membership before freeze'
     return result

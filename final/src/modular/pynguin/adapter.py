@@ -1,5 +1,4 @@
 """InputGenerator adapter over real upstream Pynguin, without oracle feedback."""
-import ast
 import csv
 from dataclasses import asdict
 import hashlib
@@ -17,7 +16,7 @@ from . import runner
 from .extraction import extract, target_source
 from ..generators.base import InputGenerator
 from ..input_preparation import load_or_prepare_packet
-from ..call_builder import CallBuilder, input_identity
+from ..call_builder import input_identity
 from final.src.runtime.artifacts import digest, read_sandbox_file
 from final.src.runtime.execution import execute, ExecutionError
 
@@ -174,8 +173,7 @@ class PynguinInputGenerator(InputGenerator):
         if not contract.strip():
             batch['pynguin']['domain_admission'] = 'not_measured'
         try:
-            builder=CallBuilder.for_source(context.task['prompt'],context.task['entry_point'],
-                input_types=context.metadata.get('input_types'))
+            builder = context.typed_call_builder()
         except (SyntaxError,ValueError,TypeError) as error:
             return {**batch,'status':'unsupported_input','reason':str(error)}
         identities={}
@@ -210,9 +208,7 @@ class PynguinInputGenerator(InputGenerator):
             for candidate,domain in zip(candidates,validation):
                 row={'owner':owner['id'],'test':candidate['test'],'candidate':candidate}
                 try:
-                    bound=builder.signature.bind(*ast.literal_eval(candidate['args']),**ast.literal_eval(candidate['kwargs']))
-                    bound.apply_defaults()
-                    record=builder.build_values(bound.arguments)
+                    record = builder.build_values(builder.bind_call(candidate))
                     if domain['status']=='invalid_domain': raise ValueError('outside_trusted_domain')
                     if domain['status'] not in ('valid', 'not_measured'):
                         raise ValueError('domain_validation_error:'+domain['status'])

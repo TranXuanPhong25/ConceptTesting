@@ -52,6 +52,19 @@ Worker lúc Run nạp key từ `scripts/openrouter_env.sh`. CLI dùng
 `--model-backend openrouter` sau khi source script trong shell. Checkpoint
 lưu `reasoning_details` để lời gọi tiếp theo dùng `response.assistant_message()`.
 
+DeepSeek V4 Flash dùng Baidu và GLM 5.3 Flash dùng Relace. Adapter gửi mỗi
+request với một model, một provider, `allow_fallbacks=false`,
+`require_parameters=true` và `max_price` theo USD/triệu token. OpenRouter
+chặn routing khi provider không còn đáp ứng ràng buộc. Baidu không nhận
+`seed` cho DeepSeek V4 Flash. [OpenRouter provider routing](https://openrouter.ai/docs/guides/routing/provider-selection)
+
+Với hai model này, `OPENROUTER_REASONING_EFFORT` mặc định là `high`.
+`OPENROUTER_HTTP_TIMEOUT` cấu hình HTTP timeout tính bằng giây.
+`OPENROUTER_GENERATION_WORKERS` cấu hình số worker của Console batch.
+Temperature và completion token cap dùng field hiện có của Console.
+Checkpoint ghi model/provider trả về, latency và usage của API. Token
+reasoning được lấy từ `completion_tokens_details` khi API cung cấp.
+
 ## Settings and reproducibility
 
 Forms expose cohort, task subset, mode, arms, inputs/task, output/context tokens,
@@ -85,6 +98,8 @@ Every real run gets a new directory under `final/out/console_<flow-id>/run`:
 - Registered requests/responses, retry/unknown history, input freeze and native checkpoints
 - `status.json`, `progress.json`, `worker.log`, summary and result digest
 - Source checks and immutable replay before a successful final status
+
+Prefect dựng report từ summary hoặc result digest rồi publish trực tiếp lên run.
 
 The runtime's current conditional confirmation scorer and the historical
 full-two-repeat scorer are separate explicit options. Both arms of a paired run

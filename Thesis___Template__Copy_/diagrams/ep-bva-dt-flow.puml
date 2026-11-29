@@ -4,28 +4,28 @@
 start
 :Nhận đặc tả, chữ ký, contract và base test.\nMã PUT đã lược chú thích và docstring;
 
-partition "Lượt đầu · JSON theo lược đồ bắt buộc" {
-  if (Nhánh sinh input) then (EP/BVA)
-    :Tạo lớp, biên, bộ đối số danh định và input.\nLược mô tả lớp dài;
+partition "Lượt đầu · Lược đồ JSON" {
+  if (Tiêu chí chức năng) then (EP/BVA)
+    :Sinh concept lớp, biên, bộ đối số danh định\nvà đầu vào ban đầu (lược mô tả dài);
   else (DT)
-    :Tạo điều kiện Boolean, quy tắc gốc và input.\nLược mô tả hành động và lý do;
+    :Sinh điều kiện Boolean, concept quy tắc gốc\nvà đầu vào ban đầu (lược mô tả dài);
   endif
-  :Kiểm cấu trúc danh mục và gắn đối số.\nBỏ lời gọi trùng nhau hoặc trùng test cơ sở;
+  :Kiểm cấu trúc danh mục concept và gắn đối số.\nBỏ lời gọi trùng nhau hoặc trùng base test;
 }
 
-partition "Đo độ phủ và tạo phản hồi" {
-  :Kiểm contract khi tính được.\nĐo lớp và biên hoặc quy tắc trên các đối số;
-  :Bỏ mục đã phủ khỏi danh sách cần thử thêm;
-  :Giữ ngữ cảnh ban đầu. Thêm tóm tắt danh mục,\nmục chưa phủ hoặc chưa xác định, lỗi và input đã giữ;
+partition "Đo phủ và phản hồi" {
+  :Đo phủ tạm trước oracle (chưa kiểm contract):\nđối chiếu đầu vào với từng concept trong danh mục;
+  :Lọc các concept đã phủ khỏi danh sách cần thử thêm;
+  :Giữ ngữ cảnh ban đầu. Thêm tóm tắt danh mục concept,\ncác concept chưa phủ hoặc chưa xác định, lỗi và đầu vào đã giữ;
 }
 
-if (Đủ chỗ cho prompt và phần trả lời?) then (có)
-  :Lượt hai sinh input mới bằng JSON tự do.\nThử mục còn thiếu và ghi giả thuyết\nvề tình huống ngoài danh mục;
-  :Bỏ lời gọi trùng test cơ sở, lượt đầu\nhoặc trùng nhau rồi gộp input;
+if (Đủ chỗ trong cửa sổ ngữ cảnh?) then (có)
+  :Lượt hai sinh đầu vào mới bằng JSON tự do.\nDựng đối số cho concept còn thiếu và ghi nhận\nconcept điểm mù ngoài danh mục ban đầu;
+  :Bỏ lời gọi trùng base test, lượt đầu\nhoặc trùng nhau rồi gộp đầu vào;
 else (không)
-  :Giữ tập input lượt đầu;
+  :Giữ tập đầu vào lượt đầu;
 endif
 
-:Đưa input đã giữ sang bước chốt.\nDùng danh mục lượt đầu làm mốc đo độ phủ;
+:Chốt đầu vào để chuyển sang oracle.\nDùng danh mục concept lượt đầu làm mốc đo độ phủ;
 stop
 @enduml

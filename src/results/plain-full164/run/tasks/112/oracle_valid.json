@@ -1,0 +1,149 @@
+{
+  "tests": [
+    {
+      "args": "('', '')",
+      "kwargs": "{}",
+      "expected": "('', True)",
+      "input_key": "('dict', ((('str', \"'c'\"), ('str', \"''\")), (('str', \"'s'\"), ('str', \"''\"))))"
+    },
+    {
+      "args": "('', 'a')",
+      "kwargs": "{}",
+      "expected": "('', True)",
+      "input_key": "('dict', ((('str', \"'c'\"), ('str', \"'a'\")), (('str', \"'s'\"), ('str', \"''\"))))"
+    },
+    {
+      "args": "('a', '')",
+      "kwargs": "{}",
+      "expected": "('a', True)",
+      "input_key": "('dict', ((('str', \"'c'\"), ('str', \"''\")), (('str', \"'s'\"), ('str', \"'a'\"))))"
+    },
+    {
+      "args": "('aa', 'a')",
+      "kwargs": "{}",
+      "expected": "('', True)",
+      "input_key": "('dict', ((('str', \"'c'\"), ('str', \"'a'\")), (('str', \"'s'\"), ('str', \"'aa'\"))))"
+    },
+    {
+      "args": "('aba', 'a')",
+      "kwargs": "{}",
+      "expected": "('b', True)",
+      "input_key": "('dict', ((('str', \"'c'\"), ('str', \"'a'\")), (('str', \"'s'\"), ('str', \"'aba'\"))))"
+    },
+    {
+      "args": "('abba', 'a')",
+      "kwargs": "{}",
+      "expected": "('bb', True)",
+      "input_key": "('dict', ((('str', \"'c'\"), ('str', \"'a'\")), (('str', \"'s'\"), ('str', \"'abba'\"))))"
+    },
+    {
+      "args": "('abcba', 'a')",
+      "kwargs": "{}",
+      "expected": "('bcb', True)",
+      "input_key": "('dict', ((('str', \"'c'\"), ('str', \"'a'\")), (('str', \"'s'\"), ('str', \"'abcba'\"))))"
+    },
+    {
+      "args": "('abcba', 'b')",
+      "kwargs": "{}",
+      "expected": "('aca', True)",
+      "input_key": "('dict', ((('str', \"'c'\"), ('str', \"'b'\")), (('str', \"'s'\"), ('str', \"'abcba'\"))))"
+    },
+    {
+      "args": "('abcba', 'c')",
+      "kwargs": "{}",
+      "expected": "('abba', True)",
+      "input_key": "('dict', ((('str', \"'c'\"), ('str', \"'c'\")), (('str', \"'s'\"), ('str', \"'abcba'\"))))"
+    },
+    {
+      "args": "('racecar', 'r')",
+      "kwargs": "{}",
+      "expected": "('aceca', True)",
+      "input_key": "('dict', ((('str', \"'c'\"), ('str', \"'r'\")), (('str', \"'s'\"), ('str', \"'racecar'\"))))"
+    },
+    {
+      "args": "('racecar', 'e')",
+      "kwargs": "{}",
+      "expected": "('raccar', True)",
+      "input_key": "('dict', ((('str', \"'c'\"), ('str', \"'e'\")), (('str', \"'s'\"), ('str', \"'racecar'\"))))"
+    },
+    {
+      "args": "('racecar', 'a')",
+      "kwargs": "{}",
+      "expected": "('rcecr', True)",
+      "input_key": "('dict', ((('str', \"'c'\"), ('str', \"'a'\")), (('str', \"'s'\"), ('str', \"'racecar'\"))))"
+    },
+    {
+      "args": "('hello', 'o')",
+      "kwargs": "{}",
+      "expected": "('hell', False)",
+      "input_key": "('dict', ((('str', \"'c'\"), ('str', \"'o'\")), (('str', \"'s'\"), ('str', \"'hello'\"))))"
+    },
+    {
+      "args": "('hello', 'l')",
+      "kwargs": "{}",
+      "expected": "('heo', False)",
+      "input_key": "('dict', ((('str', \"'c'\"), ('str', \"'l'\")), (('str', \"'s'\"), ('str', \"'hello'\"))))"
+    },
+    {
+      "args": "('noon', 'n')",
+      "kwargs": "{}",
+      "expected": "('oo', True)",
+      "input_key": "('dict', ((('str', \"'c'\"), ('str', \"'n'\")), (('str', \"'s'\"), ('str', \"'noon'\"))))"
+    },
+    {
+      "args": "('noon', 'o')",
+      "kwargs": "{}",
+      "expected": "('nn', True)",
+      "input_key": "('dict', ((('str', \"'c'\"), ('str', \"'o'\")), (('str', \"'s'\"), ('str', \"'noon'\"))))"
+    },
+    {
+      "args": "('abacaba', 'a')",
+      "kwargs": "{}",
+      "expected": "('bcb', True)",
+      "input_key": "('dict', ((('str', \"'c'\"), ('str', \"'a'\")), (('str', \"'s'\"), ('str', \"'abacaba'\"))))"
+    },
+    {
+      "args": "('abacaba', 'b')",
+      "kwargs": "{}",
+      "expected": "('aacaa', True)",
+      "input_key": "('dict', ((('str', \"'c'\"), ('str', \"'b'\")), (('str', \"'s'\"), ('str', \"'abacaba'\"))))"
+    },
+    {
+      "args": "('abacaba', 'c')",
+      "kwargs": "{}",
+      "expected": "('abaaba', True)",
+      "input_key": "('dict', ((('str', \"'c'\"), ('str', \"'c'\")), (('str', \"'s'\"), ('str', \"'abacaba'\"))))"
+    },
+    {
+      "args": "('xyz', 'xyz')",
+      "kwargs": "{}",
+      "expected": "('', True)",
+      "input_key": "('dict', ((('str', \"'c'\"), ('str', \"'xyz'\")), (('str', \"'s'\"), ('str', \"'xyz'\"))))"
+    }
+  ],
+  "rejected": [],
+  "arm_indices": {
+    "plain": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19
+    ]
+  }
+}
