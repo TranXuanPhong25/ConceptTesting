@@ -13,14 +13,7 @@ import threading
 import time
 
 from final.src.benchmarks.datasets import DatasetLoader
-from final.src.benchmarks.language_runtime import execute_program
-from final.src.benchmarks.pipeline import (
-    _generate_control_flow_arms,
-    _trace_mbpp_base,
-    adapter_task,
-    load_candidates,
-    run_benchmark,
-)
+from final.src.benchmarks.pipeline import load_candidates, materialize_cohort
 from final.src.models import create_model
 from final.src.modular.control_flow import ControlFlowFourToolArm
 from final.src.modular.artifacts import ArtifactStore
@@ -96,7 +89,7 @@ def _saved_tools4_detected_puts(tool_runs_dir: Path, dataset: str) -> set[tuple[
     return detected
 
 
-def _cf4tool_detected_puts_he(output_dir: Path) -> tuple[set[tuple[str, str]], set[str]]:
+def _cf4tool_detected_puts(output_dir: Path) -> tuple[set[tuple[str, str]], set[str]]:
     found: set[tuple[str, str]] = set()
     scored_task_ids: set[str] = set()
     for result_path in sorted(output_dir.glob("tasks/*/result.json")):
@@ -118,22 +111,6 @@ def _cf4tool_detected_puts_he(output_dir: Path) -> tuple[set[tuple[str, str]], s
     return found, scored_task_ids
 
 
-def _cf4tool_detected_puts_mbpp(output_dir: Path) -> tuple[set[tuple[str, str]], set[str]]:
-    found: set[tuple[str, str]] = set()
-    scored_task_ids: set[str] = set()
-    for result_path in sorted(output_dir.glob("tasks/*/result.json")):
-        doc = json.loads(result_path.read_text())
-        if "skip" in doc:
-            continue
-        task_id = doc["task_id"]
-        scored_task_ids.add(task_id)
-        arm_indices = set(doc.get("arm_indices", {}).get("control_flow_4tool", []))
-        for put_id, failing in doc.get("outcomes", {}).items():
-            if arm_indices & set(failing):
-                found.add((task_id, str(put_id)))
-    return found, scored_task_ids
-
-
 def _make_thread_calls(backend: str, model_name: str, context_tokens: int, store: ArtifactStore):
     local = threading.local()
 
@@ -146,22 +123,24 @@ def _make_thread_calls(backend: str, model_name: str, context_tokens: int, store
     return get_calls
 
 
-def run_humaneval(options, output_dir: Path) -> dict:
-    dataset = DatasetLoader("HE-py")
-    tasks = dataset.load_tasks()
-    if options.task_numbers:
-        wanted = set(options.task_numbers)
-        tasks = [t for t in tasks if int(t["task_id"].split("/")[1]) in wanted]
-        if len(tasks) != len(wanted):
-            raise ValueError("Some requested HumanEval task numbers were not found")
-    metadata = dataset.load_metadata()
-    cohort_path = Path(options.he_cohort).resolve()
-    tool_runs_dir = Path(options.tool_runs_dir).resolve() if options.tool_runs_dir else default_tool_runs_dir("HumanEval/0")
-
+def _run_dataset(
+    options,
+    output_dir: Path,
+    *,
+    dataset_code: str,
+    dataset_name: str,
+    label: str,
+    tasks: list[dict],
+    metadata: dict,
+    cohort_path: Path | None,
+    candidates: dict | None,
+    config_extra: dict,
+    tool_runs_dir: Path,
+) -> dict:
     config = {
-        "dataset": "humaneval",
+        "dataset": dataset_name,
         "arm": "control_flow_4tool",
-        "cohort_path": str(cohort_path.relative_to(ROOT)) if cohort_path.is_relative_to(ROOT) else str(cohort_path),
+        **config_extra,
         "tool_runs_dir": str(tool_runs_dir.relative_to(ROOT)) if tool_runs_dir.is_relative_to(ROOT) else str(tool_runs_dir),
         "output_directory": str(output_dir.relative_to(ROOT)) if output_dir.is_relative_to(ROOT) else str(output_dir),
         "requested_task_count": len(tasks),
@@ -186,18 +165,30 @@ def run_humaneval(options, output_dir: Path) -> dict:
     save(output_dir / "progress.json", {
         "state": "running", "phase": "preflight", "generated_tasks": 0,
         "total_tasks": len(tasks), "detected_puts": "pending",
-        "message": "Preflight endpoint trước khi sinh input HumanEval control_flow_4tool.",
+        "message": f"Preflight endpoint trước khi sinh input {label} control_flow_4tool.",
     })
     save(output_dir / "status.json", {"state": "preflight", "pid": os.getpid(), "updated_utc": time.time()})
 
     preflight_model = create_model(
-        backend=options.model_backend, model_name=options.model_name, context=options.context_tokens,
+        backend=options.model_backend,
+        model_name=options.model_name,
+        context=options.context_tokens,
     )
     readiness = preflight_model.check_endpoint()
     save(output_dir / "endpoint_readiness.json", {"checked_utc": time.time(), **readiness})
     _sync_prefect(output_dir, options.publish_prefect)
 
+    dataset = DatasetLoader(dataset_code)
     store = ArtifactStore(output_dir)
+    if cohort_path is None:
+        cohort_path = materialize_cohort(
+            tasks,
+            candidates,
+            store,
+            {"timeout_seconds": options.timeout_seconds, "seed": options.seed},
+            native_lock=NATIVE_LOCK,
+        )
+
     settings = PipelineSettings(
         input_budget=options.input_budget,
         input_tokens=options.completion_tokens,
@@ -243,12 +234,20 @@ def run_humaneval(options, output_dir: Path) -> dict:
                 "tasks_with_residual_gaps": residual_task_count,
                 "elapsed_seconds": round(time.monotonic() - started, 1),
                 "detected_puts": "pending",
-                "message": f"Generation {done_count}/{len(tasks)} HumanEval tasks ({options.workers} workers).",
+                "message": f"Generation {done_count}/{len(tasks)} {label} tasks ({options.workers} workers).",
             }
             save(output_dir / "progress.json", prog)
-            save(output_dir / "status.json", {"state": "running", "phase": "generation", "pid": os.getpid(), "generated_tasks": done_count, "updated_utc": time.time()})
-            if done_count % 15 == 0 or done_count == len(tasks):
-                print(f"[HE gen] {done_count}/{len(tasks)} (closed4={closed_count}, residual={residual_task_count}, {prog['elapsed_seconds']}s)", flush=True)
+            save(output_dir / "status.json", {
+                "state": "running", "phase": "generation", "pid": os.getpid(),
+                "generated_tasks": done_count, "updated_utc": time.time(),
+            })
+            step = 15 if dataset_code == "he-py" else 25
+            if done_count % step == 0 or done_count == len(tasks):
+                print(
+                    f"[{label} gen] {done_count}/{len(tasks)} "
+                    f"(closed4={closed_count}, residual={residual_task_count}, {prog['elapsed_seconds']}s)",
+                    flush=True,
+                )
                 _sync_prefect(output_dir, options.publish_prefect)
         return task["task_id"]
 
@@ -261,7 +260,7 @@ def run_humaneval(options, output_dir: Path) -> dict:
         save(output_dir / "progress.json", {
             "state": "running", "phase": "waiting_native_lock",
             "generated_tasks": len(tasks), "total_tasks": len(tasks),
-            "detected_puts": "pending", "message": "Generation xong; chờ native lock để evaluation HumanEval.",
+            "detected_puts": "pending", "message": f"Generation xong; chờ native lock để evaluation {label}.",
         })
         save(output_dir / "status.json", {"state": "waiting_native_lock", "pid": os.getpid(), "updated_utc": time.time()})
         _sync_prefect(output_dir, options.publish_prefect)
@@ -272,7 +271,7 @@ def run_humaneval(options, output_dir: Path) -> dict:
             save(output_dir / "progress.json", {
                 "state": "running", "phase": "evaluation",
                 "generated_tasks": len(tasks), "total_tasks": len(tasks),
-                "detected_puts": "pending", "message": "Đang chấm reference oracle và PUT evaluation HumanEval.",
+                "detected_puts": "pending", "message": f"Đang chấm reference oracle và PUT evaluation {label}.",
             })
             save(output_dir / "status.json", {"state": "running", "phase": "evaluation", "pid": os.getpid(), "updated_utc": time.time()})
             arm = ControlFlowFourToolArm(tool_runs_dir=tool_runs_dir)
@@ -287,21 +286,21 @@ def run_humaneval(options, output_dir: Path) -> dict:
             )
             summary = pipeline.run(tasks, metadata)
 
-        cf_det, scored_task_ids = _cf4tool_detected_puts_he(output_dir)
-        tools4_det = {pair for pair in _saved_tools4_detected_puts(tool_runs_dir, "humaneval") if pair[0] in scored_task_ids}
+        cf_det, scored_task_ids = _cf4tool_detected_puts(output_dir)
+        tools4_det = {pair for pair in _saved_tools4_detected_puts(tool_runs_dir, dataset_name) if pair[0] in scored_task_ids}
         union_det = tools4_det | cf_det
 
         digest_obj = {
-            "dataset": "humaneval",
+            "dataset": dataset_name,
             "config": config,
-            "eligible_tasks": summary["expected_tasks"] - len(summary.get("skips", {})),
+            "eligible_tasks": summary["expected_tasks"] - len(summary.get("skips", [])),
             "scored_tasks": summary["scored_tasks"],
             "evaluated_base_pass": summary["evaluated_base_pass"],
             "arms": summary["arms"],
             "control_flow_4tool": summary.get("control_flow_4tool", {}),
             "tester_calls": call_usage(output_dir),
             "tester_calls_by_arm": usage_by_arm(output_dir, ["control_flow_4tool"]),
-            "skips": summary.get("skips", {}),
+            "skips": summary.get("skips", []),
             "tools4_union": {
                 "tools4_base_pass_detected": len(tools4_det),
                 "cf4tool_detected": len(cf_det),
@@ -318,7 +317,7 @@ def run_humaneval(options, output_dir: Path) -> dict:
             "detected_puts": digest_obj["arms"]["control_flow_4tool"]["detected"],
             "evaluated_base_pass": digest_obj["evaluated_base_pass"],
             "elapsed_seconds": digest_obj["elapsed_seconds"],
-            "message": f"Hoàn tất HumanEval control_flow_4tool: {digest_obj['arms']['control_flow_4tool']['detected']}/{digest_obj['evaluated_base_pass']} PUTs.",
+            "message": f"Hoàn tất {label} control_flow_4tool: {digest_obj['arms']['control_flow_4tool']['detected']}/{digest_obj['evaluated_base_pass']} PUTs.",
         })
         save(output_dir / "status.json", {"state": "complete", "pid": os.getpid(), "updated_utc": time.time()})
         _sync_prefect(output_dir, options.publish_prefect)
@@ -334,211 +333,60 @@ def run_humaneval(options, output_dir: Path) -> dict:
         raise
 
 
+def run_humaneval(options, output_dir: Path) -> dict:
+    tasks, metadata = DatasetLoader("he-py").load_pipeline_inputs()
+    if options.task_numbers:
+        wanted = set(options.task_numbers)
+        tasks = [t for t in tasks if int(t["task_id"].split("/")[1]) in wanted]
+        if len(tasks) != len(wanted):
+            raise ValueError("Some requested HumanEval task numbers were not found")
+    cohort_path = Path(options.he_cohort).resolve()
+    tool_runs_dir = Path(options.tool_runs_dir).resolve() if options.tool_runs_dir else default_tool_runs_dir("HumanEval/0")
+    return _run_dataset(
+        options,
+        output_dir,
+        dataset_code="he-py",
+        dataset_name="humaneval",
+        label="HumanEval",
+        tasks=tasks,
+        metadata=metadata,
+        cohort_path=cohort_path,
+        candidates=None,
+        config_extra={
+            "cohort_path": str(cohort_path.relative_to(ROOT)) if cohort_path.is_relative_to(ROOT) else str(cohort_path),
+        },
+        tool_runs_dir=tool_runs_dir,
+    )
+
+
 def run_mbpp(options, output_dir: Path) -> dict:
-    raw_tasks = DatasetLoader("MBPP-py").load_tasks()
-    tasks = [adapter_task(row) for row in raw_tasks]
+    tasks, metadata = DatasetLoader("mbpp-py").load_pipeline_inputs()
     if options.task_numbers:
         wanted = set(options.task_numbers)
         tasks = [t for t in tasks if int(t["task_id"].split("/")[1]) in wanted]
         if len(tasks) != len(wanted):
             raise ValueError("Some requested MBPP task numbers were not found")
     candidates_path = Path(options.mbpp_candidates).resolve()
-    cohort = load_candidates(candidates_path, tasks)
+    candidates = load_candidates(candidates_path, tasks)
     # Keep only tasks present in the supplied candidate cohort.
-    tasks = [t for t in tasks if t["task_id"] in cohort]
+    tasks = [t for t in tasks if t["task_id"] in candidates]
     tool_runs_dir = Path(options.tool_runs_dir).resolve() if options.tool_runs_dir else default_tool_runs_dir("MBPP/2")
-
-    adapter_cfg = {
-        "dataset": "mbpp",
-        "candidate_path": str(candidates_path),
-        "task_numbers": [int(t["task_id"].split("/")[1]) for t in tasks],
-        "arms": ["control_flow_4tool"],
-        "backend": options.model_backend,
-        "model_name": options.model_name,
-        "inputs_per_task": options.input_budget,
-        "completion_tokens": options.completion_tokens,
-        "context_tokens": options.context_tokens,
-        "temperature": options.temperature,
-        "seed": options.seed,
-        "timeout_seconds": options.timeout_seconds,
-        "tool_runs_dir": str(tool_runs_dir),
-    }
-    config = {
-        "dataset": "mbpp",
-        "arm": "control_flow_4tool",
-        "candidate_path": str(candidates_path.relative_to(ROOT)) if candidates_path.is_relative_to(ROOT) else str(candidates_path),
-        "tool_runs_dir": str(tool_runs_dir.relative_to(ROOT)) if tool_runs_dir.is_relative_to(ROOT) else str(tool_runs_dir),
-        "output_directory": str(output_dir.relative_to(ROOT)) if output_dir.is_relative_to(ROOT) else str(output_dir),
-        "requested_task_count": len(tasks),
-        "candidate_put_count": sum(len(v) for v in cohort.values()),
-        "model_backend": options.model_backend,
-        "model_name": options.model_name,
-        "context_tokens": options.context_tokens,
-        "completion_tokens": options.completion_tokens,
-        "inputs_per_task": options.input_budget,
-        "temperature": options.temperature,
-        "seed": options.seed,
-        "timeout_seconds": options.timeout_seconds,
-        "workers": options.workers,
-    }
-    if options.dry_run:
-        return {"dry_run": True, "config": config}
-
-    output_dir.mkdir(parents=True, exist_ok=True)
-    save(output_dir / "config_snapshot.json", config)
-    save(output_dir / "progress.json", {
-        "state": "running", "phase": "preflight", "generated_tasks": 0,
-        "total_tasks": len(tasks), "detected_puts": "pending",
-        "message": "Preflight endpoint trước khi sinh input MBPP+ control_flow_4tool.",
-    })
-    save(output_dir / "status.json", {"state": "preflight", "pid": os.getpid(), "updated_utc": time.time()})
-
-    preflight_model = create_model(
-        backend=options.model_backend, model_name=options.model_name, context=options.context_tokens,
+    return _run_dataset(
+        options,
+        output_dir,
+        dataset_code="mbpp-py",
+        dataset_name="mbpp",
+        label="MBPP+",
+        tasks=tasks,
+        metadata=metadata,
+        cohort_path=None,
+        candidates=candidates,
+        config_extra={
+            "candidate_path": str(candidates_path.relative_to(ROOT)) if candidates_path.is_relative_to(ROOT) else str(candidates_path),
+            "candidate_put_count": sum(len(v) for v in candidates.values()),
+        },
+        tool_runs_dir=tool_runs_dir,
     )
-    readiness = preflight_model.check_endpoint()
-    save(output_dir / "endpoint_readiness.json", {"checked_utc": time.time(), **readiness})
-    _sync_prefect(output_dir, options.publish_prefect)
-
-    store = ArtifactStore(output_dir)
-    get_calls = _make_thread_calls(options.model_backend, options.model_name, options.context_tokens, store)
-
-    lock = threading.Lock()
-    done_count = 0
-    base_pass_tasks = 0
-    closed_count = 0
-    residual_task_count = 0
-    started = time.monotonic()
-
-    def run_one_mbpp_task(task: dict) -> str:
-        nonlocal done_count, base_pass_tasks, closed_count, residual_task_count
-        number = int(task["task_id"].split("/")[1])
-        prefix = f"tasks/{number}"
-        programs = cohort.get(task["task_id"], [])
-        passing = []
-        for program in programs:
-            baseline = store.load_or_compute(
-                f"{prefix}/base/{program['id']}.json",
-                lambda program=program: execute_program(task, program["code"], [], timeout=options.timeout_seconds, base=True),
-            )
-            if baseline["status"] in ("unsupported_environment", "infrastructure_error"):
-                raise RuntimeError(baseline["status"] + ": " + task["task_id"])
-            if baseline["status"] == "ok" and baseline["tests"] == [{"status": "ok"}]:
-                passing.append(program)
-
-        prior_summary = {}
-        if passing:
-            if store.exists(prefix + "/inputs.json"):
-                batches = store.read(prefix + "/inputs.json")
-            else:
-                batches = _generate_control_flow_arms(
-                    task,
-                    passing,
-                    store,
-                    adapter_cfg,
-                    ["control_flow_4tool"],
-                    calls=get_calls(),
-                    base_tracer=_trace_mbpp_base,
-                    default_tool_runs_dir=str(tool_runs_dir),
-                )
-                store.write(prefix + "/inputs.json", batches)
-            prior_summary = batches.get("control_flow_4tool", {}).get("tool4_prior_summary", {})
-
-        with lock:
-            done_count += 1
-            if passing:
-                base_pass_tasks += 1
-            if prior_summary.get("closed_by_4tool"):
-                closed_count += 1
-            if (prior_summary.get("residual_targets_after_4tool") or 0) > 0:
-                residual_task_count += 1
-            prog = {
-                "state": "running",
-                "phase": "generation",
-                "generated_tasks": done_count,
-                "total_tasks": len(tasks),
-                "base_pass_tasks": base_pass_tasks,
-                "tasks_closed_by_4tool": closed_count,
-                "tasks_with_residual_gaps": residual_task_count,
-                "elapsed_seconds": round(time.monotonic() - started, 1),
-                "detected_puts": "pending",
-                "message": f"Generation {done_count}/{len(tasks)} MBPP+ tasks ({options.workers} workers).",
-            }
-            save(output_dir / "progress.json", prog)
-            save(output_dir / "status.json", {"state": "running", "phase": "generation", "pid": os.getpid(), "generated_tasks": done_count, "updated_utc": time.time()})
-            if done_count % 25 == 0 or done_count == len(tasks):
-                print(f"[MBPP gen] {done_count}/{len(tasks)} (base_pass_tasks={base_pass_tasks}, closed4={closed_count}, residual={residual_task_count}, {prog['elapsed_seconds']}s)", flush=True)
-                _sync_prefect(output_dir, options.publish_prefect)
-        return task["task_id"]
-
-    try:
-        with ThreadPoolExecutor(max_workers=options.workers) as pool:
-            futures = [pool.submit(run_one_mbpp_task, task) for task in tasks]
-            for future in as_completed(futures):
-                future.result()
-
-        save(output_dir / "progress.json", {
-            "state": "running", "phase": "waiting_native_lock",
-            "generated_tasks": len(tasks), "total_tasks": len(tasks),
-            "detected_puts": "pending", "message": "Generation MBPP+ xong; chờ native lock để evaluation.",
-        })
-        save(output_dir / "status.json", {"state": "waiting_native_lock", "pid": os.getpid(), "updated_utc": time.time()})
-        _sync_prefect(output_dir, options.publish_prefect)
-
-        NATIVE_LOCK.parent.mkdir(parents=True, exist_ok=True)
-        with NATIVE_LOCK.open("a+") as native_handle:
-            fcntl.flock(native_handle, fcntl.LOCK_EX)
-            save(output_dir / "progress.json", {
-                "state": "running", "phase": "evaluation",
-                "generated_tasks": len(tasks), "total_tasks": len(tasks),
-                "detected_puts": "pending", "message": "Đang chấm reference và PUT evaluation MBPP+.",
-            })
-            save(output_dir / "status.json", {"state": "running", "phase": "evaluation", "pid": os.getpid(), "updated_utc": time.time()})
-            summary = run_benchmark(
-                tasks, cohort, store, adapter_cfg,
-                calls=None,
-                executor=execute_program,
-                default_tool_runs_dir=str(tool_runs_dir),
-            )
-
-        cf_det, scored_task_ids = _cf4tool_detected_puts_mbpp(output_dir)
-        tools4_det = {pair for pair in _saved_tools4_detected_puts(tool_runs_dir, "mbpp") if pair[0] in scored_task_ids}
-        union_det = tools4_det | cf_det
-
-        digest_obj = {
-            **summary,
-            "config": config,
-            "eligible_tasks": len(tasks) - len(summary.get("skips", [])),
-            "tools4_union": {
-                "tools4_base_pass_detected": len(tools4_det),
-                "cf4tool_detected": len(cf_det),
-                "union_detected": len(union_det),
-                "cf4tool_unique_over_tools4": len(cf_det - tools4_det),
-                "cf4tool_unique_put_ids": sorted(f"{tid}#{pid}" for tid, pid in (cf_det - tools4_det)),
-            },
-            "elapsed_seconds": round(time.monotonic() - started, 1),
-        }
-        save(output_dir / "result_digest.json", digest_obj)
-        save(output_dir / "progress.json", {
-            "state": "complete", "phase": "complete",
-            "generated_tasks": len(tasks), "evaluated_tasks": len(tasks), "total_tasks": len(tasks),
-            "detected_puts": digest_obj["arms"]["control_flow_4tool"]["detected"],
-            "evaluated_base_pass": digest_obj["evaluated_base_pass"],
-            "elapsed_seconds": digest_obj["elapsed_seconds"],
-            "message": f"Hoàn tất MBPP+ control_flow_4tool: {digest_obj['arms']['control_flow_4tool']['detected']}/{digest_obj['evaluated_base_pass']} PUTs.",
-        })
-        save(output_dir / "status.json", {"state": "complete", "pid": os.getpid(), "updated_utc": time.time()})
-        _sync_prefect(output_dir, options.publish_prefect)
-        return digest_obj
-    except BaseException as exc:
-        save(output_dir / "progress.json", {
-            "state": "failed", "phase": "error", "generated_tasks": done_count, "total_tasks": len(tasks),
-            "detected_puts": "pending", "error_type": type(exc).__name__, "error": str(exc)[:400],
-            "message": f"Dừng do lỗi {type(exc).__name__}; các checkpoint đã lưu vẫn được giữ nguyên.",
-        })
-        save(output_dir / "status.json", {"state": "failed", "pid": os.getpid(), "error_type": type(exc).__name__, "updated_utc": time.time()})
-        _sync_prefect(output_dir, options.publish_prefect)
-        raise
 
 
 def parse_args(arguments=None):

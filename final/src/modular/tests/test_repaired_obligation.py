@@ -140,7 +140,7 @@ def test_repair_fits_history_by_compacting_analysis_and_preserves_sources(tmp_pa
     ctx = context(tmp_path, Calls())
     payload = {'programs': [{'program_id': 'other', 'numbered_source': '1: other'},
                             {'program_id': 'owner', 'numbered_source': '1: owner'}],
-               'specification': SPEC, 'trusted_contract': ctx.metadata['contract'], 'response_contract': 'Emit inputs.',
+               'specification': SPEC, 'contract': ctx.metadata['contract'], 'response_contract': 'Emit inputs.',
                'coverage_targets': [{'id': 't', 'program_id': 'owner', 'line': 1}],
                'analysis': [{'program_id': p, 'source_sha256': p, 'executable_lines': [1]} for p in ('owner', 'other')]}
     original = [{'role': 'system', 'content': 'instruction'}, {'role': 'user', 'content': json.dumps(payload)}]
@@ -157,7 +157,7 @@ def test_repair_fits_history_by_compacting_analysis_and_preserves_sources(tmp_pa
     assert seen == [['owner', 'other'], ['owner'], ['owner']]
     assert repaired[2] == {'role': 'assistant', 'content': 'partial draft'}
     assert packed['analysis'] == [{'program_id': 'owner', 'source_sha256': 'owner'}]
-    assert all(packed[key] == payload[key] for key in ('programs', 'coverage_targets', 'specification', 'trusted_contract'))
+    assert all(packed[key] == payload[key] for key in ('programs', 'coverage_targets', 'specification', 'contract'))
     ctx.calls.token_count = lambda request: ctx.settings.context_tokens
     assert repair_construct(ctx, original, 'too large', 'parse error') is None
     assert json.loads(original[-1]['content']) == payload

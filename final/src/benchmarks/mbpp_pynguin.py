@@ -19,8 +19,64 @@ from final.src.modular.input_prompts import structured_input_prompt
 from final.src.modular.pynguin.adapter import PynguinInputGenerator
 from final.src.modular.pynguin.config import PynguinSettings
 from final.src.runtime.artifacts import digest, save
-from .language_runtime import execute_program
-from .pipeline import evaluate_task
+from final.src.runtime.contracts import bound_call_key
+from .language_runtime import equivalent, execute_program
+
+
+def input_union(batches, *, input_field='arguments'):
+    union, indices, keys = [], {}, {}
+    for arm, batch in batches.items():
+        indices[arm] = []
+        for record in batch['inputs']:
+            key = bound_call_key(record[input_field])
+            if key not in keys:
+                keys[key] = len(union)
+                union.append(record[input_field])
+            indices[arm].append(keys[key])
+    return union, indices
+
+
+def evaluate_task(
+    task,
+    programs,
+    batches,
+    store,
+    *,
+    timeout,
+    executor=execute_program,
+    input_field='arguments',
+):
+    """Score frozen Pynguin inputs using the historical two-repeat MBPP harness."""
+    number = int(task['task_id'].split('/')[1])
+    prefix = f'tasks/{number}'
+    union, indices = input_union(batches, input_field=input_field)
+    def reference_execution():
+        return executor(task, task['reference_source'], union, timeout=timeout) if union else {'status': 'ok', 'tests': []}
+    reference = [store.load_or_compute(f'{prefix}/reference_{repeat}.json',
+        reference_execution) for repeat in range(2)]
+    if any(r['status'] != 'ok' for r in reference):
+        raise RuntimeError('Reference compilation failed for ' + task['task_id'])
+    valid = [i for i in range(len(union)) if all(r['tests'][i]['status'] == 'ok' for r in reference)
+        and digest(reference[0]['tests'][i]['value']) == digest(reference[1]['tests'][i]['value'])]
+    outcomes = {}
+    retained = [union[i] for i in valid]
+    for program in programs:
+        repeats = [store.load_or_compute(f'{prefix}/evaluation/{program["id"]}_{repeat}.json',
+            lambda: executor(task, program['code'], retained, timeout=timeout)
+                if retained else {'status': 'ok', 'tests': []}) for repeat in range(2)]
+        if any(r['status'] != 'ok' for r in repeats):
+            raise RuntimeError('PUT compilation/infrastructure changed after base pass')
+        failures = []
+        for local, index in enumerate(valid):
+            expected = reference[0]['tests'][index]['value']
+            if all(r['tests'][local]['status'] != 'ok' or not equivalent(r['tests'][local]['value'], expected) for r in repeats):
+                failures.append(index)
+        outcomes[program['id']] = failures
+    arms = {arm: {'valid_inputs': len(set(selected) & set(valid)),
+        'detected': sum(bool(set(selected) & set(failing)) for failing in outcomes.values())} for arm, selected in indices.items()}
+    return {'task_id': task['task_id'], 'base_pass': len(programs), 'arms': arms,
+        'reference_rejected': len(union) - len(valid), 'outcomes': outcomes, 'arm_indices': indices,
+        'validity': 'reference-executable-only; specification admission pending', 'base_duplicate_filter': 'pending'}
 
 
 def context_for(task, programs, store, settings, calls):

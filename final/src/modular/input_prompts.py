@@ -59,7 +59,7 @@ The reference supplies outputs later. Use the specification/domain, not majority
 Do not repeat base inputs. {size_guidance}Fewer valid calls are better than padding.
 """
 
-    domain = f'INPUT DOMAIN CONTRACT:\n{contract}\n' if contract.strip() else ''
+    domain = f'CONTRACT:\n{contract}\n' if contract and contract.strip() else ''
     task_context = f'''SPECIFICATION:
 {task['prompt']}
 {domain}ORIGINAL BASE TESTS:

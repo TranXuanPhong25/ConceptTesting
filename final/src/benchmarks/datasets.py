@@ -32,6 +32,20 @@ class DatasetLoader:
             raise ValueError(f'No domain metadata bundled for {self.config}')
         return load_metadata()
 
+    def load_pipeline_inputs(self, tasks=None):
+        """Supply the shared Python pipeline with a public callable signature."""
+        if tasks is None:
+            tasks = self.load_tasks()
+        if self.config == 'he-py':
+            return tasks, self.load_metadata()
+        from .pipeline import _mbpp_prompt, adapter_task
+
+        normalized = []
+        for task in tasks:
+            adapted = task if 'declaration' in task and 'reference_source' in task else adapter_task(task)
+            normalized.append({**adapted, 'prompt': _mbpp_prompt(adapted)})
+        return normalized, {task['task_id']: {'contract': '', 'atol': 0} for task in normalized}
+
     def load_reference_programs(self):
         if self.config == 'he-py':
             from final.src.modular.references import HumanEvalPlusReferencePrograms

@@ -7,6 +7,7 @@ import sys
 import time
 
 from final.src.models import create_model
+from final.src.models.model import TransportError
 from final.src.modular import selected_arms
 from final.src.modular.arm_names import REPAIRED_OBLIGATION_ARM_NAME, VF3_HYBRID_ARM_NAMES
 from final.src.modular.artifacts import ArtifactStore
@@ -18,9 +19,8 @@ from final.src.modular.generators import MethodInputGenerator
 from final.src.modular.pipeline import generate_task_inputs
 from final.src.modular.put_evaluation import evaluate_puts
 from final.src.modular.reference_oracle import run_reference_oracle
-from final.src.orchestration.worker import read, save
+from final.src.orchestration.worker import load_model_environment, read, save
 from .datasets import DatasetLoader
-from .pipeline import _mbpp_prompt, adapter_task
 
 
 def progress(output, state, stage, **fields):
@@ -30,13 +30,7 @@ def progress(output, state, stage, **fields):
 
 
 def make_tasks(dataset):
-    tasks = dataset.load_tasks()
-    if dataset.config == 'he-py':
-        return tasks, dataset.load_metadata()
-    tasks = [adapter_task(task) for task in tasks]
-    for task in tasks:
-        task.update(prompt=_mbpp_prompt(task))
-    return tasks, {task['task_id']: {'contract': '', 'atol': 0} for task in tasks}
+    return DatasetLoader.load_pipeline_inputs(dataset)
 
 
 def handoff(vf3, context):
@@ -119,9 +113,15 @@ def summarize(config, stages):
 
 
 def run(output, config, plan):
-    os.environ['FINAL_ENDPOINT_ENV_FILE'] = plan['endpoint_env_file']
+    backend = config.get('model_backend', 'qwen')
+    if plan.get('endpoint_env_file'):
+        os.environ['FINAL_ENDPOINT_ENV_FILE'] = plan['endpoint_env_file']
     os.environ['CONCEPTTESTER_WORKSPACE'] = plan['workspace']
-    model = create_model(backend='qwen', model_name=config['model_name'], context=config['context_tokens'])
+    load_model_environment(plan['workspace'], backend)
+    if backend == 'openrouter':
+        os.environ['OPENROUTER_REASONING_EFFORT'] = config['reasoning_effort']
+        os.environ['OPENROUTER_HTTP_TIMEOUT'] = str(config['http_timeout_seconds'])
+    model = create_model(backend=backend, model_name=config['model_name'], context=config['context_tokens'])
     save(output / 'endpoint_readiness.json', model.check_endpoint())
     dataset = DatasetLoader(config['dataset'])
     tasks, metadata = make_tasks(dataset)
@@ -147,7 +147,9 @@ def main():
             run(output, config, plan)
         except BaseException as error:
             status = read(output / 'status.json')
-            progress(output, 'failed', status['phase'], error_type=type(error).__name__)
+            details = error.details() if isinstance(error, TransportError) else {}
+            save(output / 'status.json', {**status, 'state': 'failed', 'updated_utc': time.time(),
+                                          'error_type': type(error).__name__, **details})
             raise
         progress(output, 'complete', 'control_flow')
 

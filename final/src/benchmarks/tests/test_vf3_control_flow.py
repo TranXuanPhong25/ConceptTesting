@@ -33,7 +33,7 @@ def test_only_vf3_calls_admitted_by_oracle_reach_control_flow(dataset, tmp_path,
     ArtifactStore(tmp_path / 'vf3').write('tasks/1/inputs.json', {'task_id': task_id, 'arms': arms})
     config = {'dataset': dataset, 'generation_workers': 1}
     task_context = input_prompt_blocks(task, cohort[task_id]['programs'], contract, 20)['task_context']
-    assert ('INPUT DOMAIN CONTRACT:' in task_context) == bool(contract)
+    assert ('\nCONTRACT:\n' in task_context) == bool(contract)
     stage_args = (tasks, metadata, cohort, config, PipelineSettings(), None,
                   TaskReferencePrograms(), tmp_path / 'native.lock')
     prior, vf3_results = sequence.run_stage(tmp_path, 'vf3', *stage_args)
@@ -52,7 +52,8 @@ def test_only_vf3_calls_admitted_by_oracle_reach_control_flow(dataset, tmp_path,
             assert 3 in evidence.programs[0]['base']['coverage']['lines']
             context.calls = SimpleNamespace(token_count=lambda _: 1)
             payload = json.loads(messages(context, evidence, phase='propose')[-1]['content'])
-            assert ('trusted_contract' in payload) == bool(contract)
+            assert ('contract' in payload) == bool(contract)
+            assert 'trusted_contract' not in payload
             return {'inputs': [{'args': '(2,)', 'kwargs': '{}'}]}
 
     monkeypatch.setattr(sequence, 'selected_arms', lambda _: (FixtureControlFlow(),))

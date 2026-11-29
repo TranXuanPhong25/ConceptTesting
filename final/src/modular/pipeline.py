@@ -137,14 +137,12 @@ class BenchmarkPipeline:
         return result
 
     def run(self, tasks: list[dict] | None = None, metadata: dict | None = None) -> dict:
-        if tasks is None:
+        if tasks is None or metadata is None:
             if self.dataset is None:
-                raise ValueError("Tasks must be supplied when no dataset loader is configured")
-            tasks = self.dataset.load_tasks()
-        if metadata is None:
-            if self.dataset is None:
-                raise ValueError("Metadata must be supplied when no dataset loader is configured")
-            metadata = self.dataset.load_metadata()
+                raise ValueError("Tasks and metadata must be supplied when no dataset loader is configured")
+            tasks, dataset_metadata = self.dataset.load_pipeline_inputs(tasks)
+            if metadata is None:
+                metadata = dataset_metadata
         if self.artifacts.read_only:
             # Rebuild the summary from saved results for the requested task IDs.
             return self.reporter.summarize_saved(self.artifacts, [task["task_id"] for task in tasks])

@@ -1,7 +1,7 @@
 [
   {
     "name": "mbpp · qwen3.5-27b-awq · chuẩn bị",
-    "description": "Preview mặc định, chưa launch workload. Ba arms dùng chung PUT cohort/public examples; tối đa3logicalcalls/task,20input/task/arm. Cần nhập candidate_path (PUT source có sẵn) trước Run; coverage/bug theo spec pending. Không tự sinh PUT.",
+    "description": "Preview mặc định, chưa launch workload. Dùng chung BenchmarkPipeline với HumanEval+ (Plain + EP/BVA VF3 Hybrid + DT VF3 Hybrid); tối đa 5 logical calls/task (1 + 2 + 2). Cần nhập candidate_path (PUT source có sẵn) trước Run; coverage/bug theo spec pending. Không tự sinh PUT.",
     "parameters": {
       "dataset": "mbpp",
       "candidate_path": "",
@@ -10,8 +10,8 @@
       ],
       "arms": [
         "plain",
-        "ep_bva_single",
-        "decision_table_single"
+        "ep_bva_vf3_hybrid",
+        "decision_table_vf3_hybrid"
       ],
       "backend": "qwen",
       "model_name": "qwen3.5-27b-awq",
@@ -26,7 +26,7 @@
   },
   {
     "name": "mbpp · gemini-3.1-flash-lite · chuẩn bị",
-    "description": "Preview mặc định, chưa launch workload. Ba arms dùng chung PUT cohort/public examples; tối đa3logicalcalls/task,20input/task/arm. Cần nhập candidate_path (PUT source có sẵn) trước Run; coverage/bug theo spec pending. Không tự sinh PUT.",
+    "description": "Preview mặc định, chưa launch workload. Dùng chung BenchmarkPipeline với HumanEval+ cho arm plain (tối đa 1 logical call/task, 20 input/task); VF3 Hybrid yêu cầu backend qwen/openrouter cho strict json_schema. Cần nhập candidate_path trước Run; không tự sinh PUT.",
     "parameters": {
       "dataset": "mbpp",
       "candidate_path": "",
@@ -34,9 +34,7 @@
         11
       ],
       "arms": [
-        "plain",
-        "ep_bva_single",
-        "decision_table_single"
+        "plain"
       ],
       "backend": "vertex",
       "model_name": "gemini-3.1-flash-lite",
@@ -51,7 +49,7 @@
   },
   {
     "name": "mbpp · Control-flow + 4-tool trace · qwen3.5-27b-awq · chuẩn bị",
-    "description": "Preview mặc định, chưa launch workload. ControlFlow dùng input và coverage trace từ 4 tool MBPP+ (CrossHair, Pynguin, UTBot, Ghostwriter; bỏ Klara) để tập trung LLM vào target C1/C2 còn thiếu · 8192 completion, 24576 context, 20 input/task. Cần nhập candidate_path trước Run; số call phụ thuộc batch target còn thiếu (pending).",
+    "description": "Preview mặc định, chưa launch workload. Dùng chung BenchmarkPipeline với HumanEval+; ControlFlow dùng input và coverage trace từ 4 tool MBPP+ (CrossHair, Pynguin, UTBot, Ghostwriter; bỏ Klara) để tập trung LLM vào target C1/C2 còn thiếu · 8192 completion, 24576 context, 20 input/task. Cần nhập candidate_path trước Run; số call phụ thuộc batch target còn thiếu (pending).",
     "parameters": {
       "dataset": "mbpp",
       "candidate_path": "",

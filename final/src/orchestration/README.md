@@ -302,7 +302,15 @@ native lock và Prefect artifacts. Hai preset MBPP ở
 `final/presets/benchmark_adapters.json` có `preview_only=true`, không tự gọi model.
 Muốn Run phải nhập repository-local `candidate_path` với PUT complete-source JSONL.
 Chưa có cohort thì metric là pending; không tự sinh PUT/copy reference/mutation.
-Shared guidance EP/BVA/DT không thay đổi. `detected` là số PUT có reference
+
+Mọi arm trên MBPP+ (`plain`, `ep_bva_vf3_hybrid`, `decision_table_vf3_hybrid`,
+`control_flow`, `control_flow_4tool`, `control_flow_obligation_v1_repair`) đều
+dùng chung `BenchmarkPipeline` với HumanEval+: cùng stage dựng prompt, đọc
+response, oracle 1 lượt có lọc `base_duplicate` và chấm PUT `confirm_first_failures`
+(cũng áp dụng cho `vf3_control_flow.py` và `parallel_runner.py`). MBPP+ dùng
+chữ ký, public test và reference của MBPP+ v0.2.0, dùng cùng `task['prompt']`
+và không có contract thực thi riêng. Với cohort đã có verdict base, entry point modular nhận
+`--dataset mbpp-py --cohort <cohort.json>`. `detected` là số PUT có reference
 disagreement ổn định, không phải confirmed bugs.
 
 ## Pynguin baseline

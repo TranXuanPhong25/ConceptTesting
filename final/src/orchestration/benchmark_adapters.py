@@ -27,8 +27,9 @@ async def attach_adapter_outputs(directory):
     report = report_path.read_text() if report_path.is_file() else ''
     if not report and result:
         report = (
-            f"# MBPP\n\nĐã chấm {result['evaluated_base_pass']} base-pass PUT trên "
-            f"{result['tasks']} task. `detected` đếm PUT lệch reference qua hai lượt chấm. "
+            f"# MBPP+\n\nĐã chấm {result['evaluated_base_pass']} base-pass PUT trên "
+            f"{result['tasks']} task qua cùng pipeline modular (`confirm_first_failures`). "
+            "`detected` đếm PUT có sai khác tham chiếu được xác nhận. "
             "Coverage và spec audit còn pending.\n\n```json\n"
             + json.dumps(result, ensure_ascii=False, indent=2) + '\n```\n'
         )
@@ -61,7 +62,14 @@ async def adapter_benchmark(
     dataset: Literal['mbpp']='mbpp',
     candidate_path: str='',
     task_numbers: list[int]=[],
-    arms: list[Literal['plain','ep_bva_single','decision_table_single','control_flow','control_flow_4tool']]=['plain','ep_bva_single','decision_table_single'],
+    arms: list[Literal[
+        'plain',
+        'ep_bva_vf3_hybrid',
+        'decision_table_vf3_hybrid',
+        'control_flow',
+        'control_flow_4tool',
+        'control_flow_obligation_v1_repair',
+    ]]=['plain', 'ep_bva_vf3_hybrid', 'decision_table_vf3_hybrid'],
     backend: Literal['qwen','vertex','openrouter']='qwen',
     model_name: str | None=None,
     inputs_per_task: int=20,
@@ -69,7 +77,9 @@ async def adapter_benchmark(
     context_tokens: int=DEFAULT_CONTEXT_TOKENS,
     temperature: float=.7,
     seed: int=314159,
+    reference_seed: int=271828,
     timeout_seconds: float=8,
+    scorer: Literal['confirm_first_failures', 'full_two_repeats']='confirm_first_failures',
     tool_runs_dir: str='',
     preview_only: bool=True,
 ):

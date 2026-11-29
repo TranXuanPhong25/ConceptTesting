@@ -60,7 +60,7 @@ def saved_messages(context, evidence, phase, input_budget):
     request = record['messages']
     payload = json.loads(request[-1]['content'])
     if (payload.get('phase') != phase or payload.get('specification') != evidence.specification
-            or payload.get('trusted_contract', '') != context.metadata.get('contract', '')
+            or payload.get('contract', payload.get('trusted_contract', '')) != (context.metadata.get('contract') or '')
             or payload.get('parameter_names') != list(evidence.builder.signature.parameters)
             or payload.get('input_budget') != input_budget):
         raise ValueError('frozen_request_task_mismatch')
@@ -242,14 +242,14 @@ def messages(
             'numbered_source': '\n'.join(f'{i}: {line}' for i, line in enumerate(program['code'].splitlines(), 1))})
         analyses.append({key: value for key, value in analysis.items() if key != 'targets'})
     if phase == 'propose':
-        contract = ('Return JSON {"obligations":[{program_id,line,requirement,pattern,scenario,instruction,'
-                    'counterexample,predicate,strategies}],"inputs":[]}. '
-                    f'At most {OBLIGATION_LIMIT} concise obligations (prefer distinct program_ids). '
-                    f'All fields except predicate/strategies are required. {IMPLEMENTATION_RISK_NOTE}')
+        response_contract = ('Return JSON {"obligations":[{program_id,line,requirement,pattern,scenario,instruction,'
+                             'counterexample,predicate,strategies}],"inputs":[]}. '
+                             f'At most {OBLIGATION_LIMIT} concise obligations (prefer distinct program_ids). '
+                             f'All fields except predicate/strategies are required. {IMPLEMENTATION_RISK_NOTE}')
     elif targets:
-        contract = TARGET_CONSTRUCT
+        response_contract = TARGET_CONSTRUCT
     else:
-        contract = (
+        response_contract = (
             CONSTRUCT_CONTRACT + ' Use the full input_budget across all supplied programs; do not stop early. '
             + IMPLEMENTATION_RISK_NOTE
         )
@@ -258,14 +258,15 @@ def messages(
         if phase == 'construct'
         else list(obligations)
     )
+    contract = context.metadata.get('contract')
     payload = {'phase': phase, 'mode': 'coverage_and_spec',
-        'response_contract': contract, 'specification': context.task['prompt'],
-        'trusted_contract': context.metadata.get('contract', ''),
+        'response_contract': response_contract, 'specification': context.task['prompt'],
+        'contract': contract,
         'parameter_names': list(evidence.builder.signature.parameters), 'input_budget': input_budget,
         'programs': programs.copy(), 'analysis': analyses.copy(), 'coverage_targets': list(targets),
         'obligations': prompt_obligations, 'soft_examples': SOFT_EXAMPLES}
-    if not payload['trusted_contract'].strip():
-        del payload['trusted_contract']
+    if not contract or not contract.strip():
+        del payload['contract']
     if seed_feedback is not None:
         payload['seed_feedback'] = [row.copy() for row in seed_feedback]
     payload['base_inputs_do_not_repeat'] = evidence.base_reminder()

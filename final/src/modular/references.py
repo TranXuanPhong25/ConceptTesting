@@ -15,7 +15,8 @@ class TaskReferencePrograms:
         return {"source": "task_canonical_solution", "policy": "original-task-reference"}
 
     def for_task(self, task, metadata):
-        return {"context": task["prompt"], "source": task["prompt"] + task["canonical_solution"],
+        source = task["reference_source"] if "reference_source" in task else task["prompt"] + task["canonical_solution"]
+        return {"context": task["prompt"], "source": source,
                 "entry": task["entry_point"], "contract": metadata["contract"]}
 
 

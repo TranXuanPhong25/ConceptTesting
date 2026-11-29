@@ -86,10 +86,12 @@ def messages(
     instruction=INSTRUCTION,
     builder=None,
 ):
-    payload = {'specification': task['prompt'], 'trusted_contract': contract,
+    payload = {'specification': task['prompt'], 'contract': contract,
                'parameter_names_from_signature': None, 'input_budget': input_budget,
                'programs': programs, 'analysis': analyses, 'targets': targets,
                'feedback': feedback}
+    if not contract or not contract.strip():
+        del payload['contract']
     builder = builder or CallBuilder.for_source(task['prompt'], task['entry_point'])
     payload['parameter_names_from_signature'] = list(builder.signature.parameters)
     if prior_stage_inputs is not None:

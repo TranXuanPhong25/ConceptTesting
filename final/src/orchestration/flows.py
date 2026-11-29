@@ -68,7 +68,7 @@ async def command(arguments, *, env=None, log_path=None):
             status_path=log_path.parent/'status.json'
             try:
                 status=json.loads(status_path.read_text())
-                if status.get('state') not in ('complete','interrupted','cancelled'):
+                if status.get('state') not in ('complete','failed','interrupted','cancelled'):
                     status.update(state='interrupted',updated_utc=time.time(),error_type='OrchestratorCancellation',
                                   error='Owned worker exited; saved calls and retry history preserved')
                     temporary=status_path.with_suffix('.tmp');temporary.write_text(json.dumps(status)+'\n');temporary.replace(status_path)

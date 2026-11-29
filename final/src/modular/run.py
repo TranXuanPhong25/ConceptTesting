@@ -35,7 +35,8 @@ def pynguin_native_lock():
 def load_options(arguments=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mode", choices=("replay", "run"), default="replay")
-    parser.add_argument("--cohort", type=Path, default=Path("final/out/cohorts/qwen35_27b_humaneval164/cohort.json"))
+    parser.add_argument("--dataset", choices=("he-py", "mbpp-py"), default="he-py")
+    parser.add_argument("--cohort", type=Path)
     parser.add_argument("--artifacts", type=Path, default=Path("final/out/modular_pipeline"))
     parser.add_argument("--arms", nargs="+", choices=[arm.name for arm in available_arms()],
                         help="Input methods include plain (default), control_flow and control_flow_4tool")
@@ -52,6 +53,10 @@ def load_options(arguments=None):
     parser.add_argument("--input-budget", type=positive_integer, default=20,
                         help="Input budget per arm per task. VF3 uses a fixed budget.")
     options = parser.parse_args(arguments)
+    if options.cohort is None:
+        if options.dataset == "mbpp-py" and options.mode == "run":
+            parser.error("MBPP+ requires --cohort with saved base verdicts")
+        options.cohort = Path("final/out/cohorts/qwen35_27b_humaneval164/cohort.json")
     return parser, options
 
 
@@ -108,14 +113,13 @@ def construct_pipeline(
         arms=arms,
         pynguin_settings=pynguin_settings,
         settings=settings,
-        dataset=DatasetLoader('HE-py'),
+        dataset=DatasetLoader(options.dataset),
     )
     return pipeline
 
 
 def prepare_pipeline(parser, options):
-    dataset = DatasetLoader('HE-py')
-    tasks = dataset.load_tasks()
+    tasks, metadata = DatasetLoader(options.dataset).load_pipeline_inputs()
     if options.task_ids:
         requested_ids = set(options.task_ids)
         known_ids = {task["task_id"] for task in tasks}
@@ -123,7 +127,6 @@ def prepare_pipeline(parser, options):
         if unsupported_ids:
             parser.error(f"Unsupported task IDs: {', '.join(sorted(unsupported_ids))}")
         tasks = [task for task in tasks if task["task_id"] in requested_ids]
-    metadata = dataset.load_metadata()
     return tasks, metadata
 
 

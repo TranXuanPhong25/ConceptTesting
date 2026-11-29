@@ -1,4 +1,4 @@
-"""Rescore saved input batches with corrected HumanEval+ references; no model backend."""
+"""Rescore saved input batches with the benchmark reference; no model backend."""
 from __future__ import annotations
 
 import argparse
@@ -36,10 +36,10 @@ def build_rescore_pipeline(source_directory, cohort_path, output_directory, *, r
     source = ArtifactStore(source_directory, read_only=True)
     manifest = source.read("modular_manifest.json")
     generator = FrozenInputsGenerator(source_directory, methods=methods_for_rescore(manifest["arms"]))
-    dataset = DatasetLoader('HE-py')
-    tasks_by_id = {task["task_id"]: task for task in dataset.load_tasks()}
+    dataset = DatasetLoader('mbpp-py' if manifest["tasks"][0].startswith("MBPP/") else 'he-py')
+    dataset_tasks, all_metadata = dataset.load_pipeline_inputs()
+    tasks_by_id = {task["task_id"]: task for task in dataset_tasks}
     tasks = [tasks_by_id[task_id] for task_id in manifest["tasks"]]
-    all_metadata = dataset.load_metadata()
     metadata = {task["task_id"]: all_metadata[task["task_id"]] for task in tasks}
     reference = dataset.load_reference_programs()
     for task in tasks:

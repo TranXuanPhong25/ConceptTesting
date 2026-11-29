@@ -202,6 +202,8 @@ def equivalent(job, args, kwargs, actual, expected):
 def evaluate(job):
     results=[]
     for input_index, record in enumerate(job['tests']):
+        # Keep enough memory to report a candidate's out-of-memory result.
+        emergency_memory = bytearray(256 << 10)
         try:
             with deadline(job['timeout']):
                 random.seed(job.get('seed',0))
@@ -214,6 +216,9 @@ def evaluate(job):
                 results.append(dict(status='pass' if matched else 'fail',actual=repr(actual)[:2000]))
         except Deadline:
             results.append(dict(status='timeout'))
+        except MemoryError:
+            del emergency_memory
+            results.append(dict(status='error', exception='MemoryError'))
         except BaseException as exc:
             results.append(dict(status='error',exception=type(exc).__name__))
         finally:
