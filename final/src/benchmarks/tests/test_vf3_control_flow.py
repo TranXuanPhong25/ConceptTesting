@@ -14,39 +14,33 @@ from final.src.modular.spec_obligation.prompts import messages
 
 
 @pytest.mark.parametrize('dataset', ['he-py', 'mbpp-py'])
-def test_only_vf3_calls_admitted_by_oracle_reach_control_flow(dataset, tmp_path, monkeypatch):
+def test_vf3_inputs_reach_control_flow_before_oracle(dataset, tmp_path, monkeypatch):
     task = {'task_id': 'HumanEval/1', 'entry_point': 'f', 'prompt': 'def f(x: int):\n    pass\n',
             'canonical_solution': '    return x\n', 'test': ''}
     contract = '\n    assert x >= 0\n' if dataset == 'he-py' else ''
     if dataset == 'mbpp-py':
         task.update(task_id='MBPP/1', language='python', prompt='Return a nonnegative x.',
                     canonical_solution='def f(x: int):\n    if x < 0:\n        raise ValueError()\n    return x\n')
-    tasks, metadata = sequence.make_tasks(SimpleNamespace(config=dataset, load_tasks=lambda: [task],
-        load_metadata=lambda: {task['task_id']: {'contract': contract, 'atol': 0}}))
-    task = tasks[0]
     task_id = task['task_id']
     cohort = {task_id: {'programs': [{'id': 0, 'code': 'def f(x):\n    if x > 0:\n        return 0\n    return x\n',
                                     'base': {'status': 'pass', 'calls': [], 'coverage': {'lines': [], 'arcs': []}}}],
                         'base_input_keys': []}}
     arms = {name: {'inputs': [{'args': '(1,)', 'kwargs': '{}'}, {'args': '(-1,)', 'kwargs': '{}'}]}
             for name in VF3_HYBRID_ARM_NAMES}
-    ArtifactStore(tmp_path / 'vf3').write('tasks/1/inputs.json', {'task_id': task_id, 'arms': arms})
-    config = {'dataset': dataset, 'generation_workers': 1}
+    arms[VF3_HYBRID_ARM_NAMES[0]]['inputs'].append({'args': '(1, 2)', 'kwargs': '{}'})
+    prior = ArtifactStore(tmp_path / 'vf3')
+    prior.write('tasks/1/inputs.json', {'task_id': task_id, 'arms': arms})
     task_context = input_prompt_blocks(task, cohort[task_id]['programs'], contract, 20)['task_context']
     assert ('\nCONTRACT:\n' in task_context) == bool(contract)
-    stage_args = (tasks, metadata, cohort, config, PipelineSettings(), None,
-                  TaskReferencePrograms(), tmp_path / 'native.lock')
-    prior, vf3_results = sequence.run_stage(tmp_path, 'vf3', *stage_args)
-    assert sum(row['valid_inputs'] for row in vf3_results[0]['arms'].values()) == 2
-    assert prior.exists('tasks/1/oracle_0.json')
-    assert not prior.exists('tasks/1/reference_0.json')
-    assert vf3_results[0]['outcomes']['0']['retested'] == [0]
-
     class FixtureControlFlow:
         name = REPAIRED_OBLIGATION_ARM_NAME
 
         def run(self, context):
-            assert [row['args'] for row in context.extensions['prior_stage_inputs']] == ['(1,)']
+            assert not prior.exists('tasks/1/oracle_valid.json')
+            assert not prior.exists('tasks/1/result.json')
+            assert [row['args'] for row in context.extensions['prior_stage_inputs']] == [
+                '(1,)', '(-1,)', '(1,)', '(-1,)',
+            ]
             evidence = Evidence(context, self.name)
             assert evidence.key({'args': '(1,)', 'kwargs': '{}'}) in evidence.base_keys
             assert 3 in evidence.programs[0]['base']['coverage']['lines']
@@ -57,5 +51,30 @@ def test_only_vf3_calls_admitted_by_oracle_reach_control_flow(dataset, tmp_path,
             return {'inputs': [{'args': '(2,)', 'kwargs': '{}'}]}
 
     monkeypatch.setattr(sequence, 'selected_arms', lambda _: (FixtureControlFlow(),))
-    _, flow_results = sequence.run_stage(tmp_path, 'control_flow', *stage_args, prior=prior)
-    assert flow_results[0]['arms'][REPAIRED_OBLIGATION_ARM_NAME]['detected_put_ids'] == ['0']
+    monkeypatch.setattr(sequence.DatasetLoader, 'load_tasks', lambda _: [task])
+    monkeypatch.setattr(sequence.DatasetLoader, 'load_metadata', lambda _: {task_id: {'contract': contract, 'atol': 0}})
+    monkeypatch.setattr(sequence.DatasetLoader, 'load_reference_programs', lambda _: TaskReferencePrograms())
+    monkeypatch.setattr(sequence, 'load_model_environment', lambda *_: None)
+    monkeypatch.setattr(sequence, 'create_model', lambda **_: SimpleNamespace(check_endpoint=lambda: {}))
+    monkeypatch.setenv('CONCEPTTESTER_WORKSPACE', str(tmp_path))
+    settings = PipelineSettings()
+    config = {
+        'dataset': dataset, 'generation_workers': 1, 'model_name': 'fixture',
+        'inputs_per_task': settings.input_budget, 'completion_tokens': settings.input_tokens,
+        'context_tokens': settings.context_tokens, 'temperature': settings.input_temperature,
+        'seed': settings.input_seed, 'reference_seed': settings.reference_seed,
+        'timeout_seconds': settings.timeout_seconds, 'scorer': settings.scorer,
+        'stages': {'vf3': VF3_HYBRID_ARM_NAMES, 'control_flow': (REPAIRED_OBLIGATION_ARM_NAME,)},
+        'base_pass_put_count': 1,
+    }
+    sequence.save(tmp_path / 'cohort.json', {'tasks': [{'task_id': task_id, **cohort[task_id]}]})
+    sequence.run(tmp_path, config, {
+        'workspace': str(tmp_path), 'runtime': str(tmp_path), 'native_lock': str(tmp_path / 'native.lock'),
+    })
+    vf3_result = prior.read('tasks/1/result.json')
+    cf_result = ArtifactStore(tmp_path / 'control_flow').read('tasks/1/result.json')
+    assert prior.exists('tasks/1/oracle_0.json')
+    assert not prior.exists('tasks/1/reference_0.json')
+    assert sum(row['valid_inputs'] for row in vf3_result['arms'].values()) == 2
+    assert vf3_result['outcomes']['0']['retested'] == [0]
+    assert cf_result['arms'][REPAIRED_OBLIGATION_ARM_NAME]['detected_put_ids'] == ['0']

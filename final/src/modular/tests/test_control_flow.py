@@ -116,6 +116,8 @@ def test_retry_keeps_original_targets_and_base_examples(
     assert len(calls.payloads) == expected_calls
     first = calls.payloads[0]
     assert first['targets'] == targets[:2]
+    assert all('source_sha256' not in row for row in first['analysis'])
+    assert 'request_sha256' not in json.loads((tmp_path / 'tasks/0/control_flow/response_0.json').read_text())
     if expected_calls == 2:
         second = calls.payloads[1]
         assert second['targets'] == first['targets']

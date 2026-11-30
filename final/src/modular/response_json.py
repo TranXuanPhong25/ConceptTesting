@@ -58,11 +58,22 @@ def recover_input_records(array_text):
     """Read complete objects from a possibly truncated JSON array."""
     records = []
     stream = BytesIO(array_text.encode('utf-8', errors='backslashreplace'))
-    # Preserve json.loads number semantics, including arbitrary-size integers.
-    events = ((path, event, float(value) if isinstance(value, Decimal) else value)
-              for path, event, value in parse(stream))
+
+    def recovery_events():
+        depth = 0
+        for path, event, value in parse(stream):
+            if event in ('start_array', 'start_map'):
+                depth += 1
+                if depth > 64:
+                    # ijson builds a longer path for each level of a deeply nested tail.
+                    raise JSONError('recovery nesting limit')
+            elif event in ('end_array', 'end_map'):
+                depth -= 1
+            # Preserve json.loads number semantics, including arbitrary-size integers.
+            yield path, event, float(value) if isinstance(value, Decimal) else value
+
     try:
-        for record in islice(items(events, 'item'), 128):
+        for record in islice(items(recovery_events(), 'item'), 128):
             if not isinstance(record, dict):
                 break
             records.append(record)

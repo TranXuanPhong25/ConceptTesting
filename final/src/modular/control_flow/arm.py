@@ -513,7 +513,6 @@ class ControlFlowArm(InputGenerationMethod):
         evidence = [
             {
                 "program_id": row["program_id"],
-                "source_sha256": row["source_sha256"],
                 "coverage_status": row["coverage_status"],
             }
             for row in analyses
@@ -590,7 +589,6 @@ class ControlFlowArm(InputGenerationMethod):
                 "text": response.text,
                 "finish_reason": response.finish_reason,
                 "usage": response.usage,
-                "request_sha256": digest(request),
             },
         )
         try:

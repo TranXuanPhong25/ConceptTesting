@@ -1,17 +1,17 @@
 @startuml
 !include thesis-style.iuml
 start
-partition "Oracle HumanEval · cài đặt hiện hành" {
+partition "Oracle theo benchmark" {
   :Kiểm đầu vào và lấy đáp án\nqua một lượt chạy tham chiếu;
   :Loại đầu vào bị oracle từ chối\nvà lời gọi trùng base test;
-  :Gộp các đầu vào còn lại theo khóa,\nghi các nhánh đã sinh từng đầu vào;
+  :Gộp các đầu vào còn lại theo khóa,\nghi các pha đã sinh từng đầu vào;
 }
-partition "Bộ chấm · từng PUT vượt base test" {
-  :Chạy toàn bộ đầu vào còn lại;
+partition "Bộ chấm · theo nhóm ca kiểm thử" {
+  :Chạy các ca được giữ trên mọi PUT vượt base test;
   :Chọn những đầu vào sai giá trị, gây ngoại lệ\nhoặc vượt thời hạn;
   :Chạy lại các đầu vào đã chọn với cùng seed;
   :Giữ các đầu vào bất thường ở cả hai lượt,\nđánh dấu riêng trường hợp đổi trạng thái;
 }
-:Đếm mỗi PUT có sai khác lặp lại một lần\ntrong kết quả của bộ kiểm thử hợp nhất;
+:Gộp kết quả của nhóm EP/BVA và DT với nhóm ControlFlow.\nĐếm mỗi PUT có sai khác lặp lại một lần;
 stop
 @enduml

@@ -5,19 +5,18 @@ start
 partition "Giai đoạn 1 · Tiêu chí chức năng" {
   split
     :**EP/BVA**\nSinh danh mục concept lớp, biên\nvà đầu vào ban đầu;
-    :Đo phủ danh mục trước oracle;\nphản hồi concept thiếu và rà điểm mù ở lượt hai;
+    :Đối chiếu đầu vào lượt đầu với lớp và giá trị biên\nđể tìm chỗ cần thử thêm ở lượt hai;
   split again
     :**DT**\nSinh bảng điều kiện, quy tắc\nvà đầu vào ban đầu;
-    :Đo phủ hàng khả thi trước oracle;\nphản hồi hàng thiếu và rà điểm mù ở lượt hai;
+    :Đối chiếu đầu vào lượt đầu với các hàng khả thi\nđể tìm quy tắc cần thử thêm ở lượt hai;
   end split
-  :Chuẩn hóa đầu vào, kiểm miền\nvà giữ các lời gọi qua oracle;
+  :Chuyển các bộ đối số đã kiểm tra\nđịnh dạng và chữ ký sang ControlFlow;
 }
 partition "Giai đoạn 2 · Luồng điều khiển" {
   :Chạy đầu vào EP/BVA và DT trên PUT,\ncập nhật mốc độ phủ dòng và cạnh;
-  :**ControlFlow**\nChọn đích C1/C2 thiếu trên CFG;\nsinh concept nghĩa vụ và đầu vào bổ sung;
-  :Kiểm đầu vào mới qua oracle;
+  :**ControlFlow**\nƯu tiên sinh đầu vào cho đích C1/C2 còn thiếu.\nThử thêm theo concept nghĩa vụ nếu có;
 }
-:Hợp đầu vào hợp lệ và đáp án tham chiếu\nthành bộ ca kiểm thử bổ sung;
-:Chấm trên mọi PUT vượt base test,\nchạy lại đầu vào gây sai khác;
+:Lấy đáp án qua oracle và chấm PUT\ncho nhóm EP/BVA và DT, rồi nhóm ControlFlow;
+:Gộp các phát hiện từ hai nhóm,\nđếm mỗi PUT một lần;
 stop
 @enduml

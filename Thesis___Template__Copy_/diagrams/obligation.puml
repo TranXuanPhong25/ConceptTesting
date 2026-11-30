@@ -1,16 +1,19 @@
 @startuml
 !include thesis-style.iuml
 start
-:Nhận mã PUT, CFG và đầu vào đã có;\ncập nhật mốc độ phủ bằng dấu vết EP/BVA và DT;
-partition "Lượt đề xuất" {
-  :Chọn đích C1/C2 chưa phủ trên CFG;\nLLM đề xuất concept nghĩa vụ theo đặc tả và đầu vào thử;
-  :Chạy thử đầu vào trên PUT sở hữu đích;\nđối chiếu biểu thức concept nghĩa vụ trên lời gọi đã có;
+:Gộp độ phủ từ base test và dấu vết đầu vào EP/BVA, DT;\ndựng CFG và xác định các đích C1/C2 chưa phủ trên PUT;
+partition "Lượt 1 · Đề xuất" {
+  :LLM sinh đầu vào thử cho các đích C1/C2 chưa phủ\nvà đề xuất concept nghĩa vụ theo đặc tả gắn với dòng lệnh PUT;
 }
-partition "Lượt dựng đầu vào" {
-  :Gửi đích C1/C2 chưa phủ, quan sát đường chạy\nvà các concept nghĩa vụ chưa có bằng chứng;
-  :LLM dựng đầu vào mới theo concept;\nHypothesis lấy mẫu từ miền mô tả được;
+partition "Kiểm chứng giữa hai lượt" {
+  :Chạy đầu vào thử của lượt 1 trên PUT để kiểm tra chạm đích C1/C2;\nnếu chưa chạm, trích điểm rẽ bị lệch trên đường gợi ý làm phản hồi;
+  :Đối chiếu từng concept nghĩa vụ với các đầu vào đã có\n(base test, EP/BVA, DT) để xác định nghĩa vụ cần sinh thêm đầu vào;
 }
-:Kiểm miền, bỏ trùng và ưu tiên\nđầu vào phủ thêm đích hoặc concept nghĩa vụ mới;
-:Chốt đầu vào để chuyển sang oracle chung;
+partition "Lượt 2 · Dựng đầu vào bổ sung và lấy mẫu" {
+  :LLM dựa trên phản hồi điểm rẽ và danh sách nghĩa vụ\nđể sinh đầu vào mới cho đích C1/C2 chưa chạm và nghĩa vụ;
+  :Hypothesis lấy thêm mẫu từ miền dữ liệu mô tả trong nghĩa vụ;
+}
+:Gộp đầu vào từ lượt 1, lượt 2 và Hypothesis; loại trùng với\nbase test, EP/BVA, DT rồi chạy lấy dấu vết trên PUT;
+:Ưu tiên giữ các đầu vào hợp lệ phủ thêm đích C1/C2 hoặc nghĩa vụ\nđể chuyển sang bước lấy đáp án tham chiếu;
 stop
 @enduml

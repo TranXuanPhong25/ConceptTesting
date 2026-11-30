@@ -2,30 +2,33 @@
 !include thesis-style.iuml
 
 start
-:Nhận đặc tả, chữ ký, contract và base test.\nMã PUT đã lược chú thích và docstring;
+:Nhận đặc tả, chữ ký, contract,\nbase test và mã PUT;
 
-partition "Lượt đầu · Lược đồ JSON" {
+partition "Lượt đầu · Lập danh mục và sinh đầu vào" {
   if (Tiêu chí chức năng) then (EP/BVA)
-    :Sinh concept lớp, biên, bộ đối số danh định\nvà đầu vào ban đầu (lược mô tả dài);
+    :Sinh concept lớp, biên, bộ đối số thông thường\nvà đầu vào ban đầu;
   else (DT)
-    :Sinh điều kiện Boolean, concept quy tắc gốc\nvà đầu vào ban đầu (lược mô tả dài);
+    :Sinh 1–4 điều kiện Boolean, bảng quy tắc gốc\nvà đầu vào ban đầu;
   endif
-  :Kiểm cấu trúc danh mục concept và gắn đối số.\nBỏ lời gọi trùng nhau hoặc trùng base test;
+  :Kiểm định tĩnh danh mục và chuẩn hóa đối số.\nBỏ lời gọi trùng nhau hoặc trùng base test;
 }
 
-partition "Đo phủ và phản hồi" {
-  :Đo phủ tạm trước oracle (chưa kiểm contract):\nđối chiếu đầu vào với từng concept trong danh mục;
-  :Lọc các concept đã phủ khỏi danh sách cần thử thêm;
-  :Giữ ngữ cảnh ban đầu. Thêm tóm tắt danh mục concept,\ncác concept chưa phủ hoặc chưa xác định, lỗi và đầu vào đã giữ;
+partition "Đo độ phủ bằng mã" {
+  if (Tiêu chí) then (EP/BVA)
+    :Tìm lớp và mốc biên\nchưa có đầu vào phù hợp;
+    :Lấy biểu thức lớp và định nghĩa biên\ntừ danh mục lượt đầu;
+  else (DT)
+    :Tính các điều kiện trên từng đầu vào.\nTìm tổ hợp Đúng/Sai khả thi còn thiếu đầu vào;
+    :Lấy biểu thức điều kiện và các tổ hợp\nđược đánh dấu khả thi;
+  endif
 }
 
-if (Đủ chỗ trong cửa sổ ngữ cảnh?) then (có)
-  :Lượt hai sinh đầu vào mới bằng JSON tự do.\nDựng đối số cho concept còn thiếu và ghi nhận\nconcept điểm mù ngoài danh mục ban đầu;
-  :Bỏ lời gọi trùng base test, lượt đầu\nhoặc trùng nhau rồi gộp đầu vào;
-else (không)
-  :Giữ tập đầu vào lượt đầu;
-endif
+partition "Lượt hai · Bổ sung" {
+  :LLM nhận kết quả đo, thông tin từ danh mục\nvà các đầu vào lượt đầu;
+  :Sinh tối đa 20 đầu vào cho concept còn thiếu\nvà điểm mù ngoài danh mục ban đầu;
+  :Loại đầu vào trùng rồi gộp kết quả hai lượt\n(tối đa 40 đầu vào mỗi tiêu chí);
+}
 
-:Chốt đầu vào để chuyển sang oracle.\nDùng danh mục concept lượt đầu làm mốc đo độ phủ;
+:Chuyển sang ControlFlow các bộ đối số\nđã qua kiểm tra định dạng và chữ ký;
 stop
 @enduml

@@ -30,7 +30,6 @@ Set catalogue.status="applicable" whenever the technique applies (never use "not
 Prioritize fault-revealing edge cases and contrasting inputs that exercise your catalogue. Generate distinct novel calls up to the requested input budget, avoiding base examples and including useful bug-hunting tests beyond the catalogue."""
 
 ROUND2_REASONING_INSTRUCTION = (
-    "ROUND 2 — FREE REASONING & BLIND-SPOT AUDIT (NO STRICT JSON SCHEMA).\n"
     "Feedback shows catalogue matches before the benchmark contract is checked.\n"
     "Return ONE valid plain JSON object (no markdown fences, no expected outputs, JSON literals only in arguments — no arithmetic like a + b): "
     '{"catalogue": {"gap_classes_or_rules": [...]}, "inputs": [{"arguments": {...}, "covers": [...]}]}.\n'
@@ -40,7 +39,7 @@ ROUND2_REASONING_INSTRUCTION = (
     "or were modeled too narrowly (e.g., character/whitespace/encoding variants, numeric scale or precision limits, "
     "empty/singleton/duplicate/tie/order/sign edge cases, or multi-parameter interactions)?\n"
     "3. Use the free-form 'catalogue' object solely for concise gap reasoning and fault hypotheses "
-    "(do NOT repeat Round 1's catalogue; strict predicate syntax is not required).\n"
+    "(do NOT repeat the existing catalogue; strict predicate syntax is not required).\n"
     f"4. Generate up to {VF3_INPUTS_PER_ROUND} new distinct concrete inputs. Exclude base examples and retained_inputs."
 )
 
@@ -134,7 +133,6 @@ def _unhit_and_error_feedback(round0_feedback):
             item["errors"] = row["errors"][:2]
         (missed if status == "miss" else unknown).append(item)
     payload = {
-        "phase": "pre_freeze_no_oracle",
         "catalogue_status": round0_feedback.get("catalogue_status"),
         "membership_ready": round0_feedback.get("membership_ready", False),
         "missed_targets": missed,
@@ -185,7 +183,7 @@ class StructuredCatalogueArm(InputGenerationMethod):
                 + "\n\nSOFT EXAMPLE (another domain; adapt only useful ideas):\n"
                 + self.soft_example
             )
-        return text + "\n\nVF3 HYBRID ROUND 1 OUTPUT CONTRACT:\n" + COMMON_R1_INSTRUCTION + "\n" + self.round1_instruction
+        return text + "\n\n" + COMMON_R1_INSTRUCTION + "\n" + self.round1_instruction
 
     def build_prompt(self, packet):
         return render_input_prompt(packet, "catalogue")

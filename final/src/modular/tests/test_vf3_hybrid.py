@@ -611,3 +611,12 @@ def test_truncated_response_recovers_only_complete_input_records(prefix):
     )
     assert raw['inputs'] == [{'arguments': {'xs': [2**63, 0.25, float('inf')]}}]
     assert 'complete_input_records_recovered' in repairs
+
+
+def test_truncated_response_stops_before_excessively_nested_tail():
+    from final.src.modular.response_json import read_input_object
+
+    text = '{"inputs":[{"arguments":{"xs":[1]}},{"arguments":{"xs":' + '[' * 4000
+    raw, repairs = read_input_object(text)
+    assert raw['inputs'] == [{'arguments': {'xs': [1]}}]
+    assert repairs == ['complete_input_records_recovered']

@@ -1,114 +1,78 @@
-\subsection{Độ phủ của bộ kiểm thử hợp nhất}
+\subsection{Độ phủ câu lệnh và độ phủ nhánh}
 \label{sec:coverage-results}
 
 \subsubsection{Cách đo và các chỉ số}
 
-Bộ đo \textit{coverage.py} so độ phủ trên cùng tập PUT ở mốc base test và sau khi thêm từng bộ kiểm thử. Bộ kiểm thử ConceptTesting dùng hợp các đầu vào từ EP/BVA, DT và ControlFlow. C1 và C2 được tính trên cả hàm chính lẫn hàm phụ trong mã PUT.
+Phép đo giữ nguyên tập mã nguồn giữa các bộ kiểm thử. Trên từng PUT, bộ đo lấy danh sách câu lệnh và cạnh nhánh từ toàn bộ mã, gồm hàm chính và các hàm phụ. Dấu vết của bộ kiểm thử cơ sở lấy từ bước sàng lọc PUT. Dấu vết của ca kiểm thử bổ sung chỉ lấy từ các lời gọi đã qua oracle. Độ phủ sau khi bổ sung được tính trên hợp của hai tập dấu vết, nên các dòng và cạnh đã phủ ở mốc cơ sở vẫn được tính.
 
-Các bộ kiểm thử bổ sung chỉ dùng đầu vào đã qua oracle, với thời hạn đo tám giây mỗi đầu vào. Trên HumanEval, độ phủ cơ sở lấy từ dấu vết lưu ở bước lọc PUT. Với MBPP+, bộ đo chạy lại base test để xác định mốc này.
-
-Trên cùng một PUT, số dòng và cạnh có thể phủ giữ nguyên giữa các bộ kiểm thử. Các bảng ghi số PUT đạt 100\%, đạt trên 95\% và tăng độ phủ so với base test. Mốc trên 95\% loại giá trị đúng bằng 95\%. Các phân vị p10, p25 và p90 tính bằng nội suy tuyến tính trên tỷ lệ phủ của từng PUT, biểu diễn theo phần trăm. p10 và p25 cho thấy mức phủ ở phần thấp của phân bố. C2 tính riêng các PUT có nhánh.
+Số PUT phủ đủ trong Bảng~\ref{tab:coverage} cho biết bao nhiêu PUT đã đi qua toàn bộ câu lệnh hoặc cạnh nhánh. Bảng~\ref{tab:coverage-distribution} bổ sung phân vị p10 và p25, tính trên tỷ lệ phủ của từng PUT, cùng số PUT có độ phủ tăng so với mốc cơ sở. Hai phân vị này quan sát nhóm PUT có độ phủ thấp. Mẫu số của C2 chỉ gồm PUT có nhánh. Bộ đo vẫn ghi các dòng và cạnh quan sát được trước khi một lượt chạy phát sinh ngoại lệ hoặc quá giờ nếu còn dấu vết.
 
 \subsubsection{Kết quả trên HumanEval}
 
-Hai bảng HumanEval dùng 1.454 PUT đã vượt base test từ 157 bài. Có 303 PUT không có nhánh, nên mẫu số của C2 là 1.151. Với bộ kiểm thử cơ sở, 404 PUT chưa đạt C1 100\% và 454 PUT có nhánh chưa đạt C2 100\%.
+Trên HumanEval, ConceptTesting tăng số PUT đạt C1 100\% từ 880 lên 1.006 trên tập Qwen và từ 1.157 lên 1.257 trên tập DeepSeek. Số PUT đạt C2 100\% tăng từ 519 lên 642 trong 1.006 PUT có nhánh của Qwen, và từ 652 lên 761 trong 943 PUT có nhánh của DeepSeek (Bảng~\ref{tab:coverage}). Trên cùng tập Qwen, Naive LLM đạt C2 100\% ở 604 PUT.
 
-Toàn bộ các dòng trong Bảng~\ref{tab:coverage-he-c1} và Bảng~\ref{tab:coverage-he-c2} được đo đồng bộ trên đúng các bộ đầu vào đã báo ở Bảng~\ref{tab:overall-comparison}: bộ ConceptTesting đầy đủ của Qwen, bộ ConceptTesting rút gọn của Gemini, các bộ Naive LLM tương ứng của hai mô hình và hai phép hợp trực tiếp giữa Qwen với Gemini.
-
+% Prefect: 9fe276ff-63f5-4f54-a15d-ea6afdb976d9.
 \begin{table}[!htbp]
 \centering
-\caption{Đối chiếu C1 của các bộ kiểm thử trên 1.454 PUT HumanEval}
-\label{tab:coverage-he-c1}
-\small
-\setlength{\tabcolsep}{3.5pt}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrrrr@{}}
+\caption[Độ phủ C1 và C2 theo bộ kiểm thử]{Độ phủ C1 và C2 theo bộ kiểm thử. Tỷ lệ trung bình tính theo PUT. Các cột 100\% ghi số PUT phủ đủ trên tổng số PUT có nghĩa vụ phủ tương ứng.}
+\label{tab:coverage}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrr@{}}
 \toprule
-Nguồn test & Test thêm & \shortstack{PUT\\100\%} & \shortstack{PUT\\$>95\%$} & \shortstack{p10\\(\%)} & \shortstack{p25\\(\%)} & \shortstack{p90\\(\%)} & \shortstack{PUT\\tăng phủ} \\
+Tập PUT & Bộ kiểm thử & \shortstack[r]{C1 100\%\\(PUT)} & \shortstack[r]{C1 trung\\bình (\%)} & \shortstack[r]{C2 100\%\\(PUT)} & \shortstack[r]{C2 trung\\bình (\%)} \\
 \midrule
--- & Chỉ base test & 1.050 & 1.078 & 87,50 & 94,44 & 100,00 & 0 \\
-\midrule
-\multirow{2}{*}{Qwen} & Naive LLM & 1.172 & 1.194 & 90,91 & 100,00 & 100,00 & 166 \\
-& ConceptTesting (đầy đủ) & 1.195 & 1.222 & 90,91 & 100,00 & 100,00 & 191 \\
-\midrule
-\multirow{2}{*}{Gemini} & Naive LLM & 1.171 & 1.195 & 90,91 & 100,00 & 100,00 & 168 \\
-& ConceptTesting (rút gọn) & 1.193 & 1.219 & 90,91 & 100,00 & 100,00 & 191 \\
-\midrule
-\multirow{2}{*}{Cả hai} & Naive LLM & 1.181 & 1.202 & 90,91 & 100,00 & 100,00 & 177 \\
-& Hợp hai bộ ConceptTesting & \textbf{1.195} & \textbf{1.222} & 90,91 & 100,00 & 100,00 & \textbf{193} \\
-\bottomrule
-\end{tabular*}
-\end{table}
-\begin{table}[!htbp]
-\centering
-\caption{Đối chiếu C2 của các bộ kiểm thử trên 1.151 PUT HumanEval có nhánh}
-\label{tab:coverage-he-c2}
-\small
-\setlength{\tabcolsep}{3.5pt}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrrrr@{}}
-\toprule
-Nguồn test & Test thêm & \shortstack{PUT\\100\%} & \shortstack{PUT\\$>95\%$} & \shortstack{p10\\(\%)} & \shortstack{p25\\(\%)} & \shortstack{p90\\(\%)} & \shortstack{PUT\\tăng phủ} \\
-\midrule
--- & Chỉ base test & 697 & 697 & 75,00 & 87,50 & 100,00 & 0 \\
-\midrule
-\multirow{2}{*}{Qwen} & Naive LLM & 838 & 838 & 83,33 & 92,86 & 100,00 & 184 \\
-& ConceptTesting (đầy đủ) & 866 & 867 & 83,33 & 100,00 & 100,00 & 213 \\
-\midrule
-\multirow{2}{*}{Gemini} & Naive LLM & 838 & 841 & 83,33 & 92,86 & 100,00 & 188 \\
-& ConceptTesting (rút gọn) & 864 & 865 & 83,33 & 100,00 & 100,00 & 211 \\
-\midrule
-\multirow{2}{*}{Cả hai} & Naive LLM & 849 & 849 & 83,33 & 93,54 & 100,00 & 198 \\
-& Hợp hai bộ ConceptTesting & \textbf{868} & \textbf{869} & 83,33 & 100,00 & 100,00 & \textbf{215} \\
+HumanEval, Qwen & Cơ sở & 880/1.345 & 95,19 & 519/1.006 & 88,00 \\
+HumanEval, Qwen & Cơ sở + Naive LLM & 965/1.345 & 96,37 & 604/1.006 & 90,76 \\
+HumanEval, Qwen & Cơ sở + EP/BVA và DT & 1.005/1.345 & 96,74 & 641/1.006 & 91,66 \\
+HumanEval, Qwen & Cơ sở + ConceptTesting & 1.006/1.345 & 96,75 & 642/1.006 & 91,69 \\
+\addlinespace[2pt]
+HumanEval, DeepSeek & Cơ sở & 1.157/1.410 & 97,53 & 652/943 & 92,87 \\
+HumanEval, DeepSeek & Cơ sở + EP/BVA và DT & 1.256/1.410 & 98,60 & 759/943 & 95,73 \\
+HumanEval, DeepSeek & Cơ sở + ConceptTesting & 1.257/1.410 & 98,60 & 761/943 & 95,75 \\
+\addlinespace[2pt]
+MBPP+, Qwen & Cơ sở & 1.166/2.561 & 90,26 & 401/1.825 & 72,65 \\
+MBPP+, Qwen & Cơ sở + Naive LLM & 1.897/2.561 & 96,08 & 1.141/1.825 & 88,96 \\
 \bottomrule
 \end{tabular*}
 \end{table}
 
-Khi thêm bộ kiểm thử ConceptTesting đầy đủ dùng Qwen, số PUT đạt C1 100\% tăng từ 1.050 lên 1.195 trong 1.454 PUT và số PUT đạt C2 100\% tăng từ 697 lên 866 trong 1.151 PUT có nhánh. Với bộ kiểm thử Naive LLM cùng mô hình Qwen, hai số tương ứng là 1.172 và 838 (thấp hơn ConceptTesting lần lượt 23 và 28 PUT đạt 100\%). Xu hướng tương tự xuất hiện với Gemini ở cấu hình rút gọn: ConceptTesting nâng C1 100\% lên 1.193 và C2 100\% lên 864, vượt Naive LLM (1.171 và 838).
+Trên HumanEval, hai pha EP/BVA và DT mang lại phần lớn mức tăng số PUT phủ đủ nhánh. ControlFlow nâng số này từ 641 lên 642 với Qwen và từ 759 lên 761 với DeepSeek. Trong khi đó, đầu vào của ControlFlow phát hiện thêm lần lượt 8 và 21 PUT. Một đầu vào có thể làm lộ sai khác ở nhánh đã đi qua, nên số PUT đạt độ phủ đầy đủ và số PUT phát hiện sai khác phản ánh hai đặc tính của bộ kiểm thử.
 
-Hợp hai bộ kiểm thử ConceptTesting (Qwen đầy đủ và Gemini rút gọn) nâng C1 trung bình từ 96,49\% lên 97,85\% và C2 trung bình từ 91,59\% lên 94,92\%, đưa 868 PUT đạt C2 100\% so với 849 PUT khi hợp hai bộ kiểm thử Naive LLM (C1 trung bình 97,65\%, C2 trung bình 94,46\%). Các bộ kiểm thử khác nhau về số đầu vào và lượt sinh.
+\begin{table}[!htbp]
+\centering
+\caption[Phân bố độ phủ và số PUT tăng phủ]{Phân vị độ phủ theo phần trăm và số PUT tăng phủ so với bộ kiểm thử cơ sở. Mẫu số C1 và C2 theo từng tập PUT ghi ở Bảng~\ref{tab:coverage}.}
+\label{tab:coverage-distribution}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrrrr@{}}
+\toprule
+& & \multicolumn{3}{c}{C1} & \multicolumn{3}{c}{C2} \\
+\cmidrule(lr){3-5}\cmidrule(l){6-8}
+Tập PUT & Bộ kiểm thử & p10 & p25 & Tăng phủ & p10 & p25 & Tăng phủ \\
+\midrule
+HumanEval, Qwen & Cơ sở & 83,33 & 91,67 & -- & 60,00 & 83,33 & -- \\
+HumanEval, Qwen & Thêm Naive LLM & 87,17 & 94,12 & 130 & 72,50 & 87,50 & 132 \\
+HumanEval, Qwen & Thêm EP/BVA và DT & 87,79 & 96,77 & 175 & 75,00 & 87,50 & 180 \\
+HumanEval, Qwen & Thêm ConceptTesting & 88,50 & 96,97 & 176 & 75,00 & 87,50 & 181 \\
+\addlinespace[2pt]
+HumanEval, DeepSeek & Cơ sở & 89,66 & 100,00 & -- & 75,00 & 90,00 & -- \\
+HumanEval, DeepSeek & Thêm EP/BVA và DT & 95,45 & 100,00 & 110 & 83,33 & 100,00 & 122 \\
+HumanEval, DeepSeek & Thêm ConceptTesting & 95,45 & 100,00 & 111 & 83,33 & 100,00 & 124 \\
+\addlinespace[2pt]
+MBPP+, Qwen & Cơ sở & 75,00 & 81,82 & -- & 50,00 & 50,00 & -- \\
+MBPP+, Qwen & Thêm Naive LLM & 83,33 & 95,00 & 940 & 50,00 & 83,33 & 970 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Sau khi bổ sung ConceptTesting, p10 của C2 trên HumanEval tăng từ 60,00\% lên 75,00\% với Qwen và từ 75,00\% lên 83,33\% với DeepSeek. Kết quả cho thấy mức tăng độ phủ xuất hiện cả ở phần đuôi thấp của phân bố. Số PUT có tăng C2 lớn hơn số PUT mới đạt C2 100\%, vì một bộ kiểm thử có thể chạm thêm cạnh nhánh trong khi một số cạnh của cùng PUT vẫn chưa được đi qua.
 
 \subsubsection{Kết quả trên MBPP+}
 
-Với test do Gemini sinh, C1 dùng đủ 2.140 PUT còn C2 dùng 1.434 PUT có nhánh. Base test đã đạt C1 100\% trên 1.095 PUT và C2 100\% trên 353 PUT. Như vậy, trong các PUT từng vượt base, vẫn có 1.045 PUT thiếu dòng thực thi và 1.081 PUT có nhánh thiếu ít nhất một cạnh.
+Naive LLM tăng số PUT đạt C2 100\% từ 401 lên 1.141 trong 1.825 PUT có nhánh. Có 970 PUT tăng C2. Phân vị p25 tăng từ 50,00\% lên 83,33\%, còn p10 vẫn ở 50,00\%. Phép đo ghi nhận sáu lần chạy thiếu dấu vết trên hai PUT của MBPP/555. Các đầu vào còn lại đã giúp hai PUT này phủ đủ cả C1 và C2.
 
-\begin{table}[!htbp]
-\centering
-\caption{Đối chiếu C1 của các bộ kiểm thử trên 2.140 PUT MBPP+}
-\label{tab:coverage-mbpp-c1}
-\small
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrrrr@{}}
-\toprule
-Nguồn test & Test thêm & \shortstack{PUT\\100\%} & \shortstack{PUT\\$>95\%$} & \shortstack{p10\\(\%)} & \shortstack{p25\\(\%)} & \shortstack{p90\\(\%)} & \shortstack{PUT\\tăng phủ} \\
-\midrule
--- & Chỉ base test & 1.095 & 1.101 & 75,00 & 83,33 & 100,00 & 0 \\
-Gemini & Naive LLM & 1.690 & 1.699 & 85,71 & 100,00 & 100,00 & 717 \\
-Gemini & ConceptTesting & \textbf{1.777} & \textbf{1.788} & 88,89 & 100,00 & 100,00 & \textbf{800} \\
-\bottomrule
-\end{tabular*}
-\end{table}
-\begin{table}[!htbp]
-\centering
-\caption{Đối chiếu C2 của các bộ kiểm thử trên 1.434 PUT MBPP+ có nhánh}
-\label{tab:coverage-mbpp-c2}
-\small
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrrrr@{}}
-\toprule
-Nguồn test & Test thêm & \shortstack{PUT\\100\%} & \shortstack{PUT\\$>95\%$} & \shortstack{p10\\(\%)} & \shortstack{p25\\(\%)} & \shortstack{p90\\(\%)} & \shortstack{PUT\\tăng phủ} \\
-\midrule
--- & Chỉ base test & 353 & 353 & 50,00 & 50,00 & 100,00 & 0 \\
-Gemini & Naive LLM & 972 & 972 & 50,00 & 85,71 & 100,00 & 755 \\
-Gemini & ConceptTesting & \textbf{1.063} & \textbf{1.063} & 66,67 & 91,67 & 100,00 & \textbf{840} \\
-\bottomrule
-\end{tabular*}
-\end{table}
+\subsection{Phạm vi diễn giải kết quả}
+\label{sec:evaluation-scope}
 
-Khi cả hai bộ kiểm thử dùng Gemini, số PUT đạt C1 100\% là 1.777 với ConceptTesting và 1.690 với Naive LLM. Với C2 100\%, hai số tương ứng là 1.063 và 972 trong 1.434 PUT có nhánh. C2 trung bình tăng từ 73,53\% với base test lên 92,38\% khi thêm bộ kiểm thử hợp nhất của ConceptTesting.
-
-Trên tập MBPP+ 164 bài dùng Qwen, C1 được đo trên 961 PUT còn C2 dùng 634 PUT có nhánh. Naive LLM nâng số PUT đạt C1 100\% từ 520 lên 763 (mốc trên 95\% từ 522 lên 765) và C2 100\% từ 174 lên 429 (cùng mức trên 95\%), với 300 PUT tăng C1 và 316 PUT tăng C2. Bộ số liệu này là mốc baseline cho phép đối chiếu ConceptTesting trên cùng tập PUT sau này.
-
-\subsubsection{Ý nghĩa đối với bộ test tăng cường}
-
-Ở HumanEval với test ConceptTesting của Qwen, p90 của C2 giữ ở 100,00\%, trong khi p10 tăng từ 75,00\% lên 83,33\% và p25 từ 87,50\% lên 100,00\%. Trên MBPP+ với Gemini, p10 của C2 tăng từ 50,00\% lên 66,67\% và p25 từ 50,00\% lên 91,67\%. Các phân vị thấp cho thấy phần cải thiện ở những PUT còn thiếu test.
-
-Độ phủ cho biết lời gọi đã chạy qua phần mã nào. Để biết phần mã đó có xử lý đúng hay không, vẫn cần đối chiếu kết quả với đáp án. Một lời gọi đi qua cạnh mới có thể trả đúng, còn PUT đã phủ đủ dòng và nhánh vẫn có thể trả sai với giá trị khác đi qua cùng đường chạy.
-
-Trong phép đo đồng bộ toàn bộ các bộ kiểm thử bổ sung trên HumanEval (Bảng~\ref{tab:coverage-he-c1}--\ref{tab:coverage-he-c2}), có 104 lượt chạy đầu vào--PUT quá giờ (trong đó riêng phần đầu vào mới của nhánh ControlFlow trong cấu hình đầy đủ có sáu lượt quá giờ). Trên MBPP+, quá giờ xảy ra ở 14 PUT khi chạy đầu vào do Gemini sinh và hai PUT khi chạy đầu vào do Qwen sinh. Phép đo vẫn tính các dòng và cạnh đã quan sát trước lúc quá giờ. Tỷ lệ trong bảng vì thế phản ánh phần thực thi quan sát được trong thời hạn chạy.
+Các số phát hiện đo sai khác lặp lại với chương trình tham chiếu trong điều kiện chấm đã đặt ra. Ngoại lệ và quá giờ cũng được tính khi lặp lại. Riêng trên MBPP+, đầu vào qua oracle vẫn có thể nằm ngoài ràng buộc ngầm của đề vì benchmark không cung cấp contract thực thi. Để kết luận một PUT mắc lỗi chức năng, cần đối chiếu đầu vào và hành vi quan sát được với đặc tả của bài.

@@ -1,8 +1,27 @@
+import json
 import os
 
 import pytest
 
-from final.src.runtime.artifacts import read_sandbox_file
+from final.src.runtime.artifacts import digest, read_sandbox_file, save
+
+
+def test_checkpoint_preserves_unpaired_unicode_surrogate(tmp_path):
+    path = tmp_path / 'result.json'
+    original = {'text': '\ud800'}
+    save(path, original)
+    restored = json.loads(path.read_text(encoding='utf-8'))
+    assert restored == original
+    assert digest(restored) != digest({'text': r'\ud800'})
+
+
+def test_checkpoint_normalizes_surrogate_pairs_and_preserves_digest(tmp_path):
+    path = tmp_path / 'result.json'
+    original = {'paired': '\ud83d\ude00', 'single': '\ud800'}
+    save(path, original)
+    restored = json.loads(path.read_text(encoding='utf-8'))
+    assert restored == {'paired': '\U0001f600', 'single': '\ud800'}
+    assert digest(restored) == digest(original)
 
 
 def test_read_regular_sandbox_file_is_bounded(tmp_path):

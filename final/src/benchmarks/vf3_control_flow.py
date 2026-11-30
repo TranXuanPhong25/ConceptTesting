@@ -1,5 +1,6 @@
-"""Run the VF3 suite and use its reference-valid calls in ControlFlow Obligation."""
+"""Generate VF3 inputs, hand them to ControlFlow Obligation, then score both stages."""
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from contextlib import contextmanager
 import fcntl
 import os
 from pathlib import Path
@@ -16,6 +17,7 @@ from final.src.modular.calls import RecordedModelCalls
 from final.src.modular.cohort import call_usage
 from final.src.modular.context import PipelineSettings, TaskContext
 from final.src.modular.generators import MethodInputGenerator
+from final.src.modular.input_contract import validate_input_literal
 from final.src.modular.pipeline import generate_task_inputs
 from final.src.modular.put_evaluation import evaluate_puts
 from final.src.modular.reference_oracle import run_reference_oracle
@@ -35,22 +37,23 @@ def make_tasks(dataset):
 
 def handoff(vf3, context):
     prefix = context.task_directory
-    path = f'{prefix}/oracle_valid.json'
-    if not vf3.exists(path):
-        result = vf3.read(f'{prefix}/result.json')
-        if not result.get('skip'):
-            raise ValueError(f'VF3 oracle is missing for {context.task["task_id"]}')
-        calls = []
-    else:
-        calls = vf3.read(path)['tests']
-    prior = [{'args': row['args'], 'kwargs': row['kwargs'],
-              'input_id': f'vf3-{index}', 'source_stage': 'vf3_hybrid'}
-             for index, row in enumerate(calls)]
+    batch = vf3.read(f'{prefix}/inputs.json')
+    calls = (row for arm in batch.get('arms', {}).values() for row in arm['inputs'])
+    builder = context.call_builder
+    prior = []
+    for index, row in enumerate(calls):
+        try:
+            validate_input_literal(row)
+            builder.validate_call(row)
+        except (ValueError, TypeError, SyntaxError, RecursionError):
+            continue
+        prior.append({'args': row['args'], 'kwargs': row['kwargs'],
+                      'input_id': f'vf3-{index}', 'source_stage': 'vf3_hybrid'})
     context.extensions['prior_stage_inputs'] = prior
     context.artifacts.write(f'{prefix}/vf3_prior_inputs.json', {'source': str(vf3.directory), 'inputs': prior})
 
 
-def run_stage(output, stage, tasks, metadata, cohort, config, settings, model, references, lock_path, *, prior=None):
+def generate_stage(output, stage, tasks, metadata, cohort, config, settings, model, *, prior=None):
     path = output / stage
     store = ArtifactStore(path)
     arm_names = VF3_HYBRID_ARM_NAMES if prior is None else (REPAIRED_OBLIGATION_ARM_NAME,)
@@ -74,22 +77,32 @@ def run_stage(output, stage, tasks, metadata, cohort, config, settings, model, r
         for done, future in enumerate(as_completed(futures), 1):
             future.result()
             progress(output, 'running', stage, step='generation', tasks_done=done, total_tasks=len(tasks))
-    progress(output, 'waiting_native_lock', stage, step='evaluation', tasks_done=0, total_tasks=len(tasks))
-    results = []
-    catalogue_arms = arm_names if prior is None else ()
+    return store, contexts
+
+
+@contextmanager
+def native_stage(output, stage, step, count, lock_path):
+    progress(output, 'waiting_native_lock', stage, step=step, tasks_done=0, total_tasks=count)
     with lock_path.open('a+') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
+        progress(output, 'running', stage, step=step, tasks_done=0, total_tasks=count)
+        yield
+
+
+def evaluate_stage(output, stage, store, contexts, references, lock_path):
+    results = []
+    with native_stage(output, stage, 'evaluation', len(contexts), lock_path):
         for done, context in enumerate(contexts, 1):
             result_path = f'{context.task_directory}/result.json'
             if store.exists(result_path):
                 result = store.read(result_path)
             else:
                 run_reference_oracle(context, reference_programs=references)
-                if catalogue_arms:
-                    measure_task_catalogues(context, catalogue_arms)
+                if stage == 'vf3':
+                    measure_task_catalogues(context, VF3_HYBRID_ARM_NAMES)
                 result = evaluate_puts(context)
             results.append(result)
-            progress(output, 'running', stage, step='evaluation', tasks_done=done, total_tasks=len(tasks))
+            progress(output, 'running', stage, step='evaluation', tasks_done=done, total_tasks=len(contexts))
     return store, results
 
 
@@ -130,10 +143,14 @@ def run(output, config, plan):
         context_tokens=config['context_tokens'], input_temperature=config['temperature'],
         input_seed=config['seed'], reference_seed=config['reference_seed'],
         timeout_seconds=config['timeout_seconds'], scorer=config['scorer'])
+    vf3_store, vf3_contexts = generate_stage(output, 'vf3', tasks, metadata, cohort, config, settings, model)
+    cf_store, cf_contexts = generate_stage(
+        output, 'control_flow', tasks, metadata, cohort, config, settings, model, prior=vf3_store,
+    )
     refs = dataset.load_reference_programs()
     lock_path = Path(plan['native_lock'])
-    vf3 = run_stage(output, 'vf3', tasks, metadata, cohort, config, settings, model, refs, lock_path)
-    cf = run_stage(output, 'control_flow', tasks, metadata, cohort, config, settings, model, refs, lock_path, prior=vf3[0])
+    vf3 = evaluate_stage(output, 'vf3', vf3_store, vf3_contexts, refs, lock_path)
+    cf = evaluate_stage(output, 'control_flow', cf_store, cf_contexts, refs, lock_path)
     save(output / 'result_digest.json', summarize(config, {'vf3': vf3, 'control_flow': cf}))
 
 

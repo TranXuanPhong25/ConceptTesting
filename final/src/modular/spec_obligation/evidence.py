@@ -115,7 +115,7 @@ class Evidence:
             analysis['executable_lines'] = sorted(line for line in parser.statements
                                                   if function.lineno < line <= function.end_lineno)
             coverage = base.get('coverage')
-            analysis['baseline_scope'] = ('recorded_base_and_vf3_calls' if self.prior_calls else
+            analysis['baseline_scope'] = ('recorded_base_and_prior_calls' if self.prior_calls else
                                           'recorded_calls_only; cached aggregate may lack per-input reach')
             analysis['base_inventory_complete'] = self.base_complete[identifier]
             analysis['line_coverage'] = [{'line': line, 'status': 'unknown' if coverage is None else

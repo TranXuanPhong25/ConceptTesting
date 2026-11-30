@@ -5,13 +5,23 @@ import os
 import stat
 from pathlib import Path
 
+def _utf8_json(payload: str) -> bytes:
+    try:
+        return payload.encode("utf-8")
+    except UnicodeEncodeError:
+        # The JSON decoder joins escaped surrogate pairs when it reloads checkpoints.
+        normalized = payload.encode("utf-16-le", "surrogatepass").decode("utf-16-le", "surrogatepass")
+        return normalized.encode("utf-8", "backslashreplace")
+
+
 def digest(value) -> str:
-    return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+    payload = json.dumps(value, sort_keys=True, ensure_ascii=False)
+    return hashlib.sha256(_utf8_json(payload)).hexdigest()
 
 def save(path: Path, value):
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(path.suffix + ".tmp")
-    temporary.write_text(json.dumps(value, indent=2, ensure_ascii=False) + "\n")
+    temporary.write_bytes(_utf8_json(json.dumps(value, indent=2, ensure_ascii=False) + "\n"))
     temporary.replace(path)
 
 

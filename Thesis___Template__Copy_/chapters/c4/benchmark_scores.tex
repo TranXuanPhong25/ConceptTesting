@@ -1,35 +1,38 @@
-\subsection{Pass@k trên cùng tập mã HumanEval}
-\label{sec:human-eval-score}
+\subsection{Ảnh hưởng đến pass@\texorpdfstring{\(k\)}{k}}
+\label{sec:benchmark-scores}
+
+Trên HumanEval, bộ kiểm thử bổ sung làm giảm pass@1 của Qwen từ 92,71\% xuống 88,36\% với Naive LLM và 83,41\% với ConceptTesting. Với DeepSeek, ConceptTesting làm giảm pass@1 từ 95,87\% xuống 84,82\%. Trên MBPP+, Naive LLM làm giảm pass@1 của Qwen từ 77,77\% xuống 53,24\%. pass@1 lấy trung bình theo bài, kể cả các bài có ít hơn chín PUT.
 
 \begin{table}[!htbp]
 \centering
-\caption[Điểm pass@k của mã Qwen trước và sau khi thêm test]{Điểm của cùng mã Qwen trước và sau khi thêm test trên 162 bài. Các cột pass@k tính theo phần trăm (\%), mức giảm tính bằng điểm phần trăm so với base test.}
+\caption[Điểm pass@k theo benchmark và mô hình]{Điểm pass@\(k\) (tính theo phần trăm) khi áp dụng từng bộ kiểm thử trên tập PUT cố định của mỗi mô hình. Cột PUT còn đạt tính trên toàn bộ tập bài của benchmark.}
 \label{tab:before-after-passk}
 \small
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrrr@{}}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrr@{}}
 \toprule
-\shortstack[l]{Nguồn\\sinh test} & Test thêm & \shortstack[r]{PUT\\còn đạt} & \shortstack[r]{pass@1\\(\%)} & \shortstack[r]{pass@5\\(\%)} & \shortstack[r]{pass@10\\(\%)} & \shortstack[r]{Mức giảm\\pass@1} \\
+Tập PUT & Bộ kiểm thử & PUT còn đạt & pass@1 & pass@5 & pass@9 \\
 \midrule
--- & Chỉ base test & 1.454 & 89,75 & 96,14 & 96,91 & -- \\
-\midrule
-Qwen & Naive LLM (baseline) & 1.364 & 84,20 & 94,00 & 95,06 & 5,56 \\
-     & ConceptTesting (đầy đủ) & 1.290 & 79,63 & 93,64 & 95,06 & 10,12 \\
-\midrule
-Gemini & Naive LLM (baseline) & 1.347 & 83,15 & 93,85 & 95,06 & 6,60 \\
-       & ConceptTesting (rút gọn) & 1.322 & 81,60 & 93,92 & 95,06 & 8,15 \\
-\midrule
-Cả hai & Naive LLM (baseline) & 1.336 & 82,47 & 93,85 & 95,06 & 7,28 \\
-       & ConceptTesting & \textbf{1.278} & \textbf{78,89} & \textbf{93,50} & 95,06 & \textbf{10,86} \\
+HumanEval, Qwen & Cơ sở & 1.345 & 92,71 & 98,75 & 99,34 \\
+HumanEval, Qwen & Cơ sở + Naive LLM & 1.283 & 88,36 & 96,64 & 98,03 \\
+HumanEval, Qwen & Cơ sở + ConceptTesting & 1.212 & 83,41 & 95,03 & 97,37 \\
+\addlinespace[2pt]
+HumanEval, DeepSeek & Cơ sở & 1.410 & 95,87 & 99,38 & 100,00 \\
+HumanEval, DeepSeek & Cơ sở + ConceptTesting & 1.247 & 84,82 & 96,09 & 97,53 \\
+\addlinespace[2pt]
+MBPP+, Qwen & Cơ sở & 2.561 & 77,77 & 84,72 & 86,51 \\
+MBPP+, Qwen & Cơ sở + Naive LLM & 1.748 & 53,24 & 66,07 & 68,91 \\
 \bottomrule
 \end{tabular*}
+
+\smallskip
+\parbox{\linewidth}{\footnotesize \textit{Ghi chú.} Trên HumanEval, pass@1 tính trên 164 bài của mỗi mô hình. Số bài đủ ít nhất năm và chín PUT lần lượt là 161 và 152 với Qwen, 163 và 162 với DeepSeek. Trên MBPP+, ba mẫu số tương ứng là 378, 357 và 341 bài.}
 \end{table}
 
-Trong 162 bài đủ mẫu, bộ kiểm thử cơ sở loại 166 PUT. Khi thêm bộ kiểm thử ConceptTesting đầy đủ do Qwen sinh, tổng số PUT bị loại tăng lên 330, làm pass@1 giảm 10,12 điểm phần trăm, từ 89,75\% xuống 79,63\%, còn pass@10 giảm từ 96,91\% xuống 95,06\%. Với Gemini ở cấu hình rút gọn, tổng số PUT bị loại là 298 và pass@1 giảm 8,15 điểm phần trăm xuống 81,60\%, cao hơn mức giảm 6,60 điểm phần trăm của Naive LLM cùng mô hình. Khi gộp hai bộ kiểm thử ConceptTesting của Qwen và Gemini, tổng số PUT bị loại tăng lên 342 và pass@1 còn 78,89\%, giảm 10,86 điểm phần trăm so với bộ cơ sở. Các bộ kiểm thử bổ sung vẫn để lại ít nhất một PUT đạt ở 154 trong 162 bài.
+Khi thêm ConceptTesting, số PUT bị loại qua cả hai bước tăng từ 105 lên 238 trên 1.450 PUT của Qwen, và từ 60 lên 223 trên 1.470 PUT của DeepSeek. Trên các bài đủ chín PUT, tỷ lệ bài còn ít nhất một lời giải đạt sau khi chấm với ConceptTesting là 97,37\% với Qwen và 97,53\% với DeepSeek (Bảng~\ref{tab:before-after-passk}).
 
-Có thể tính một khoảng điểm trên cả 164 bài, với năm và chín lời giải ở hai bài thiếu mẫu. Điểm pass@1 trên bộ kiểm thử cơ sở là 89,57\%. Với ConceptTesting dùng Qwen, điểm nằm trong khoảng 78,66\% đến 79,57\%. Khi gộp thêm bộ kiểm thử ConceptTesting do Gemini sinh, khoảng này là 77,93\% đến 78,83\%. Hai đầu khoảng ứng với giả định cả 11 PUT chưa chấm thêm đều trượt hoặc đều đạt. Vì hai bài thiếu mười lời giải, pass@10 trên cả 164 bài chưa xác định.
+\subsubsection{Độ nhạy với kiểu Boolean trên HumanEval}
 
-\subsection{Độ nhạy với quy ước về kiểu Boolean}
+Đề bài HumanEval/151 yêu cầu tính tổng bình phương của các số nguyên lẻ không âm. Python cho phép giá trị Boolean hoạt động như số nguyên trong phép tính, nhưng đề bài dùng từ “số” và không nói rõ cách xử lý Boolean. Với đầu vào \texttt{[True, False, True]}, chương trình tham chiếu trả 2. Chẳng hạn PUT 0 của Qwen trả 0 ở cả hai lượt.
 
-HumanEval/151 yêu cầu một danh sách số và để ngỏ việc danh sách có thể chứa Boolean. Với \texttt{[True, False, True]}, chương trình tham chiếu tính mỗi \texttt{True} là số 1 và trả 2. Một PUT trả 0 qua cả hai lượt. Cả ConceptTesting và Naive LLM dùng Qwen đều phát hiện mười PUT ở bài này qua đầu vào chứa Boolean. Khi bỏ những ca kiểm thử có đầu vào chứa Boolean ở bài này, bộ kiểm thử ConceptTesting do Qwen sinh phát hiện 154 PUT với pass@1 là 80,25\%, giảm 9,51 điểm phần trăm so với base test. Nếu gộp thêm bộ kiểm thử ConceptTesting do Gemini sinh và áp dụng cùng điều kiện loại đầu vào, số phát hiện là 166 PUT và pass@1 giảm 10,25 điểm phần trăm, xuống 79,51\% trên cùng 162 bài.
-
-Ở nhóm bài có cùng số mẫu, mức giảm pass@1 phản ánh số PUT bị phát hiện thêm. Các mô hình sinh test được xem một phần mã Qwen khi chọn input, nên kết quả trên tập mã đó phụ thuộc vào các cách cài đặt đã quan sát. Mục~\ref{sec:cross-model-evaluation} đánh giá lại các input đã chọn trên mã do mô hình khác sinh.
+Trên mỗi tập Qwen và DeepSeek, chín PUT của bài này chỉ bị phát hiện bởi đầu vào có chứa Boolean. Khi bỏ những phát hiện phụ thuộc vào các đầu vào đó ở riêng bài HumanEval/151, ConceptTesting còn phát hiện 124/1.345 PUT với Qwen và 154/1.410 PUT với DeepSeek. Trên cùng 164 bài, pass@1 sau khi bổ sung ConceptTesting khi đó là 84,02\% và 85,43\%. Phép tính lại cho thấy mức ảnh hưởng của cách diễn giải đặc tả ở một bài cụ thể.

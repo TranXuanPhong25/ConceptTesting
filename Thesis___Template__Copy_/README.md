@@ -2,17 +2,19 @@
 
 [Mở bản PDF](thesis.pdf) · [Sửa bản LaTeX](thesis.tex)
 
-[Dữ liệu và cách tái lập Naive LLM trên HumanEval Full164](../src/results/plain-full164/README.md)
+[Dữ liệu thực nghiệm](../src/results/README.md)
 
-Chương 1 giới thiệu bài toán và hướng tiếp cận. Chương 2 trình bày sinh mã bằng LLM, các tiêu chí kiểm thử, tự động sinh ca kiểm thử và các nghiên cứu liên quan. Chương 3 giải thích cách ConceptTesting dùng tiêu chí để xây dựng concept và sinh ca kiểm thử. Chương 4 đối chiếu kết quả của bộ kiểm thử hợp nhất trên HumanEval và MBPP+, khảo sát các cấu hình ablation và chấm lại mã GPT-6 Luna, Flint, GPT-4o.
+Chương 1 giới thiệu bài toán và hướng tiếp cận. Chương 2 trình bày sinh mã bằng LLM, các tiêu chí kiểm thử và các nghiên cứu liên quan. Chương 3 giải thích cách ConceptTesting xây dựng concept và sinh ca kiểm thử. Chương 4 trình bày kết quả phát hiện sai khác, pass@k, độ phủ và ablation.
 
 Cấu hình đầy đủ của ConceptTesting gồm EP/BVA, DT và ControlFlow. EP và BVA dùng chung một nhánh. Naive LLM đứng riêng làm baseline. Danh mục tài liệu tham khảo chỉ gồm công bố và tài liệu chính thức bên ngoài.
 
-Chương 3 mô tả hai nhánh EP/BVA và DT sinh đầu vào trước, sau đó ControlFlow trace các đầu vào này trên PUT để cập nhật mốc C1/C2 và sinh ca bổ sung. Kết quả chính trên HumanEval với Qwen dùng cấu hình tuần tự này. Các cấu hình một lượt và hợp với ControlFlow sinh độc lập được trình bày trong phần ablation.
+EP/BVA và DT sinh đầu vào trước. ControlFlow đọc trực tiếp các bộ đối số của hai pha để đo C1/C2 trên PUT và sinh thêm đầu vào. Oracle gán đáp án cho bộ kiểm thử bổ sung. Phần ablation khảo sát ảnh hưởng của lượt sinh, dữ liệu phản hồi, mã PUT và nghĩa vụ theo đặc tả.
 
-Phần chuẩn bị dữ liệu trình bày ý tưởng sinh PUT, lọc trùng AST, chạy base test và lưu tập PUT theo task. Sơ đồ quy trình bắt đầu từ ngữ cảnh và tập PUT đã chuẩn bị. Phần này cũng giải thích prompt theo lô khác với cách lấy completion độc lập của HumanEval chuẩn, cùng lý do chọn tập MBPP+ 164 task và giới hạn về phân bố bài.
+Mỗi lượt sinh PUT yêu cầu tối đa bốn lời giải và mỗi bài có tối đa bốn lần gọi. Quá trình giữ cả lời giải trùng và dừng khi đủ chín PUT hoặc hết lượt. Bước sàng lọc dùng bộ kiểm thử gốc của HumanEval hoặc các ca cơ sở đi kèm MBPP+ v0.2.0. Oracle HumanEval dùng contract và lời giải tham chiếu của HumanEval+ v0.1.10.
 
-Phần coverage đối chiếu bộ kiểm thử hợp nhất với base test và Naive LLM trên cùng tập PUT. Các bảng ghi số PUT đạt 100%, trên 95%, p10/p25/p90 và số PUT tăng phủ cho C1 và C2. PUT không có nhánh được báo ngoài mẫu số C2.
+Các bảng độ phủ dùng dấu vết trên cùng tập PUT khi chạy bộ kiểm thử cơ sở và khi bổ sung các đầu vào đã qua oracle. Chỉ số C2 tính trên PUT có nhánh.
+
+Kết quả và cấu hình đã lưu trên Prefect. [ConceptTesting Qwen](http://127.0.0.1:4200/runs/flow-run/35ce674c-29f1-4187-ac63-5321fbd7561e) · [ConceptTesting DeepSeek](http://127.0.0.1:4200/runs/flow-run/532f7b07-9f53-40f8-a406-9ff837db16bd) · [Pass@k và độ phủ](http://127.0.0.1:4200/runs/flow-run/9fe276ff-63f5-4f54-a15d-ea6afdb976d9)
 
 ## Sơ đồ
 
@@ -20,8 +22,8 @@ Các sơ đồ PlantUML dùng tông xám theo [thesis-style.iuml](diagrams/thesi
 
 | Sơ đồ | Bản để đọc | Nguồn chỉnh sửa |
 |---|---|---|
-| Đồ thị luồng điều khiển (CFG) | [PDF](diagrams/cfg.pdf) | [PlantUML](diagrams/cfg.puml) |
-| Tổng quan ConceptTesting | [Hình 3.1](diagrams/pipeline.pdf) | [PlantUML](diagrams/pipeline.puml) |
+| Đồ thị luồng điều khiển (CFG) | [PDF](diagrams/cfg.pdf) | [SVG](diagrams/cfg.svg) |
+| Tổng quan ConceptTesting | [Hình 3.2](diagrams/pipeline.pdf) | [PlantUML](diagrams/pipeline.puml) |
 | Ngữ cảnh chung EP/BVA và DT | [PDF](diagrams/ep-bva.pdf) | [PlantUML](diagrams/ep-bva.puml) |
 | Luồng sinh hai lượt của EP/BVA và DT | [PDF](diagrams/ep-bva-dt-flow.pdf) | [PlantUML](diagrams/ep-bva-dt-flow.puml) |
 | Ngữ cảnh ControlFlow | [PDF](diagrams/control-flow-context.pdf) | [PlantUML](diagrams/control-flow-context.puml) |
