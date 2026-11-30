@@ -1,46 +1,26 @@
 \chapter{Thực nghiệm và đánh giá}
 \label{chap:experiment}
 
-Chương này đánh giá khả năng phát hiện sai khác của ConceptTesting trên các lời giải đã vượt bộ kiểm thử cơ sở. Hai câu hỏi nghiên cứu định hướng việc đánh giá kết quả chung và đóng góp của từng pha.
+Chương này đánh giá khả năng phát hiện sai khác của ConceptTesting trên các lời giải đã vượt bộ kiểm thử cơ sở. Hai câu hỏi nghiên cứu định hướng toàn bộ quá trình phân tích:
 
 \begin{description}
-    \item[RQ1.] Bộ kiểm thử được tăng cường phát hiện thêm bao nhiêu PUT có sai khác, và pass@\(k\) cùng độ phủ C1/C2 thay đổi thế nào so với bộ kiểm thử cơ sở và Naive LLM?
+    \item[RQ1.] Bộ kiểm thử được tăng cường phát hiện thêm bao nhiêu PUT có sai khác, và chỉ số pass@\(k\) thay đổi thế nào so với bộ kiểm thử cơ sở và Naive LLM?
     \item[RQ2.] Các pha kiểm thử, lượt sinh bổ sung và thông tin trong lời nhắc ảnh hưởng như thế nào đến số PUT phát hiện được?
 \end{description}
+
+Câu hỏi RQ1 đánh giá hiệu quả ở mức toàn bộ bộ kiểm thử được tăng cường khi đối chiếu với bộ kiểm thử cơ sở, Naive LLM và công cụ tìm kiếm Pynguin có hỗ trợ LLM. Câu hỏi RQ2 tách riêng đóng góp của từng pha (EP/BVA, DT, ControlFlow), lượt sinh thứ hai, mã nguồn PUT và cơ chế nghĩa vụ theo đặc tả, đồng thời đặt kết quả cạnh chi phí gọi mô hình.
 
 \section{Thiết kế thực nghiệm}
 \label{sec:experiment-data}
 
-\subsection{Các nhóm thực nghiệm}
-
-Bảng~\ref{tab:experiment-design} trình bày đơn vị đối chiếu của từng phép đo. Các mô hình dùng tập lời giải riêng. Phép so sánh trực tiếp giữa hai cách sinh ca kiểm thử lấy cùng tập PUT của Qwen và giữ nguyên quy tắc chấm.
-
-\begin{table}[!htbp]
-\centering
-\caption{Thiết kế các nhóm thực nghiệm đánh giá ConceptTesting}
-\label{tab:experiment-design}
-\small
-\begin{tabular}{@{}p{.21\linewidth}p{.31\linewidth}p{.40\linewidth}@{}}
-\toprule
-Nhóm & Tập mã và cấu hình & Phép đo \\
-\midrule
-Kết quả tổng thể & HumanEval và MBPP+, mỗi mô hình có tập PUT riêng & Số PUT có sai khác, số bài có phát hiện, số đầu vào qua oracle, pass@\(k\) và độ phủ C1/C2. \\
-\addlinespace[3pt]
-Đối sánh Naive LLM & Cùng tập PUT HumanEval của Qwen, dùng chung oracle và bộ chấm & Số PUT phát hiện trùng và riêng, pass@\(k\), độ phủ và lượng token ghi nhận. \\
-\addlinespace[3pt]
-Tìm kiếm bằng Pynguin & Cùng tập PUT HumanEval của Qwen, cấu hình oracle và ngưỡng chạy riêng & Số PUT được chấm đủ và số sai khác xác nhận từ các đầu vào do Pynguin trích được. \\
-\addlinespace[3pt]
-Đánh giá thành phần & HumanEval của Qwen và DeepSeek. Ablation dùng Qwen & Đóng góp của từng pha, lượt sinh, mã PUT và nghĩa vụ theo đặc tả. \\
-\bottomrule
-\end{tabular}
-\end{table}
-
 \subsection{Benchmark và cách chuẩn bị tập PUT}
 \label{sec:put-generation}
 
-Thực nghiệm sử dụng 164 bài HumanEval~\cite{chen2021evaluating} và 378 bài MBPP+ v0.2.0~\cite{austin2021program,mbppplusRelease}. Trên HumanEval, bước sàng lọc PUT dùng bộ kiểm thử gốc của OpenAI. Oracle dùng chương trình tham chiếu và contract thực thi từ HumanEval+ v0.1.10~\cite{liu2023evalplus}. Trên MBPP+\label{sec:mbpp-base-screening}, bước sàng lọc dùng các ca kiểm thử cơ sở công khai đi kèm bản phát hành. Oracle dùng chương trình tham chiếu của cùng bản phát hành. Các bài MBPP+ trong thực nghiệm không có contract thực thi.
+Thực nghiệm sử dụng 164 bài HumanEval~\cite{chen2021evaluating} và 378 bài MBPP+ v0.2.0~\cite{austin2021program,mbppplusRelease}. Trên HumanEval, bước sàng lọc PUT dùng bộ kiểm thử gốc của OpenAI, còn oracle dùng chương trình tham chiếu và contract đầu vào thực thi từ HumanEval+ v0.1.10~\cite{liu2023evalplus}. Trên MBPP+\label{sec:mbpp-base-screening}, cả bước sàng lọc lẫn oracle đều dùng bộ kiểm thử cơ sở công khai và chương trình tham chiếu đi kèm bản phát hành v0.2.0; các bài MBPP+ trong thực nghiệm không có contract thực thi. Xét chữ ký hàm, 164 bài HumanEval gồm 120 bài có một tham số, 39 bài có hai tham số và năm bài có ba tham số; trong 378 bài MBPP+, các số tương ứng là 253, 103 và 21 bài, cùng một bài có bốn tham số. Không bài nào trong hai benchmark có trên bốn tham số.
 
-Mỗi mô hình nhận đặc tả và khai báo hàm của từng bài để sinh lời giải Python. Mỗi lần gọi yêu cầu tối đa bốn lời giải, mỗi lời giải gồm mã nguồn và mô tả ngắn về cách làm. Một bài có tối đa bốn lần gọi, tính cả lần thử lại khi yêu cầu gặp lỗi. Hệ thống phân tích cú pháp và kiểm tra hàm cần gọi, giữ cả những lời giải trùng mã, rồi dừng khi thu đủ chín lời giải hoặc chạm trần lượt gọi. Sau bước sinh, mỗi lời giải được gán một mã PUT và chạy bộ kiểm thử cơ sở trong môi trường cô lập, với giới hạn tám giây trên mỗi PUT. Chỉ những PUT vượt bộ kiểm thử cơ sở mới được dùng để sinh và chấm các ca kiểm thử bổ sung.
+Quy trình đánh giá gốc của HumanEval lấy mẫu nhiều lần độc lập từ cùng một lời nhắc (chẳng hạn \(n = 200\) lời giải đơn lẻ cho mỗi bài~\cite{chen2021evaluating,openaiHumanEvalScoring}), dựa vào độ ngẫu nhiên của quá trình giải mã để quan sát biến thiên đầu ra của mô hình khi ước lượng pass@\(k\). Cách lấy mẫu lặp lại hàng trăm lần này tốn chi phí suy luận lớn khi áp dụng cho nhiều mô hình trên cả hai benchmark, nên khóa luận giữ nguyên tập bài nhưng chuẩn bị tập PUT theo hướng chủ động tạo biến thiên trong ngân sách gọi nhỏ, tách riêng theo từng mô hình.
+
+Cụ thể, thay vì gọi lặp lại hàng trăm lần để sinh từng lời giải đơn lẻ, mỗi lượt gọi yêu cầu mô hình đề xuất đồng thời tối đa bốn lời giải Python hợp lý nhất từ đặc tả và khai báo hàm, kèm một mô tả ngắn về hướng tiếp cận trước mã nguồn của từng lời giải. Cách yêu cầu này khuyến khích mô hình chủ động trình bày nhiều phương án cài đặt tự nhiên ngay trong một phản hồi mà không ép đa dạng thuật toán gượng ép. Giữa các lượt gọi, quy trình giữ nhiệt độ lấy mẫu cao (\texttt{temperature = 0,9}) và thay đổi hạt giống ngẫu nhiên (\texttt{seed}) ở mỗi lượt, với tối đa bốn lần gọi mỗi bài tính cả lần thử lại khi gặp lỗi. Bước chuẩn bị phân tích cú pháp, kiểm tra hàm cần gọi, giữ cả những lời giải trùng mã, rồi dừng khi thu đủ chín lời giải hoặc chạm trần lượt gọi. Sau đó, từng lời giải được gán mã PUT và chạy bộ kiểm thử cơ sở trong môi trường cô lập với giới hạn tám giây mỗi PUT; chỉ những PUT vượt bộ kiểm thử cơ sở mới được đưa vào bước sinh và chấm ca kiểm thử bổ sung.
 
 % Nguồn: config_snapshot.json và cohort.json trong runtime của từng run ConceptTesting.
 \begin{table}[!htbp]
@@ -59,13 +39,11 @@ GLM 5.3 Flash & 1.399/1.475 (164 bài) & 2.938/3.400 (357 bài) \\
 \end{tabular*}
 \end{table}
 
-Mỗi mô hình sinh một tập PUT riêng cho từng benchmark (Bảng~\ref{tab:base-screen}). Những bài không còn PUT đạt bộ kiểm thử cơ sở được bỏ qua ở bước sinh ca kiểm thử.
-
-Lượt sinh PUT đặt \texttt{temperature = 0,9}. Trần đầu ra của Qwen là 4.072 token mỗi lần gọi. DeepSeek và GLM dùng 8.192 token trên HumanEval và 16.384 token trên MBPP+. Riêng bài HumanEval/132 của DeepSeek được sinh lại với trần 16.384 token vì lần sinh ban đầu không giữ được PUT nào.
+Mỗi mô hình có một tập PUT riêng cho từng benchmark (Bảng~\ref{tab:base-screen}). Những bài không còn PUT vượt bộ kiểm thử cơ sở được bỏ qua ở bước sinh ca kiểm thử.
 
 \subsubsection{Phân bố số lời giải và kết quả sàng lọc}
 
-Mục tiêu chín lời giải áp dụng trước bước chạy bộ kiểm thử cơ sở. Ví dụ, Qwen thu đủ chín lời giải ở 152/164 bài HumanEval, và 341/378 bài MBPP+. Số bài đủ chín lời giải quyết định mẫu số của pass@9 ở Bảng~\ref{tab:before-after-passk}. Cơ chế giữ mã trùng cũng ảnh hưởng đến cách tính: hai lời giải trùng hoàn toàn vẫn có hai mã PUT. Bảng~\ref{tab:put-screening-detail} ghi số lời giải trùng nguyên văn sau bản đầu tiên trong từng bài, cùng số PUT bị loại theo từng nguyên nhân.
+Mục tiêu chín lời giải áp dụng trước khi chạy bộ kiểm thử cơ sở. Chẳng hạn, Qwen thu đủ chín lời giải ở 152/164 bài HumanEval và 341/378 bài MBPP+; số bài đủ chín PUT quyết định mẫu số của pass@9 ở Bảng~\ref{tab:before-after-passk}. Vì quy trình giữ nguyên các lời giải trùng mã, hai lời giải giống hệt nhau vẫn mang hai mã PUT riêng. Bảng~\ref{tab:put-screening-detail} tổng hợp số bài đủ chín PUT, số lời giải trùng nguyên văn sau bản đầu tiên trong cùng bài và số PUT bị loại theo từng nguyên nhân.
 
 \begin{table}[!htbp]
 \centering
@@ -88,87 +66,117 @@ MBPP+ & GLM & 376 & 166 & 393 & 62 & 7 \\
 \end{tabular*}
 \end{table}
 
-Đếm theo mã nguồn nguyên văn giúp thấy số lượt trả về cùng lời giải. Chỉ số này không gộp các chương trình khác văn bản nhưng tương đương về chức năng. Các tỷ lệ phát hiện và pass@\(k\) trong chương giữ đơn vị PUT theo thiết kế sinh mẫu, vì vậy một cách cài đặt lặp lại có thể góp nhiều quan sát.
+Đếm theo mã nguồn nguyên văn cho thấy tần suất mô hình lặp lại đúng cùng một lời giải, nhưng không gộp các chương trình khác văn bản mà tương đương chức năng. Các tỷ lệ phát hiện và pass@\(k\) trong chương giữ đơn vị PUT theo thiết kế lấy mẫu này, nên một cách cài đặt lặp lại có thể đóng góp nhiều quan sát.
 
-\subsection{Cấu hình sinh ca kiểm thử và đối sánh}
-\label{sec:experiment-design}
+\subsection{Các phương pháp đối sánh và biến thể ablation}
+\label{sec:baselines-ablation}
 
-Với ConceptTesting, mỗi mô hình sinh ca kiểm thử trên tập PUT của chính nó. HumanEval và MBPP+ dùng chung quy trình sinh và chấm ở Chương~\ref{chap:method}. ControlFlow đọc trực tiếp các bộ đối số đã giải mã và kiểm tra chữ ký từ tệp \texttt{inputs.json} của EP/BVA và DT. Pha này đo dấu vết trên PUT và sinh thêm đầu vào. Kết quả lọc của oracle trong \texttt{oracle\_valid.json} được dùng ở bước chấm.
-
-EP/BVA và DT dùng tối đa 20 đầu vào mỗi lượt cho từng pha. ControlFlow giữ tối đa 20 đầu vào do LLM sinh mỗi bài, kèm mẫu từ Hypothesis khi có khai báo miền. Cấu hình sinh ca kiểm thử đặt \texttt{temperature = 0,7} và seed sinh \texttt{314159} khi nhà cung cấp nhận seed. Oracle và bộ chấm dùng seed \texttt{271828}. Qwen dùng trọng số \nolinkurl{QuantTrio/Qwen3.5-27B-AWQ} phục vụ qua vLLM. DeepSeek V4 Flash và GLM 5.3 Flash dùng OpenRouter qua Baidu và Relace, với mức suy luận \texttt{high}.
+Bảng~\ref{tab:experiment-design} tóm tắt bốn nhóm thực nghiệm cùng đơn vị đối chiếu tương ứng. Mỗi mô hình dùng tập lời giải riêng, còn phép so sánh trực tiếp giữa hai cách sinh ca kiểm thử giữ cố định cùng tập PUT của Qwen và cùng quy tắc chấm.
 
 \begin{table}[!htbp]
 \centering
-\caption[Ngân sách token khi sinh ca kiểm thử]{Trần token mỗi lần gọi theo cấu hình sinh ca kiểm thử. Cột ngữ cảnh ghi giới hạn cấu hình phía gọi mô hình.}
-\label{tab:experiment-budgets}
-\footnotesize
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}p{.36\linewidth}lrrr@{}}
+\caption{Thiết kế các nhóm thực nghiệm đánh giá ConceptTesting}
+\label{tab:experiment-design}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{.21\linewidth}>{\raggedright\arraybackslash}p{.32\linewidth}>{\raggedright\arraybackslash}p{.40\linewidth}@{}}
 \toprule
-Cấu hình & Benchmark & Lời nhắc & Đầu ra & Ngữ cảnh \\
+Nhóm & Tập mã và cấu hình & Phép đo \\
 \midrule
-ConceptTesting với Qwen & HumanEval & 30.000 & 10.000 & 40.128 \\
-ConceptTesting với Qwen & MBPP+ & 30.000 & 10.000 & 40.128 \\
-Tiếp tục sinh ControlFlow với Qwen & MBPP+ & 10.352 & 10.000 & 20.480 \\
-ConceptTesting với DeepSeek và GLM & Cả hai & 30.000 & 65.536 & 95.664 \\
-Naive LLM với Qwen & HumanEval & -- & 4.096 & 12.288 \\
-Naive LLM với Qwen & MBPP+ & -- & 6.144 & 40.960 \\
+Kết quả tổng thể (RQ1) & HumanEval và MBPP+, mỗi mô hình có tập PUT riêng & Số PUT có sai khác, số bài có phát hiện, số đầu vào qua oracle và pass@\(k\). \\
+\addlinespace[3pt]
+Đối sánh Naive LLM & Cùng tập PUT HumanEval và MBPP+ của Qwen, dùng chung oracle và bộ chấm & Số PUT phát hiện trùng và riêng (HumanEval), tổng số PUT phát hiện, pass@\(k\) và lượng token ghi nhận. \\
+\addlinespace[3pt]
+Tìm kiếm bằng Pynguin & Cùng tập PUT HumanEval của Qwen, cấu hình oracle và ngưỡng chạy riêng & Số PUT được chấm đủ và số sai khác xác nhận từ các đầu vào do Pynguin trích được. \\
+\addlinespace[3pt]
+Đánh giá thành phần (RQ2) & Đóng góp từng pha trên HumanEval và MBPP+ (ba mô hình); phân rã lỗi và ablation trên HumanEval & Đóng góp của từng pha, lượt sinh, mã PUT và nghĩa vụ theo đặc tả; kèm chi phí token. \\
 \bottomrule
-\end{tabular*}
-\smallskip
-
-\parbox{\linewidth}{\footnotesize \textit{Ghi chú.} Với Naive LLM, ngân sách lời nhắc được tính từ cửa sổ ngữ cảnh và phần dành cho đầu ra.}
+\end{tabular}
 \end{table}
 
-Naive LLM dùng cùng đặc tả, bộ kiểm thử cơ sở và mã PUT như ConceptTesting để yêu cầu mô hình sinh trực tiếp tối đa 20 đầu vào mỗi bài trong một lượt. Phép đối chiếu trực tiếp dùng Qwen trên cùng tập PUT, cùng oracle và ngưỡng chấm. Chênh lệch giữa hai cấu hình phản ánh cả cách sinh lẫn ngân sách (Bảng~\ref{tab:experiment-budgets}).
+Các phương pháp và biến thể tham gia thực nghiệm gồm bốn nhóm cấu hình:
+\begin{itemize}
+    \item \textbf{ConceptTesting (đầy đủ):} phối hợp ba pha EP/BVA, DT và ControlFlow theo quy trình Chương~\ref{chap:method}; mỗi mô hình sinh ca kiểm thử trên tập PUT của chính nó.
+    \item \textbf{Naive LLM:} nhận cùng đặc tả, bộ kiểm thử cơ sở và mã PUT như ConceptTesting để yêu cầu mô hình sinh trực tiếp tối đa 20 đầu vào mỗi bài trong một lượt. Phép đối sánh trực tiếp dùng Qwen trên cùng tập PUT, cùng oracle và cùng ngưỡng chấm; chênh lệch giữa hai cấu hình phản ánh cả cách sinh lẫn ngân sách gọi mô hình.
+    \item \textbf{Pynguin LLDYNAMOSA (có hỗ trợ LLM):} chạy công cụ Pynguin~\cite{pynguinDocs} kết hợp GLM~5.3 Flash hỗ trợ thuật toán tìm kiếm \mbox{LLDYNAMOSA} trên đúng 1.450 PUT thuộc 164 bài HumanEval của Qwen, với thời gian tìm kiếm 120 giây mỗi PUT và tối đa một yêu cầu LLM mỗi PUT. Các bộ đối số được trích từ bộ kiểm thử pytest của từng PUT, lọc qua oracle tham chiếu HumanEval+ v0.1.10 ở ngưỡng hai giây mỗi đầu vào rồi gộp theo bài để chấm trên tập PUT của bài đó.
+    \item \textbf{Các biến thể ablation (trên 1.345 PUT HumanEval của Qwen):} gồm năm biến thể thay đổi từng yếu tố trong khi giữ nguyên các phần còn lại: cắt lượt hai của EP/BVA, cắt lượt hai của DT, cắt lượt dựng đầu vào của ControlFlow, ẩn mã PUT ở cả EP/BVA và DT (giữ hai lượt), và biến thể ControlFlow chỉ dùng đích C1/C2 (bỏ sinh, kiểm tra và lấy mẫu theo nghĩa vụ đặc tả).
+\end{itemize}
 
-\subsection{Quy tắc chấm và độ đo}
+\subsection{Cấu hình sinh ca kiểm thử và ngân sách}
+\label{sec:experiment-design}
+
+Cả HumanEval và MBPP+ dùng chung quy trình sinh và chấm ở Chương~\ref{chap:method}. ControlFlow đọc trực tiếp các bộ đối số đã giải mã và kiểm tra chữ ký từ EP/BVA và DT để đo dấu vết trên PUT trước khi sinh thêm đầu vào, còn bước chấm chỉ sử dụng các đầu vào đã vượt qua bộ lọc oracle.
+
+Hạn mức sinh đặt tối đa 20 đầu vào mỗi lượt cho EP/BVA và DT (tổng tối đa 40 đầu vào mỗi pha), và tối đa 20 đầu vào do LLM sinh cho ControlFlow (kèm mẫu Hypothesis khi có khai báo miền, với tối đa 32 lượt rút mẫu trong hai giây mỗi nghĩa vụ và trần 64 lượt quan sát dấu vết). Trong danh mục concept, biên rời rạc giới hạn tối đa 16 mốc, bảng quyết định giới hạn tối đa bốn điều kiện Boolean, còn ControlFlow chọn luân phiên tối đa sáu đích C1/C2 và đề xuất tối đa sáu concept nghĩa vụ mỗi bài (chạy lại tối đa 300 lời gọi cơ sở khi thiếu dấu vết). Mức 20 đầu vào mỗi lượt giữ ngân sách gọn để mô hình tập trung vào các ứng viên phân biệt hành vi thay vì lặp lại biến thể thừa, giúp kiểm soát độ dài đầu ra khi đưa lại vào lượt hai và phù hợp với số chiều tham số nhỏ (từ một đến bốn tham số) của hai benchmark.
+
+Cấu hình sinh đặt \texttt{temperature = 0,7} và seed \texttt{314159} khi nhà cung cấp hỗ trợ; oracle và bộ chấm dùng seed \texttt{271828}. Qwen dùng trọng số \nolinkurl{QuantTrio/Qwen3.5-27B-AWQ} phục vụ qua vLLM; DeepSeek V4 Flash và GLM 5.3 Flash gọi qua OpenRouter (nhà cung cấp Baidu và Relace) ở mức suy luận \texttt{high}.
+
+\section{Quy tắc chấm và độ đo}
 \label{sec:evaluation-metrics}
 
-Oracle kiểm tra chữ ký và contract nếu benchmark cung cấp, chạy chương trình tham chiếu một lượt để lấy đáp án và loại lời gọi trùng bộ kiểm thử cơ sở. Các đầu vào qua oracle được chạy trên PUT trong sandbox Linux, với giới hạn tám giây mỗi đầu vào. Khi PUT trả sai giá trị, phát sinh ngoại lệ hoặc quá giờ, bộ chấm chạy lại cùng đầu vào với cùng seed. Một PUT được tính là có sai khác đã xác nhận nếu ít nhất một đầu vào làm nó thất bại ở cả hai lượt. Số PUT được tính theo cặp mã bài và mã PUT, nên một PUT bị phát hiện bởi nhiều đầu vào hoặc nhiều pha vẫn chỉ được đếm một lần.
+Oracle kiểm tra chữ ký và contract đầu vào (nếu benchmark cung cấp), chạy chương trình tham chiếu một lượt để lấy đáp án và loại các lời gọi trùng bộ kiểm thử cơ sở. Các đầu vào qua oracle được chạy trên từng PUT trong sandbox Linux với giới hạn tám giây mỗi đầu vào. Khi lượt chạy đầu trả sai giá trị, phát sinh ngoại lệ hoặc quá giờ, bộ chấm chạy lại đúng đầu vào đó với cùng seed để xác nhận. Một PUT được ghi nhận có sai khác xác nhận nếu có ít nhất một đầu vào làm nó thất bại ở cả hai lượt.
 
-Tỷ lệ phát hiện lấy số PUT có sai khác đã xác nhận chia cho số PUT vượt bộ kiểm thử cơ sở. Số đầu vào qua oracle được báo riêng. Một bài có thể có PUT vượt bộ kiểm thử cơ sở nhưng không nhận được đầu vào bổ sung hợp lệ. Khi đó các PUT này vẫn nằm trong mẫu số tỷ lệ phát hiện.
+Để phân loại sai khác của từng PUT, bước tổng hợp đọc cặp trạng thái giữa lượt chấm đầu và lượt xác nhận. Khi nhiều đầu vào cùng phát hiện một PUT, thứ tự ưu tiên lần lượt là hai lượt cùng sai giá trị, hai lượt cùng phát sinh ngoại lệ, rồi hai lượt cùng quá giờ; trường hợp chỉ có cặp thất bại khác loại được ghi riêng. Các nhóm kết quả trong chương đều có ít nhất một cặp cùng loại. Khi một PUT bị cả hai bộ kiểm thử đối sánh phát hiện, bảng giao dùng loại sai khác ghi nhận từ ConceptTesting.
 
-Độ phủ câu lệnh (C1) và độ phủ nhánh (C2) được đo bằng \textit{coverage.py} 7.17.0~\cite{coverageBranchDocs}. Trên từng PUT, phép đo gộp dấu vết của bộ kiểm thử cơ sở với dấu vết khi chạy các đầu vào đã qua oracle, theo giới hạn tám giây mỗi đầu vào. C1 tính trên dòng thực thi và C2 tính trên cạnh đi ra từ các điểm có nhiều lối rẽ. Tỷ lệ trung bình lấy theo PUT có nghĩa vụ phủ tương ứng. Mẫu số C2 gồm các PUT có nhánh.
+Thực nghiệm sử dụng ba độ đo bổ trợ nhau:
+\begin{itemize}
+    \item \textbf{Số PUT phát hiện và tỷ lệ phát hiện:} tiếp nối ký hiệu ở Chương~\ref{chap:introduction}, gọi \(P_{\mathrm{base}}=\bigcup_{i=1}^{K} P_{\mathrm{base},i}\) là tập PUT vượt bộ kiểm thử cơ sở (\(|P_{\mathrm{base}}|=N-n_0\)), và \(P_{\mathrm{fail}}(T)\subseteq P_{\mathrm{base}}\) là tập các PUT bị ít nhất một đầu vào hợp lệ của bộ kiểm thử bổ sung \(T\) làm thất bại. Số PUT phát hiện và tỷ lệ phát hiện là:
+    \[
+      D(T)=|P_{\mathrm{fail}}(T)|,
+      \qquad
+      \rho(T)=\frac{D(T)}{|P_{\mathrm{base}}|}\times 100\%,
+    \]
+    trong đó \(D(T_1)=n_1-n_0\) khi \(T\) là bộ kiểm thử bổ sung \(T_1\). Những bài có PUT vượt bộ cơ sở nhưng không nhận được đầu vào hợp lệ vẫn giữ trong mẫu số \(|P_{\mathrm{base}}|\); số đầu vào qua oracle được báo riêng.
+    \item \textbf{Chỉ số pass@\(k\):} quy đổi kết quả chấm theo công thức của Chen và cộng sự~\cite{chen2021evaluating,openaiHumanEvalScoring}. Với bài \(i\), \(n_i\) là số PUT đã sinh (\(\sum_{i=1}^{K} n_i = N\)), \(c_i\) là số PUT vượt bộ kiểm thử đang xét, và \(\mathcal{B}_k\) là tập các bài có ít nhất \(k\) PUT:
+    \[
+      \mathrm{pass@}k=\frac{1}{|\mathcal{B}_k|}\sum_{i\in \mathcal{B}_k}
+      \left(1-\frac{\binom{n_i-c_i}{k}}{\binom{n_i}{k}}\right),
+    \]
+    trong đó số hạng tổ hợp bằng 0 khi \(n_i - c_i < k\). Cùng một tập \(\mathcal{B}_k\) được dùng để đối chiếu trước và sau khi bổ sung ca kiểm thử cho từng mô hình. Do giữ các lời giải trùng, giá trị pass@\(k\) phản ánh tác động của bộ kiểm thử trên tập lời giải đã sinh theo lô.
+    \item \textbf{Chi phí sinh ca kiểm thử:} đo bằng số lượt gọi mô hình, số phản hồi nhận được và tổng lượng token lời nhắc, token đầu ra mà API báo cho các phản hồi. Các lượt gọi chưa nhận phản hồi vẫn giữ trong mẫu số lượt gọi với lượng token chưa xác định.
+\end{itemize}
 
-Khóa luận quy đổi kết quả chấm thành chỉ số pass@\(k\) theo công thức của Chen và cộng sự~\cite{chen2021evaluating,openaiHumanEvalScoring}. Với bài \(i\), \(n_i\) là số PUT đã sinh và \(c_i\) là số PUT vượt bộ kiểm thử đang xét. Tập \(T_k\) gồm các bài có ít nhất \(k\) PUT.
-\[
-  \mathrm{pass@}k=\frac{1}{|T_k|}\sum_{i\in T_k}
-  \left(1-\frac{\binom{n_i-c_i}{k}}{\binom{n_i}{k}}\right).
-\]
-Khi \(n_i-c_i<k\), xác suất chọn trúng toàn PUT trượt bằng 0. Cùng một \(T_k\) được dùng để so điểm trước và sau khi bổ sung ca kiểm thử của từng mô hình. Việc giữ các lời giải trùng khiến điểm chịu ảnh hưởng bởi số lần một cách cài đặt xuất hiện trong tập PUT. Các giá trị pass@\(k\) ở đây mô tả tác động của bộ kiểm thử trên tập lời giải đã sinh theo lô.
-
-\section{Kết quả tổng thể và so sánh với Naive LLM}
+\section{Kết quả tổng thể và đối chiếu}
 \label{sec:overall-results}
 
-\subsection{Số PUT phát hiện thêm}
+\subsection{Tổng quan kết quả phát hiện lời giải sai}
 \label{sec:detection-overall}
 
-Trên HumanEval, ConceptTesting phát hiện sai khác lặp lại ở 133/1.345 PUT của Qwen và 163/1.410 PUT của DeepSeek. Cả hai tập được chấm trên 163 bài có PUT vượt bộ kiểm thử cơ sở. Bài HumanEval/145 được bỏ qua ở cả hai tập vì không có PUT vượt bước sàng lọc. Bảng~\ref{tab:overall-comparison} tổng hợp các cấu hình có kết quả chấm đầy đủ trên từng tập PUT.
+Bảng~\ref{tab:overall-comparison} tổng hợp kết quả phát hiện PUT có sai khác lặp lại của ConceptTesting trên cả ba mô hình ở HumanEval và MBPP+, đặt cạnh hai phương pháp đối sánh Naive LLM và Pynguin trên cùng tập PUT của Qwen (riêng bài HumanEval/145 không có PUT vượt bước sàng lọc ở Qwen và DeepSeek nên hai tập này chấm trên 163 bài).
 
-% Prefect: ConceptTesting HumanEval Qwen 35ce674c-29f1-4187-ac63-5321fbd7561e, DeepSeek 532f7b07-9f53-40f8-a406-9ff837db16bd.
-% Prefect: Naive LLM HumanEval ae60d6d8-a4ac-49b7-9881-ffe8cf673b54, MBPP+ 7a0aaa65-1c71-44f5-b98c-aab643b9aba7.
+% Prefect: ConceptTesting HumanEval Qwen 35ce674c, DeepSeek 532f7b07, GLM 233ea45e; MBPP+ Qwen 6dce567e, DeepSeek 5bc22757, GLM ac58a1ad.
+% Prefect: Naive LLM HumanEval ae60d6d8, MBPP+ 7a0aaa65.
 \begin{table}[!htbp]
 \centering
-\caption[Kết quả phát hiện PUT trên HumanEval và MBPP+]{Số PUT có sai khác lặp lại sau khi vượt bộ kiểm thử cơ sở. Tỷ lệ tính trên số PUT vượt bộ kiểm thử cơ sở của từng tập mã.}
+\caption[Kết quả phát hiện PUT trên HumanEval và MBPP+]{Số PUT có sai khác lặp lại sau khi vượt bộ kiểm thử cơ sở. Tỷ lệ tính theo mẫu số ghi trong cùng hàng; Pynguin dùng số PUT được chấm đủ do có bước lọc riêng.}
 \label{tab:overall-comparison}
 \small
 \setlength{\tabcolsep}{4pt}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lllrr@{}}
 \toprule
-Benchmark & Mô hình & Cách sinh kiểm thử & Phát hiện / cơ sở & Tỷ lệ (\%) \\
+Benchmark & Mô hình & Cách sinh kiểm thử & Phát hiện / Tổng & Tỷ lệ (\%) \\
 \midrule
 HumanEval & Qwen3.5-27B-AWQ & ConceptTesting & \textbf{133/1.345} & \textbf{9,89} \\
 HumanEval & Qwen3.5-27B-AWQ & Naive LLM & 62/1.345 & 4,61 \\
+HumanEval & Qwen3.5-27B-AWQ & Pynguin LLDYNAMOSA & 73/1.224 & 5,96 \\
+\addlinespace[3pt]
 HumanEval & DeepSeek V4 Flash & ConceptTesting & 163/1.410 & 11,56 \\
+HumanEval & GLM 5.3 Flash & ConceptTesting & 182/1.399 & 13,01 \\
+\midrule
+MBPP+ & Qwen3.5-27B-AWQ & ConceptTesting & \textbf{1.221/2.561} & \textbf{47,68} \\
 MBPP+ & Qwen3.5-27B-AWQ & Naive LLM & 813/2.561 & 31,75 \\
+\addlinespace[3pt]
+MBPP+ & DeepSeek V4 Flash & ConceptTesting & 1.187/2.765 & 42,93 \\
+MBPP+ & GLM 5.3 Flash & ConceptTesting & 1.230/2.938 & 41,87 \\
 \bottomrule
 \end{tabular*}
 \end{table}
 
-\subsection{Đối chiếu với Naive LLM trên HumanEval}
+Bảng~\ref{tab:overall-comparison} cho thấy ba xu hướng chính giúp tách rõ tác động của giải pháp khỏi yếu tố mô hình và benchmark. Thứ nhất, trên cùng tập PUT của Qwen, ConceptTesting vượt trội cả hai baseline: phát hiện gấp đôi Naive LLM trên HumanEval (9,89\% so với 4,61\%), cao hơn mức 5,96\% của Pynguin và dẫn trước 15,93 điểm phần trăm trên MBPP+ (47,68\% so với 31,75\%). Thứ hai, khi đổi từ mô hình cục bộ 27B (Qwen) sang hai mô hình suy luận lớn qua API (DeepSeek và GLM), tỷ lệ phát hiện hội tụ trong một dải khá hẹp trên từng benchmark (9,89\%--13,01\% trên HumanEval và 41,87\%--47,68\% trên MBPP+), cho thấy hiệu quả phát hiện không phải hiện tượng đặc thù của riêng một mô hình. Thứ ba, khoảng cách lớn giữa hai dải tỷ lệ trên xuất hiện đồng loạt ở cả ba mô hình, phản ánh yếu tố đặc thù của tập dữ liệu: bộ kiểm thử cơ sở trên MBPP+ dễ lọt nhiều lời giải hơn và bản phát hành v0.2.0 không có contract đầu vào thực thi để lọc các trường hợp ngoài ràng buộc ngầm của đề bài.
+
+\subsection{Đối chiếu với Naive LLM trên HumanEval và MBPP+}
 \label{sec:naive-comparison}
 
-Naive LLM dùng Qwen giữ được 2.985 đầu vào qua oracle trên 160 bài. Các đầu vào được dùng để chấm 1.318 trong 1.345 PUT vượt bộ kiểm thử cơ sở, ghi nhận sai khác lặp lại ở 62 PUT thuộc 21 bài. Tổng lượng token ghi nhận là 357.252 từ 163 phản hồi trên 165 lượt gọi. ConceptTesting dùng Qwen có đầu vào qua oracle cho cả 163 bài đủ điều kiện, phát hiện 133 PUT thuộc 41 bài. Lượt sinh có 1.037 phản hồi trên 1.151 lượt gọi và 7.544.592 token ghi nhận.
+Trên cùng 1.345 PUT HumanEval của Qwen, Naive LLM giữ được 2.985 đầu vào qua oracle trên 160 bài (chấm 1.318 PUT), phát hiện sai khác lặp lại ở 62 PUT thuộc 21 bài với 357.252 token từ 163 phản hồi trên 165 lượt gọi. ConceptTesting có đầu vào qua oracle cho cả 163 bài đủ điều kiện, phát hiện 133 PUT thuộc 41 bài với 7.544.592 token từ 1.037 phản hồi trên 1.151 lượt gọi.
 
 \begin{table}[!htbp]
 \centering
@@ -186,24 +194,17 @@ Chỉ Naive LLM & 2 & 0 & 0 & 2 \\
 \end{tabular*}
 \end{table}
 
-Để phân loại, bước tổng hợp đọc cặp verdict của lượt chấm đầu và lượt xác nhận. Khi nhiều đầu vào cùng phát hiện một PUT, thứ tự ưu tiên là hai lượt cùng trả sai giá trị, hai lượt cùng phát sinh ngoại lệ, rồi hai lượt cùng quá giờ. Một PUT chỉ có cặp thất bại khác loại sẽ được ghi riêng. Các nhóm ở Bảng~\ref{tab:naive-overlap} đều có ít nhất một cặp cùng loại. Với PUT được cả hai bộ kiểm thử phát hiện, bảng dùng loại ghi nhận từ ConceptTesting.
+Bảng~\ref{tab:naive-overlap} cho thấy ConceptTesting bao phủ 60/62 PUT mà Naive LLM tìm thấy và phát hiện thêm 73 PUT mới (trong đó 54 PUT sai giá trị trả về). Chỉ có hai PUT riêng của Naive LLM, đều thuộc bài HumanEval/71 về diện tích tam giác gần suy biến (Bảng~\ref{tab:case-analysis}). Chênh lệch 133 so với 62 PUT cho thấy mức tăng phát hiện rõ rệt, đồng thời phản ánh ngân sách lớn hơn của ConceptTesting về số lượt sinh và số đầu vào qua oracle.
 
-Trong 73 PUT chỉ ConceptTesting tìm được, 54 PUT sai giá trị trả về. Hai PUT chỉ Naive LLM phát hiện đều thuộc bài HumanEval/71 về diện tích tam giác. Đầu vào có hai cạnh dài \(10^{18}\) và cạnh thứ ba dài \(2\cdot10^{18}-1\). Chương trình tham chiếu trả \(0.0\), còn cả hai PUT trả \(10^{27}\) qua hai lượt. Trường hợp này nhạy với biểu diễn số thực gần tam giác suy biến, nên bảng ghi sai khác theo oracle. Phép đo tổng thể cũng phản ánh ngân sách lớn hơn của ConceptTesting, gồm nhiều lượt sinh và nhiều đầu vào qua oracle hơn.
-
-\subsection{Kết quả trên MBPP+}
+\paragraph{Đối chiếu trên MBPP+ của Qwen.}
 \label{sec:mbpp-results}
-
-Naive LLM dùng Qwen phát hiện sai khác lặp lại ở 813/2.561 PUT thuộc 152 trong 322 bài có PUT vượt bộ kiểm thử cơ sở. Theo quy tắc phân loại ở Mục~\ref{sec:naive-comparison}, 587 PUT sai giá trị, 218 PUT phát sinh ngoại lệ và tám PUT quá giờ. Oracle giữ 5.440 đầu vào từ 322 phản hồi, với 537.449 token ghi nhận. Có 311 bài nhận được ít nhất một đầu vào qua oracle, tương ứng 2.479 PUT được chấm bổ sung. Mẫu số 2.561 gồm cả 82 PUT thuộc 11 bài không nhận được đầu vào hợp lệ.
-
-\input{chapters/c4/benchmark_scores}
+Trên tập 2.561 PUT MBPP+ của Qwen, Naive LLM phát hiện sai khác lặp lại ở 813 PUT (31,75\%) thuộc 152 trong 322 bài có PUT vượt bộ cơ sở, gồm 587 PUT sai giá trị, 218 PUT phát sinh ngoại lệ và tám PUT quá giờ; oracle giữ 5.440 đầu vào từ 322 phản hồi (537.449 token ghi nhận), phủ 311 bài tương ứng 2.479 PUT được chấm bổ sung (82 PUT thuộc 11 bài không nhận được đầu vào hợp lệ vẫn giữ trong mẫu số 2.561). Trên chính tập 2.561 PUT này, ConceptTesting phát hiện tới 1.221 PUT (47,68\%) thuộc 228 trong 322 bài đủ điều kiện (vượt thêm 408 PUT so với Naive LLM), với 30.479 đầu vào qua oracle trên cả ba pha.
 
 \subsection{Đối chiếu với Pynguin có hỗ trợ LLM}
 \label{sec:pynguin-lldynamosa}
 
 % Prefect: 56c1165f-4407-444b-b2e9-3415295c102e.
-Pynguin~\cite{pynguinDocs} dùng GLM~5.3 Flash hỗ trợ thuật toán tìm kiếm \mbox{LLDYNAMOSA}. Phép đo dùng đúng 1.450 PUT thuộc 164 bài HumanEval của Qwen. Thời gian tìm kiếm là 120 giây mỗi PUT, với tối đa một yêu cầu LLM mỗi PUT. Tổng cộng có 251 phản hồi và 505.490 token. Công cụ xuất bộ kiểm thử pytest cho từng PUT, sau đó bộ chạy thu lại các bộ đối số từ những lời gọi hàm để tạo tập đầu vào chung theo bài.
-
-Oracle dùng chương trình tham chiếu HumanEval+ v0.1.10, chạy xác nhận đầu ra của lời gọi và áp dụng giới hạn hai giây mỗi đầu vào. Những lời gọi giữ lại được gộp theo bài và chạy trên các PUT của bài đó. Bảng~\ref{tab:pynguin-input-stages} cho biết số lượng đầu vào sau từng bước và độ rộng của phép chấm.
+Với thiết lập Pynguin \mbox{LLDYNAMOSA} + GLM~5.3 Flash đã mô tả ở Mục~\ref{sec:baselines-ablation}, công cụ thực hiện 251 phản hồi LLM (505.490 token) trên 1.450 PUT HumanEval của Qwen. Bảng~\ref{tab:pynguin-input-stages} theo dõi số lượng đầu vào qua từng bước trích xuất từ pytest, lọc oracle và chấm PUT.
 
 \begin{table}[!htbp]
 \centering
@@ -225,18 +226,19 @@ PUT có sai khác lặp lại trong số PUT chấm đủ & 73/1.224 \\
 \end{tabular*}
 \end{table}
 
-Bộ chấm xác nhận sai khác ở 73 trong 1.224 PUT được chấm đủ (5,96\%). Lượt đo ghi 60 PUT có sai khác về giá trị, 12 PUT phát sinh ngoại lệ và một PUT quá giờ. Trong 73 PUT này, 20 PUT có ít nhất một đầu vào gây sai khác từ chính bộ kiểm thử sinh trên PUT đó. Việc gộp lời gọi theo bài giúp lần chấm sử dụng cả đầu vào sinh từ các lời giải khác.
+Bộ chấm xác nhận sai khác ở 73/1.224 PUT được chấm đủ (5,96\%), gồm 60 PUT sai giá trị, 12 PUT phát sinh ngoại lệ và một PUT quá giờ. Trong số 73 PUT này, chỉ 20 PUT có đầu vào gây sai khác đến từ chính bộ kiểm thử sinh trên PUT đó; việc gộp lời gọi theo bài giúp tận dụng đầu vào sinh từ các lời giải khác cùng bài. Dù xuất phát từ cùng tập mã Qwen, kết quả của Pynguin khác ConceptTesting về ngưỡng thời gian (hai giây so với tám giây), quy tắc oracle và số PUT chấm đủ (1.224 so với 1.345), nên tỷ lệ 5,96\% chỉ mô tả trong phạm vi chấm đủ của Pynguin.
 
-Kết quả Pynguin và ConceptTesting cùng xuất phát từ một tập mã, nhưng khác ngưỡng thời gian, quy tắc oracle và số PUT nhận đầu vào bổ sung. Vì vậy tỷ lệ 5,96\% mô tả phạm vi chấm đủ của Pynguin. Phép đối sánh có chung quy tắc chấm với ConceptTesting là Naive LLM ở Mục~\ref{sec:naive-comparison}.
+\input{chapters/c4/benchmark_scores}
 
-\input{chapters/c4/coverage_results}
+\paragraph{Kết luận cho câu hỏi nghiên cứu RQ1.}
+Trên cùng tập PUT của Qwen, bộ kiểm thử được tăng cường của ConceptTesting phát hiện 133/1.345 PUT trên HumanEval (9,89\%, cao hơn gấp đôi mức 62 PUT của Naive LLM và vượt mức 73/1.224 PUT chấm đủ của Pynguin) và 1.221/2.561 PUT trên MBPP+ (47,68\%, vượt thêm 408 PUT so với mức 813 PUT của Naive LLM). Xét trên cả ba mô hình, ConceptTesting làm giảm pass@1 với \(\Delta\mathrm{pass@1}\) từ \(-9,30\) đến \(-12,33\) điểm phần trăm trên HumanEval (mạnh nhất ở GLM) và từ \(-34,89\) đến \(-36,92\) điểm phần trăm trên MBPP+ (mạnh nhất ở Qwen), đồng thời kéo \(\Delta\mathrm{pass@9}\) giảm lần lượt từ \(-1,97\) đến \(-3,07\) và từ \(-19,10\) đến \(-22,87\) điểm phần trăm. Kết quả phát hiện cao hơn đi kèm chi phí gọi mô hình lớn hơn so với sinh trực tiếp một lượt.
 
-\section{Đánh giá từng thành phần và lượt sinh}
+\section{Đánh giá từng thành phần và ablation}
 \label{sec:detection-results}
 
 \subsection{Đóng góp của EP/BVA, DT và ControlFlow}
 
-Trên HumanEval, hợp hai pha EP/BVA và DT phát hiện 125 PUT của Qwen và 142 PUT của DeepSeek. Các đầu vào do ControlFlow sinh phát hiện thêm lần lượt 8 và 21 PUT mà hai pha chức năng chưa phát hiện. Bảng~\ref{tab:criteria-he} trình bày số đầu vào giữ được và số PUT phát hiện theo từng pha.
+Trên HumanEval, hợp hai pha chức năng EP/BVA và DT phát hiện 125 PUT của Qwen và 142 PUT của DeepSeek. Pha ControlFlow phát hiện thêm lần lượt 8 và 21 PUT nằm ngoài hai pha chức năng. Bảng~\ref{tab:criteria-he} tổng hợp số đầu vào qua oracle và số PUT phát hiện theo từng pha.
 
 \begin{table}[!htbp]
 \centering
@@ -253,17 +255,13 @@ EP/BVA & 4.680 & 116 & 5.691 & 134 \\
 DT & 4.682 & 106 & 5.713 & 115 \\
 ControlFlow & 5.160 & 67 & 2.924 & 99 \\
 \midrule
-Hợp EP/BVA và DT & -- & 125 & -- & 142 \\
-Hợp cả ba pha & -- & \textbf{133} & -- & \textbf{163} \\
+Hợp EP/BVA và DT & 8.103 & 125 & 9.793 & 142 \\
+Hợp cả ba pha & 13.263 & \textbf{133} & 12.717 & \textbf{163} \\
 \bottomrule
 \end{tabular*}
 \end{table}
 
-Các pha EP/BVA và DT phát hiện trùng 97 PUT của Qwen và 107 PUT của DeepSeek. Khi xét cả ba pha, chỉ riêng EP/BVA phát hiện 15 PUT của Qwen và 19 PUT của DeepSeek. Chỉ riêng DT phát hiện lần lượt 3 và 7 PUT. Tổng token có thông tin sử dụng của DeepSeek là 12.847.842 từ 984 phản hồi trên 988 lượt gọi ghi nhận. Khác biệt về tập PUT và trần token giới hạn việc đối chiếu hiệu quả giữa các mô hình.
-
-\subsubsection{Loại sai khác và mức đóng góp của ControlFlow}
-
-Bảng~\ref{tab:phase-detection-kinds} áp dụng quy tắc phân loại ở Mục~\ref{sec:naive-comparison} cho từng pha. Trong cấu hình đầy đủ, sai khác giá trị chiếm 100 trong 133 PUT của Qwen và 134 trong 163 PUT của DeepSeek. Tám PUT chỉ ControlFlow phát hiện trên tập Qwen đều thuộc nhóm sai giá trị. Với DeepSeek, 21 PUT thuộc riêng ControlFlow gồm 15 PUT sai giá trị và sáu PUT quá giờ.
+EP/BVA và DT phát hiện trùng 97 PUT của Qwen và 107 PUT của DeepSeek. Bảng~\ref{tab:phase-detection-kinds} phân rã loại sai khác theo từng pha theo quy tắc ở Mục~\ref{sec:evaluation-metrics}. Trong cấu hình đầy đủ, sai khác giá trị chiếm đa số với 100/133 PUT của Qwen và 134/163 PUT của DeepSeek. Toàn bộ tám PUT phát hiện riêng bởi ControlFlow trên Qwen đều thuộc nhóm sai giá trị (chủ yếu ở bài HumanEval/117), trong khi 21 PUT riêng trên DeepSeek gồm 15 PUT sai giá trị và sáu PUT quá giờ (Bảng~\ref{tab:case-analysis}).
 
 \begin{table}[!htbp]
 \centering
@@ -285,65 +283,7 @@ Hợp cả ba pha & 100 & 19 & 14 & 134 & 19 & 10 \\
 \end{tabular*}
 \end{table}
 
-Trên tập Qwen, ControlFlow giữ 5.160 đầu vào qua oracle và có đầu vào bổ sung ở 147/163 bài đủ điều kiện. Bài HumanEval/117 yêu cầu chọn từ có đúng số phụ âm cho trước. Với chuỗi \texttt{café} và số phụ âm bằng ba, chương trình tham chiếu giữ từ này, còn năm PUT trả danh sách rỗng ở cả hai lượt. ControlFlow là pha duy nhất phát hiện năm PUT đó. Cách đếm ở trường hợp này phụ thuộc vào cách bài toán hiểu chữ có dấu.
-
-Trên tập DeepSeek, cả tám PUT được ControlFlow phát hiện riêng ở HumanEval/93 đều trả \texttt{É} khi nhận \texttt{é}, còn chương trình tham chiếu giữ nguyên ký tự. Bài yêu cầu đảo hoa thường và thay nguyên âm theo bảng chữ cái tiếng Anh. Ví dụ này phân biệt hai cách xử lý ký tự ngoài bảng chữ cái tiếng Anh. Sáu PUT quá giờ chỉ được ControlFlow phát hiện thuộc hai bài HumanEval/24 và HumanEval/77. Các trường hợp này ghi nhận chi phí thực thi vượt ngưỡng chấm.
-
-\subsubsection{Chi phí sinh ca kiểm thử}
-
-Bảng~\ref{tab:test-generation-usage} ghi lượng token mà API báo cho các phản hồi. Những lượt gọi chưa có phản hồi được giữ trong mẫu số lượt gọi. Lượng token của các lượt này chưa xác định.
-
-\begin{table}[!htbp]
-\centering
-\caption[Lượt gọi và token theo giai đoạn]{Lượt gọi, phản hồi và token ghi nhận khi sinh ca kiểm thử trên HumanEval.}
-\label{tab:test-generation-usage}
-\small
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrr@{}}
-\toprule
-Mô hình & Giai đoạn & Lượt gọi & Phản hồi & Token lời nhắc & Token đầu ra \\
-\midrule
-Qwen & EP/BVA và DT & 745 & 652 & 1.823.445 & 1.227.821 \\
-Qwen & ControlFlow & 406 & 385 & 3.569.019 & 924.307 \\
-DeepSeek & EP/BVA và DT & 656 & 652 & 2.479.469 & 5.187.190 \\
-DeepSeek & ControlFlow & 332 & 332 & 2.377.464 & 2.803.719 \\
-\bottomrule
-\end{tabular*}
-\end{table}
-
-Hai pha chức năng chiếm khoảng 40\% lượng token ghi nhận của Qwen và 60\% của DeepSeek, đồng thời phát hiện phần lớn PUT ghi nhận trong mỗi cấu hình. Mức đóng góp thêm của ControlFlow bằng 8/133 PUT trên Qwen và 21/163 PUT trên DeepSeek. Hai tỷ lệ này mô tả kết quả trong từng tập PUT với ngân sách ở Bảng~\ref{tab:experiment-budgets}.
-
-\subsection{Ablation trên HumanEval}
-\label{sec:ablation}
-
-Các phép ablation dùng chung tập 1.345 PUT của Qwen. Khi thay đổi EP/BVA hoặc DT, phép chấm giữ đầu vào ControlFlow từ cấu hình đầy đủ để đo ảnh hưởng của phần thay đổi ở các pha chức năng. Khi thay đổi ControlFlow, pha này dùng lại đầu vào EP/BVA và DT của cấu hình đầy đủ. Phép cắt lượt hai của EP/BVA hoặc DT chỉ giữ các đầu vào đã có ở lượt đầu của pha tương ứng. Phép ẩn mã PUT giữ hai lượt của cả hai pha chức năng.
-
-% Prefect: ablation lượt sinh d3ef9e67-f0e2-43d7-94b9-74760881eba7, ablation nghĩa vụ 643f12c9-f42a-4286-abc3-964bcfc0eb2a.
-\begin{table}[!htbp]
-\centering
-\caption[Ablation về lượt sinh và mã PUT]{Số PUT phát hiện khi thay đổi từng cấu hình trên 1.345 PUT HumanEval của Qwen. Cột \(\Delta\) là chênh lệch số PUT của hợp cả ba pha so với cấu hình đầy đủ. pass@1 tính trên 164 bài.}
-\label{tab:ablation}
-\small
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
-\toprule
-Cấu hình & EP/BVA \(\cup\) DT & Hợp ba pha & \(\Delta\) & pass@1 (\%) \\
-\midrule
-Đầy đủ & 125 & 133 & 0 & 83,41 \\
-Cắt lượt hai của EP/BVA & 119 & 129 & \(-4\) & 83,68 \\
-Cắt lượt hai của DT & 116 & 130 & \(-3\) & 83,61 \\
-Cắt lượt dựng đầu vào của ControlFlow & 125 & 128 & \(-5\) & 83,75 \\
-Ẩn mã PUT ở EP/BVA và DT & 99 & 116 & \(-17\) & 84,56 \\
-ControlFlow chỉ dùng đích C1/C2 & 125 & 126 & \(-7\) & 83,88 \\
-\bottomrule
-\end{tabular*}
-\end{table}
-
-Cắt lượt sinh bổ sung làm giảm từ ba đến năm phát hiện của bộ kiểm thử được tăng cường, tùy pha bị cắt. Trong các cấu hình đã đo, lượt hai có đóng góp quan sát được. Khi ẩn mã PUT ở cả hai pha chức năng, hợp EP/BVA và DT giảm 26 phát hiện, còn hợp cả ba pha giảm 17 phát hiện.
-
-Biến thể ControlFlow chỉ dùng đích C1/C2 giữ nguyên quy trình đề xuất, chạy thử và dựng đối số, cùng dấu vết đầu vào từ EP/BVA và DT. Biến thể này bỏ phần sinh nghĩa vụ theo đặc tả, kiểm tra nghĩa vụ và lấy mẫu theo nghĩa vụ. Oracle giữ 1.377 đầu vào với 2.254.028 token ghi nhận, so với 5.160 đầu vào và 4.493.326 token ở cấu hình có nghĩa vụ. Số PUT chỉ ControlFlow phát hiện tăng từ một lên tám khi bổ sung cơ chế nghĩa vụ. Chênh lệch này đi cùng số đầu vào và số token sử dụng cao hơn.
-
-\subsubsection{Ảnh hưởng của từng pha khi giữ cố định các đầu vào còn lại}
-
-Một phép đối chiếu khác lấy kết quả chấm của cấu hình đầy đủ và bỏ từng nhóm đầu vào trước khi gộp danh sách PUT phát hiện. Cách này dùng lại kết quả chấm của các pha còn lại. ControlFlow vẫn giữ nguyên bộ đầu vào đã sinh từ dấu vết của cả EP/BVA và DT, nên phép đối chiếu đo đóng góp của từng bộ đầu vào sau khi sinh xong. Ảnh hưởng của việc bỏ một pha trước lúc dựng ngữ cảnh ControlFlow cần đo bằng một lượt sinh khác.
+Để đo phần đóng góp không trùng lặp của từng pha sau khi đã sinh đủ đầu vào, Bảng~\ref{tab:omit-phase} lần lượt bỏ từng nhóm đầu vào trước khi gộp danh sách PUT phát hiện (giữ nguyên bộ đầu vào ControlFlow đã sinh từ dấu vết của cả EP/BVA và DT; ảnh hưởng của việc bỏ một pha trước bước dựng ngữ cảnh ControlFlow đòi hỏi lượt sinh riêng).
 
 \begin{table}[!htbp]
 \centering
@@ -364,11 +304,88 @@ Bỏ ControlFlow & 125 & 8 & 142 & 21 \\
 \end{tabular*}
 \end{table}
 
-Trên tập Qwen, bỏ EP/BVA làm mất 15 phát hiện, gồm tám PUT sai giá trị, sáu PUT phát sinh ngoại lệ và một PUT quá giờ. Bỏ DT làm mất ba phát hiện, gồm một PUT sai giá trị và hai PUT quá giờ. Trên tập DeepSeek, thứ tự đóng góp thay đổi: bỏ ControlFlow làm mất 21 phát hiện, so với 19 khi bỏ EP/BVA và bảy khi bỏ DT (Bảng~\ref{tab:omit-phase}). Vì mỗi mô hình sinh ca kiểm thử cho tập lời giải riêng, thứ tự đóng góp gắn với từng thiết lập.
+Trên tập Qwen, bỏ EP/BVA làm mất 15 phát hiện (tám sai giá trị, sáu ngoại lệ và một quá giờ), bỏ ControlFlow làm mất 8 phát hiện và bỏ DT làm mất 3 phát hiện (một sai giá trị và hai quá giờ). Trên tập DeepSeek, thứ tự đóng góp thay đổi: bỏ ControlFlow làm mất 21 phát hiện, tiếp theo là EP/BVA (19) và DT (7). Vì mỗi mô hình đánh giá trên tập PUT và trần token riêng, thứ tự này gắn với từng thiết lập, nhưng cả ba pha đều tạo ra các phát hiện riêng biệt trên cả hai mô hình.
 
-\subsubsection{Ngân sách các cấu hình ablation}
+Xu hướng tương tự cũng được ghi nhận trên tập HumanEval của GLM và trên cả ba mô hình ở MBPP+ (Bảng~\ref{tab:criteria-mbpp-glm}). Trên mọi cấu hình bổ sung này, ControlFlow đều mang lại phần phát hiện không trùng lặp bên ngoài hợp hai pha chức năng EP/BVA và DT: thêm 15 PUT trên HumanEval của GLM và từ 27 đến 50 PUT trên MBPP+.
 
-Bảng~\ref{tab:ablation-budget} ghi số đầu vào qua oracle của các pha được thay đổi, và lượng token có thông tin sử dụng cho các pha đó. Với phép cắt lượt, lượng token chỉ tính các phản hồi được dùng lại.
+\begin{table}[!htbp]
+\centering
+\caption[Đóng góp từng pha trên GLM HumanEval và MBPP+]{Số đầu vào qua oracle và số PUT phát hiện theo từng pha trên HumanEval (GLM) và MBPP+ (ba mô hình).}
+\label{tab:criteria-mbpp-glm}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+Cấu hình (mẫu số PUT) & EP/BVA & DT & ControlFlow & VF3 & Hợp ba pha \\
+\midrule
+HumanEval, GLM (1.399) & 152 (5.020) & 146 (5.520) & 123 (4.870) & 167 & \textbf{182} (+15) \\
+MBPP+, Qwen (2.561) & 1.131 (9.626) & 1.110 (9.322) & 764 (11.531) & 1.194 & \textbf{1.221} (+27) \\
+MBPP+, DeepSeek (2.765) & 1.107 (11.550) & 1.072 (11.550) & 833 (7.053) & 1.141 & \textbf{1.187} (+46) \\
+MBPP+, GLM (2.938) & 1.063 (10.202) & 1.153 (11.037) & 957 (10.953) & 1.180 & \textbf{1.230} (+50) \\
+\bottomrule
+\end{tabular*}
+
+\smallskip
+\parbox{\linewidth}{\footnotesize \textit{Ghi chú.} Ở các cột EP/BVA, DT và ControlFlow, giá trị trong ngoặc là số đầu vào qua oracle. Ở cột Hợp ba pha, giá trị trong ngoặc là số PUT mà ControlFlow phát hiện thêm ngoài hợp hai pha chức năng (VF3).}
+\end{table}
+
+Đặt Bảng~\ref{tab:criteria-he}, Bảng~\ref{tab:omit-phase} và Bảng~\ref{tab:criteria-mbpp-glm} cạnh nhau, có thể phân biệt rõ phần bất biến của thiết kế với phần phụ thuộc vào mô hình và tập dữ liệu. Điểm lặp lại nhất quán trên cả sáu cặp mô hình--benchmark là nhóm chức năng (EP/BVA và DT) luôn tạo ra phần lớn số phát hiện, còn ControlFlow luôn đóng góp thêm một phần không trùng lặp (8--21 PUT trên HumanEval và 27--50 PUT trên MBPP+). Ngược lại, pha nào dẫn đầu lại thay đổi tùy theo tập PUT và mô hình: trên MBPP+, EP/BVA nhỉnh hơn ở Qwen và DeepSeek còn DT vượt lên ở GLM; trên HumanEval, phần đóng góp riêng lớn nhất thuộc về EP/BVA ở Qwen nhưng chuyển sang ControlFlow ở DeepSeek. Do đó, tính bổ trợ của cấu trúc ba pha không phụ thuộc vào riêng một mô hình hay benchmark, còn tỷ trọng đóng góp cụ thể của từng pha phản ánh đặc điểm sai lỗi trên từng tập PUT.
+
+Phân tích sâu hơn các bài mà ControlFlow không giữ được đầu vào bổ sung trên tập HumanEval của Qwen (16/163 bài đủ điều kiện) cho thấy nguyên nhân không nằm ở lỗi sinh của mô hình. Trong 16 bài này, tám bài đã được bộ kiểm thử cơ sở kết hợp với EP/BVA và DT phủ đủ C1/C2; tám bài còn lại vẫn có đích chưa phủ và đều kết thúc phản hồi bình thường, không bị cắt do giới hạn token. Tuy nhiên, nhiều đích yêu cầu đi vào nhánh trái với contract, chẳng hạn nhánh xử lý số âm khi đầu vào chỉ nhận số không âm, hoặc nhánh xử lý chữ hoa khi contract chỉ cho chuỗi chữ thường. Ở sáu bài, các ứng viên mới được thực thi đều bị contract loại; hai bài còn lại chỉ sinh các ứng viên trùng với đầu vào đã có. Vì vậy, việc không giữ được đầu vào bổ sung ở các bài này không thể diễn giải đơn thuần là lỗi định dạng phản hồi hay mô hình không sinh đầu vào.
+
+\subsection{Ablation về lượt sinh, mã PUT và nghĩa vụ theo đặc tả}
+\label{sec:ablation}
+
+Các phép ablation thực hiện trên cùng 1.345 PUT HumanEval của Qwen. Khi thay đổi EP/BVA hoặc DT, phép chấm giữ đầu vào ControlFlow của ConceptTesting để cô lập phần thay đổi ở các pha chức năng; ngược lại, khi thay đổi ControlFlow, pha này dùng lại đầu vào EP/BVA và DT của ConceptTesting. Bảng~\ref{tab:ablation} trình bày kết quả của năm biến thể so với ConceptTesting.
+
+% Prefect: ablation lượt sinh d3ef9e67-f0e2-43d7-94b9-74760881eba7, ablation nghĩa vụ 643f12c9-f42a-4286-abc3-964bcfc0eb2a.
+\begin{table}[!htbp]
+\centering
+\caption[Ablation về lượt sinh và mã PUT]{Số PUT phát hiện khi thay đổi từng cấu hình trên 1.345 PUT HumanEval của Qwen. Cột \(\Delta\) là chênh lệch số PUT phát hiện so với ConceptTesting. pass@1 tính trên 164 bài.}
+\label{tab:ablation}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Cấu hình & PUT phát hiện & \(\Delta\) & pass@1 (\%) \\
+\midrule
+ConceptTesting & 133 & 0 & 83,41 \\
+Cắt lượt hai của EP/BVA & 129 & \(-4\) & 83,68 \\
+Cắt lượt hai của DT & 130 & \(-3\) & 83,61 \\
+Cắt lượt dựng đầu vào của ControlFlow & 128 & \(-5\) & 83,75 \\
+Ẩn mã PUT ở EP/BVA và DT & 116 & \(-17\) & 84,56 \\
+ControlFlow chỉ dùng đích C1/C2 & 126 & \(-7\) & 83,88 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Ba kết quả nổi bật từ Bảng~\ref{tab:ablation}:
+\begin{itemize}
+    \item \textbf{Tác dụng của lượt sinh thứ hai:} cắt lượt sinh bổ sung làm giảm từ ba đến năm phát hiện ở bộ kiểm thử được tăng cường (tùy pha bị cắt), nâng pass@1 từ 83,41\% lên khoảng 83,61\%--83,75\%.
+    \item \textbf{Tác dụng của mã nguồn PUT trong lời nhắc:} ẩn mã PUT ở cả hai pha chức năng gây suy giảm lớn nhất, kéo số PUT phát hiện từ 133 xuống 116 (\(-17\) PUT, pass@1 tăng lên 84,56\%), mặc dù biến thể ẩn mã thu được nhiều đầu vào qua oracle hơn khi đếm theo pha (9.871 đầu vào, Bảng~\ref{tab:ablation-budget}).
+    \item \textbf{Tác dụng của cơ chế nghĩa vụ theo đặc tả:} khi ControlFlow chỉ giữ các đích C1/C2 (bỏ sinh, kiểm tra và lấy mẫu theo nghĩa vụ), số PUT phát hiện riêng bởi ControlFlow giảm từ tám xuống còn một (\(\Delta = -7\)), đồng thời lượng đầu vào qua oracle của pha giảm từ 5.160 xuống 1.377 và lượng token giảm từ 4.493.326 xuống 2.254.028.
+\end{itemize}
+
+\subsection{Chi phí sinh ca kiểm thử theo giai đoạn và biến thể}
+\label{sec:cost-summary}
+
+Bảng~\ref{tab:test-generation-usage} thống kê số lượt gọi, số phản hồi và lượng token mà API báo cho từng giai đoạn của ConceptTesting trên HumanEval. Bảng~\ref{tab:ablation-budget} ghi ngân sách tương ứng cho các pha bị thay đổi trong thí nghiệm ablation (với phép cắt lượt, lượng token chỉ tính các phản hồi được dùng lại).
+
+\begin{table}[!htbp]
+\centering
+\caption[Lượt gọi và token theo giai đoạn]{Lượt gọi, phản hồi và token ghi nhận khi sinh ca kiểm thử trên HumanEval.}
+\label{tab:test-generation-usage}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrr@{}}
+\toprule
+Mô hình & Giai đoạn & Lượt gọi & Phản hồi & Token lời nhắc & Token đầu ra \\
+\midrule
+Qwen & EP/BVA và DT & 745 & 652 & 1.823.445 & 1.227.821 \\
+Qwen & ControlFlow & 406 & 385 & 3.569.019 & 924.307 \\
+DeepSeek & EP/BVA và DT & 656 & 652 & 2.479.469 & 5.187.190 \\
+DeepSeek & ControlFlow & 332 & 332 & 2.377.464 & 2.803.719 \\
+\bottomrule
+\end{tabular*}
+\end{table}
 
 \begin{table}[!htbp]
 \centering
@@ -388,4 +405,52 @@ ControlFlow chỉ dùng đích C1/C2 & 1.377 & 240 & 2.254.028 \\
 \end{tabular*}
 \end{table}
 
-Biến thể ẩn mã giữ số lượt sinh và thu được nhiều đầu vào qua oracle hơn khi đếm theo pha. Dù vậy, hợp hai pha chức năng phát hiện 99 PUT so với 125 của cấu hình có mã. Trên tập Qwen, kết quả này cho thấy tác dụng của thông tin mã nguồn khi chọn đầu vào, trong cùng thiết kế có hai lượt sinh. Các số này mô tả từng lượt chạy đã đo, với số đầu vào hợp lệ thay đổi theo phản hồi thực tế của mô hình.
+Trên HumanEval, hai pha chức năng chiếm khoảng 40\% tổng lượng token của Qwen (3,05 trong 7,54 triệu token) và 60\% của DeepSeek (7,67 trong 12,85 triệu token từ 984/988 lượt gọi), đồng thời đóng góp phần lớn số PUT phát hiện (125/133 với Qwen và 142/163 với DeepSeek). ControlFlow tiêu thụ phần chi phí còn lại để bổ sung 8/133 PUT (Qwen) và 21/163 PUT (DeepSeek). Đặt cạnh mức 357.252 token của Naive LLM (62 PUT) và 505.490 token của Pynguin (73/1.224 PUT), các số liệu này minh họa rõ đánh đổi giữa khả năng phát hiện sai khác và chi phí token đã nêu ở Mục~\ref{sec:concept-tradeoffs}.
+
+\paragraph{Kết luận cho câu hỏi nghiên cứu RQ2.}
+Cả ba pha đều tạo ra phát hiện không trùng lặp trên cả Qwen và DeepSeek, trong đó nhóm chức năng EP/BVA và DT mang lại phần lớn hiệu quả phát hiện với tỷ trọng chi phí thấp hơn trên mỗi PUT phát hiện. Trong ablation trên Qwen, thông tin mã nguồn PUT trong lời nhắc có tác động lớn nhất (\(-17\) PUT khi ẩn), tiếp theo là cơ chế nghĩa vụ theo đặc tả của ControlFlow (\(-7\) PUT khi chỉ dùng đích C1/C2) và lượt sinh bổ sung ở từng pha (\(-3\) đến \(-5\) PUT khi cắt).
+
+\section{Phân tích ca tiêu biểu và phạm vi diễn giải}
+\label{sec:error-and-scope}
+
+\subsection{Các ca tiêu biểu trên HumanEval}
+
+Bảng~\ref{tab:case-analysis} gom năm nhóm ca tiêu biểu trong thực nghiệm trên HumanEval, đối chiếu đầu vào gây sai khác, pha hoặc phương pháp đối sánh tìm ra ca đó và ý nghĩa khi diễn giải kết quả.
+
+\begin{table}[!htbp]
+\centering
+\caption{Phân tích các ca tiêu biểu trong thực nghiệm trên HumanEval}
+\label{tab:case-analysis}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{.21\linewidth}>{\raggedright\arraybackslash}p{.36\linewidth}>{\raggedright\arraybackslash}p{.36\linewidth}@{}}
+\toprule
+Ca và nguồn phát hiện & Quan sát từ đầu vào và PUT & Diễn giải trong phạm vi kết quả \\
+\midrule
+\textbf{HumanEval/71}\newline Chỉ Naive LLM (2 PUT Qwen) & Hai cạnh \(10^{18}\) và cạnh thứ ba \(2\cdot 10^{18}-1\); tham chiếu trả \(0.0\), còn cả hai PUT trả \(10^{27}\) qua hai lượt. & Trường hợp sát tam giác suy biến, nhạy với biểu diễn số thực; cho thấy baseline vẫn tìm được ca số học mà ConceptTesting bỏ sót. \\
+\addlinespace[3pt]
+\textbf{HumanEval/117}\newline Chỉ ControlFlow (5 PUT Qwen) & Chuỗi \texttt{'café'} với số phụ âm bằng ba; tham chiếu giữ lại từ này, còn năm PUT trả danh sách rỗng ở cả hai lượt. & Phân biệt cách xử lý chữ có dấu; kết quả phụ thuộc vào cách đọc miền ký tự của đặc tả. \\
+\addlinespace[3pt]
+\textbf{HumanEval/93}\newline Chỉ ControlFlow (8 PUT DeepSeek) & Cả tám PUT trả \texttt{'É'} khi nhận \texttt{'é'}, trong khi chương trình tham chiếu giữ nguyên ký tự. & Đề bài mô tả thao tác theo bảng chữ cái tiếng Anh; đầu vào ngoài ASCII tách biệt hai cách cài đặt. \\
+\addlinespace[3pt]
+\textbf{HumanEval/151}\newline Qwen và DeepSeek (9 PUT mỗi tập) & Đầu vào \texttt{[True, False, True]} làm tham chiếu trả 2, còn PUT~0 của Qwen trả 0. & Python xem Boolean như kiểu con của số nguyên nhưng đề không nêu rõ; bỏ các phát hiện phụ thuộc Boolean, ConceptTesting còn 124/1.345 PUT (Qwen, pass@1 84,02\%) và 154/1.410 PUT (DeepSeek, pass@1 85,43\%). \\
+\addlinespace[3pt]
+\textbf{HumanEval/24, 77}\newline Chỉ ControlFlow (6 PUT DeepSeek) & Sáu PUT bị xác nhận quá giờ lặp lại qua hai lượt chạy ở cùng đầu vào kích thước lớn. & Ghi nhận chi phí thực thi vượt ngưỡng tám giây trong điều kiện chấm đã đặt ra. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Các ca ở Bảng~\ref{tab:case-analysis} cho thấy số PUT phát hiện cần được đọc cùng đầu vào, đáp án tham chiếu và câu chữ đặc tả. Nhiều phát hiện riêng của ControlFlow gắn sát với cách xử lý chuỗi hoặc hiệu năng trên từng cài đặt, còn một số sai khác (như số thực biên ở HumanEval/71, ký tự có dấu ở HumanEval/117 và /93 hay kiểu Boolean ở HumanEval/151) phụ thuộc vào cách diễn giải đặc tả khi miền đầu vào chưa nêu thật tường minh.
+
+\subsection{Phạm vi diễn giải kết quả}
+\label{sec:evaluation-scope}
+
+Khi sử dụng các số liệu trong chương này, cần đặt kết luận trong năm giới hạn thực nghiệm sau:
+\begin{enumerate}
+    \item \textbf{Định nghĩa phát hiện theo oracle:} các số PUT phát hiện đo sai khác lặp lại so với chương trình tham chiếu trong điều kiện chấm đã đặt ra (gồm sai giá trị, ngoại lệ và quá giờ). Để khẳng định một PUT mắc lỗi chức năng thực sự, cần đối chiếu thêm đầu vào và hành vi quan sát được với đặc tả của bài.
+    \item \textbf{Khác biệt ngân sách và tập PUT giữa các thiết lập:} Qwen, DeepSeek và GLM được đánh giá trên tập lời giải riêng và trần token khác nhau, nên không so sánh trực tiếp năng lực giữa các mô hình. Trên cùng tập PUT Qwen, ConceptTesting dùng nhiều lượt gọi và nhiều token hơn Naive LLM; còn Pynguin sử dụng ngưỡng thời gian và số PUT chấm đủ khác ConceptTesting.
+    \item \textbf{Ảnh hưởng của giữ mã trùng:} quy trình chuẩn bị PUT giữ cả các lời giải trùng nguyên văn, nên một cách cài đặt lặp lại góp nhiều quan sát vào tỷ lệ phát hiện và chỉ số pass@\(k\).
+    \item \textbf{Thiếu contract đầu vào trên MBPP+:} do MBPP+ v0.2.0 không cung cấp contract thực thi, một số đầu vào qua oracle vẫn có thể rơi ra ngoài ràng buộc ngầm của đề bài, làm tăng tỷ lệ sai khác quan sát được trên benchmark này.
+    \item \textbf{Đích không khả thi ở pha ControlFlow:} việc lựa chọn đích hiện dựa trên các dòng và nhánh chưa được quan sát trong CFG, chưa xác định tính khả thi của từng đích dưới contract và các bất biến của chương trình. Do đó, một số nhánh phòng vệ ngoài miền đầu vào hoặc nhánh không thể thực thi vẫn được đưa vào lời nhắc; các ứng viên hướng tới những nhánh này có thể bị contract loại, tiêu tốn lượt sinh và ngân sách quan sát dấu vết mà không tạo thêm đầu vào hợp lệ. Hạn chế này cho thấy cần phân biệt đích chưa phủ với đích khả thi, đồng thời phủ đủ C1/C2 cũng không bảo đảm đã kiểm tra đầy đủ yêu cầu đặc tả hay phát hiện hết lỗi của chương trình.
+\end{enumerate}
+
+Trong phạm vi đã đo, RQ1 được trả lời qua mức phát hiện PUT và biến động pass@\(k\) của bộ kiểm thử được tăng cường, còn RQ2 được trả lời qua phép tách pha, thí nghiệm ablation và chi phí token đi kèm trên các mẫu số và ngân sách đã công bố.

@@ -1,13 +1,7 @@
-\subsection{Độ phủ câu lệnh và độ phủ nhánh}
+\subsubsection{Độ phủ câu lệnh và độ phủ nhánh}
 \label{sec:coverage-results}
 
-\subsubsection{Cách đo và các chỉ số}
-
-Phép đo giữ nguyên tập mã nguồn giữa các bộ kiểm thử. Trên từng PUT, bộ đo lấy danh sách câu lệnh và cạnh nhánh từ toàn bộ mã, gồm hàm chính và các hàm phụ. Dấu vết của bộ kiểm thử cơ sở lấy từ bước sàng lọc PUT. Dấu vết của ca kiểm thử bổ sung chỉ lấy từ các lời gọi đã qua oracle. Độ phủ sau khi bổ sung được tính trên hợp của hai tập dấu vết, nên các dòng và cạnh đã phủ ở mốc cơ sở vẫn được tính.
-
-Số PUT phủ đủ trong Bảng~\ref{tab:coverage} cho biết bao nhiêu PUT đã đi qua toàn bộ câu lệnh hoặc cạnh nhánh. Bảng~\ref{tab:coverage-distribution} bổ sung phân vị p10 và p25, tính trên tỷ lệ phủ của từng PUT, cùng số PUT có độ phủ tăng so với mốc cơ sở. Hai phân vị này quan sát nhóm PUT có độ phủ thấp. Mẫu số của C2 chỉ gồm PUT có nhánh. Bộ đo vẫn ghi các dòng và cạnh quan sát được trước khi một lượt chạy phát sinh ngoại lệ hoặc quá giờ nếu còn dấu vết.
-
-\subsubsection{Kết quả trên HumanEval}
+\paragraph{Kết quả trên HumanEval.}
 
 Trên HumanEval, ConceptTesting tăng số PUT đạt C1 100\% từ 880 lên 1.006 trên tập Qwen và từ 1.157 lên 1.257 trên tập DeepSeek. Số PUT đạt C2 100\% tăng từ 519 lên 642 trong 1.006 PUT có nhánh của Qwen, và từ 652 lên 761 trong 943 PUT có nhánh của DeepSeek (Bảng~\ref{tab:coverage}). Trên cùng tập Qwen, Naive LLM đạt C2 100\% ở 604 PUT.
 
@@ -37,7 +31,7 @@ MBPP+, Qwen & Cơ sở + Naive LLM & 1.897/2.561 & 96,08 & 1.141/1.825 & 88,96 \
 \end{tabular*}
 \end{table}
 
-Trên HumanEval, hai pha EP/BVA và DT mang lại phần lớn mức tăng số PUT phủ đủ nhánh. ControlFlow nâng số này từ 641 lên 642 với Qwen và từ 759 lên 761 với DeepSeek. Trong khi đó, đầu vào của ControlFlow phát hiện thêm lần lượt 8 và 21 PUT. Một đầu vào có thể làm lộ sai khác ở nhánh đã đi qua, nên số PUT đạt độ phủ đầy đủ và số PUT phát hiện sai khác phản ánh hai đặc tính của bộ kiểm thử.
+Trên HumanEval, hai pha EP/BVA và DT mang lại phần lớn mức tăng số PUT phủ đủ nhánh. ControlFlow nâng số này từ 641 lên 642 với Qwen và từ 759 lên 761 với DeepSeek, trong khi phát hiện thêm lần lượt 8 và 21 PUT. Một đầu vào có thể làm lộ sai khác ngay trên nhánh đã đi qua, nên số PUT đạt độ phủ đầy đủ và số PUT phát hiện sai khác phản ánh hai khía cạnh khác nhau của bộ kiểm thử.
 
 \begin{table}[!htbp]
 \centering
@@ -66,13 +60,8 @@ MBPP+, Qwen & Thêm Naive LLM & 83,33 & 95,00 & 940 & 50,00 & 83,33 & 970 \\
 \end{tabular*}
 \end{table}
 
-Sau khi bổ sung ConceptTesting, p10 của C2 trên HumanEval tăng từ 60,00\% lên 75,00\% với Qwen và từ 75,00\% lên 83,33\% với DeepSeek. Kết quả cho thấy mức tăng độ phủ xuất hiện cả ở phần đuôi thấp của phân bố. Số PUT có tăng C2 lớn hơn số PUT mới đạt C2 100\%, vì một bộ kiểm thử có thể chạm thêm cạnh nhánh trong khi một số cạnh của cùng PUT vẫn chưa được đi qua.
+Sau khi bổ sung ConceptTesting, phân vị p10 của C2 trên HumanEval tăng từ 60,00\% lên 75,00\% với Qwen và từ 75,00\% lên 83,33\% với DeepSeek, cho thấy độ phủ cải thiện cả ở phần đuôi thấp của phân bố. Số PUT có tăng C2 lớn hơn số PUT mới đạt C2 100\% vì một bộ kiểm thử có thể chạm thêm cạnh nhánh trong khi một số cạnh khác của cùng PUT vẫn chưa đi qua.
 
-\subsubsection{Kết quả trên MBPP+}
+\paragraph{Kết quả trên MBPP+.}
 
-Naive LLM tăng số PUT đạt C2 100\% từ 401 lên 1.141 trong 1.825 PUT có nhánh. Có 970 PUT tăng C2. Phân vị p25 tăng từ 50,00\% lên 83,33\%, còn p10 vẫn ở 50,00\%. Phép đo ghi nhận sáu lần chạy thiếu dấu vết trên hai PUT của MBPP/555. Các đầu vào còn lại đã giúp hai PUT này phủ đủ cả C1 và C2.
-
-\subsection{Phạm vi diễn giải kết quả}
-\label{sec:evaluation-scope}
-
-Các số phát hiện đo sai khác lặp lại với chương trình tham chiếu trong điều kiện chấm đã đặt ra. Ngoại lệ và quá giờ cũng được tính khi lặp lại. Riêng trên MBPP+, đầu vào qua oracle vẫn có thể nằm ngoài ràng buộc ngầm của đề vì benchmark không cung cấp contract thực thi. Để kết luận một PUT mắc lỗi chức năng, cần đối chiếu đầu vào và hành vi quan sát được với đặc tả của bài.
+Naive LLM nâng số PUT đạt C2 100\% từ 401 lên 1.141 trong 1.825 PUT có nhánh, với 970 PUT tăng C2. Phân vị p25 tăng từ 50,00\% lên 83,33\%, còn p10 giữ ở 50,00\%. Phép đo ghi nhận sáu lần chạy thiếu dấu vết trên hai PUT của MBPP/555, nhưng các đầu vào còn lại đã giúp cả hai PUT này phủ đủ C1 và C2.

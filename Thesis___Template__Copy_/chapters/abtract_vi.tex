@@ -12,9 +12,7 @@ Khóa luận đề xuất giải pháp ConceptTesting nhằm bổ sung ca kiểm
 
 
 %Tình bày tổng quát về kết quả thử nghiệm.%
-Trên HumanEval, ConceptTesting phát hiện sai khác lặp lại ở 133/1.345 chương trình vượt bộ kiểm thử cơ sở với Qwen3.5-27B-AWQ và 163/1.410 chương trình với DeepSeek V4 Flash. Trên cùng tập chương trình do Qwen sinh, Naive LLM phát hiện 62 chương trình. Khi bổ sung ca kiểm thử, pass@1 của Qwen giảm từ 92,71\% xuống 88,36\% với Naive LLM và 83,41\% với ConceptTesting. ConceptTesting tăng số chương trình Qwen phủ đủ nhánh từ 519 lên 642 trong 1.006 chương trình có nhánh. Trên MBPP+, Naive LLM phát hiện sai khác ở 813/2.561 chương trình của Qwen sau bước sàng lọc cơ sở.
-
-ControlFlow bổ sung 8 phát hiện trên tập HumanEval của Qwen và 21 trên tập của DeepSeek ngoài hai pha kiểm thử chức năng. Khi ẩn mã nguồn chương trình ở cả hai pha chức năng, số phát hiện trên tập Qwen giảm từ 133 xuống 116.
+Thực nghiệm trên ba mô hình (Qwen3.5-27B-AWQ, DeepSeek V4 Flash và GLM 5.3 Flash) cho thấy ConceptTesting phát hiện sai khác lặp lại ở 9,89\%--13,01\% số chương trình vượt bộ kiểm thử cơ sở trên HumanEval và 41,87\%--47,68\% trên MBPP+, tương ứng với mức giảm \(\Delta\mathrm{pass@1}\) từ \(-9,30\) đến \(-12,33\) điểm phần trăm trên HumanEval và từ \(-34,89\) đến \(-36,92\) điểm phần trăm trên MBPP+. Trên cùng tập lời giải do Qwen sinh, ConceptTesting vượt trội Naive LLM ở cả HumanEval (phát hiện 133 so với 62 chương trình) lẫn MBPP+ (1.221 so với 813 chương trình), đồng thời vượt mức 5,96\% của Pynguin trên HumanEval.
 
 \vspace*{.6cm}
 \textbf{Từ khóa}\quad sinh ca kiểm thử, tiêu chí kiểm thử, phát hiện lỗi, benchmark sinh mã, mô hình ngôn ngữ lớn.
