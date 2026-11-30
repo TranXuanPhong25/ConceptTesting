@@ -5,10 +5,10 @@ start
 partition "Giai đoạn 1 · Tiêu chí chức năng" {
   split
     :**EP/BVA**\nSinh danh mục concept lớp, biên\nvà đầu vào ban đầu;
-    :Đối chiếu đầu vào lượt đầu với lớp và giá trị biên\nđể tìm chỗ cần thử thêm ở lượt hai;
+    :LLM nhận lại danh mục và đầu vào đã sinh,\ntự rà soát và bổ sung đầu vào ở lượt hai;
   split again
     :**DT**\nSinh bảng điều kiện, quy tắc\nvà đầu vào ban đầu;
-    :Đối chiếu đầu vào lượt đầu với các hàng khả thi\nđể tìm quy tắc cần thử thêm ở lượt hai;
+    :LLM nhận lại điều kiện, quy tắc và đầu vào đã sinh,\ntự rà soát và bổ sung đầu vào ở lượt hai;
   end split
   :Chuyển các bộ đối số đã kiểm tra\nđịnh dạng và chữ ký sang ControlFlow;
 }

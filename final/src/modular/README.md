@@ -71,7 +71,7 @@ frozen PUT cohort → input preparation → input generation
 | `control_flow/` | ControlFlow và biến thể 4-tool dùng chung engine C1/C2, Hypothesis và coverage feedback. [Contract và budget](control_flow/README.md) |
 | `tool_sampling/`, `pynguin/` | Generator, cấu hình và logic riêng cho từng hướng tool |
 | `spec_obligation/` | CF Obligation Repaired. [Protocol](spec_obligation/README.md) |
-| `black_box/ep_bva.py`, `black_box/decision_table.py` | Guidance, schema catalogue và nội dung feedback riêng của từng arm |
+| `black_box/ep_bva.py`, `black_box/decision_table.py` | Guidance, schema catalogue và tóm tắt catalogue cho lượt tự audit |
 | `black_box/vf3_hybrid.py`, `black_box/vf3_hybrid_schema.py` | Engine VF3 hai lượt và schema response dùng chung |
 | `black_box/catalogue.py`, `black_box/catalogue_membership.py` | Kiểm tra catalogue, đo coverage class, boundary, rule và đối chiếu covers |
 | `black_box/catalogue_response.py` | Đọc JSON catalogue và phục hồi các input record đầy đủ khi response lỗi format |
@@ -157,22 +157,21 @@ extended sandbox call đang chạy có timeout riêng2giây. Cache condition che
 VF3 giữ nguyên guidance, soft example và fault-hypothesis note của v2. Schema
 chấp nhận và lưu annotation. Prompt chung giữ đủ visible PUTs, kể cả khi chỉ
 chạy Plain. Arm dùng prompt chung báo `prompt_too_large` nếu vượt giới hạn.
-Lượt feedback của VF3 dùng lại toàn bộ prompt ban đầu và cũng báo
+Lượt tự audit của VF3 dùng lại toàn bộ prompt ban đầu và cũng báo
 `prompt_too_large` nếu vượt giới hạn.
 
-VF3 (`ep_bva_vf3`, `decision_table_vf3`) dùng JSON Schema qua transport có sẵn,
+VF3 (`ep_bva_vf3_hybrid`, `decision_table_vf3_hybrid`) dùng JSON Schema qua transport có sẵn,
 không sửa notebook hoặc cài decoder. Mỗi lượt có budget cố định 20 input. Lượt
-feedback bổ sung input mới, đưa trần tổng lên 40 input mỗi task mỗi arm.
+tự audit bổ sung input mới, đưa trần tổng lên 40 input mỗi task mỗi arm.
 Input xác định trùng cohort base_input_keys hoặc input đã retained bị loại trước coverage/quota.
 Plain vẫn20inputs. VF4 đã retired15/11/2026; implementation không còn trong active source.
-Feedback đo membership trước oracle, chưa biết input có qua contract. Valid target definitions
-được giữ; model đề xuất đổi nghĩa sẽ bị từ chối, nhưng inputs mới hợp lệ vẫn giữ.
-Vòng feedback nhận lại public assistant response, kể cả metadata parse lỗi, và
-mapping `covers` của retained inputs. Contract yêu cầu lý do cho unresolved/not_applicable;
-unresolved không được báo membership_ready. Predicate có checker exception trên input
-đã admitted được phép repair; unmeasured/budget unknown vẫn được bảo vệ. Description/
-fault hypothesis có thể được sửa mà không đổi predicate/boundary/rule đã đo hợp lệ.
-`condition_checks` là diagnostics riêng, không thêm coverage objectives không có căn cứ.
+Từ 30/11/2026, generation không đo hoặc gửi feedback membership vào model.
+Lượt hai nhận catalogue lượt đầu, input đã giữ và context ban đầu để tự tìm
+blind spot; catalogue lượt đầu được giữ nguyên cho reporting. Không tạo mới
+`round_0_feedback.json` hoặc `round_1_feedback.json`. Tên call `_feedback` vẫn
+giữ để đọc checkpoint cũ. Coverage catalogue tiếp tục đo sau oracle trên input
+đã được reference chấp nhận; predicate lỗi hoặc unsupported vẫn ghi `unknown`.
+Runtime và artifact của các run lịch sử giữ nguyên.
 
 VF3 argument schema dùng annotation hiện có: integer±2^32, list<=30items,
 string<=1000characters; kiểu chưa hỗ trợ dùng generic JSON và validation sau decode.
@@ -304,8 +303,9 @@ congruence và overlap; không có task-ID dispatch trong checker/constructors.
 
 Catalogue VF3 và source-bound obligations sinh predicate Python. Dùng `and`,
 `or`, `not`, `len(xs)`, `"A" in s` và `all(x > 0 for x in xs)`. Evaluator dùng
-bubblewrap cho các biểu thức mở rộng như generator và string method. Feedback
-VF3 đo membership trên candidate trước oracle. Oracle kiểm contract gốc sau freeze.
+bubblewrap cho các biểu thức mở rộng như generator và string method. VF3 đo
+membership để reporting sau oracle, không đưa kết quả đo vào lượt sinh tiếp theo.
+Oracle kiểm contract gốc sau freeze.
 
 `response_audit` phân biệt preparation dùng được một phần với fully_supported.
 

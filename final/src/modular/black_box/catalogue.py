@@ -663,27 +663,6 @@ def _measure_observations(
     return records, arguments, boundary_measurements, observed
 
 
-def observe_catalogue(
-    batch,
-    task,
-    valid_indices,
-    *,
-    builder=None,
-):
-    raw = batch.get('catalogue')
-    if raw is None:
-        return {}
-    catalogue = Catalogue.model_validate(raw)
-    _, _, _, observed = _measure_observations(
-        catalogue,
-        batch['inputs'],
-        task,
-        valid_indices,
-        builder=builder,
-    )
-    return observed
-
-
 def measure_catalogue(
     batch,
     task,

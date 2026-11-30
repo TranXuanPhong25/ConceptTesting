@@ -11,7 +11,7 @@ from final.src.runtime.contracts import bound_call_key
 
 from ..calls import structured_format
 from ..cohort import base_call_keys
-from .catalogue import observe_catalogue, validate_catalogue
+from .catalogue import validate_catalogue
 from .catalogue_response import read_catalogue_response
 from ..input_prompts import render_input_prompt
 from ..response_json import load_response_json
@@ -30,17 +30,15 @@ Set catalogue.status="applicable" whenever the technique applies (never use "not
 Prioritize fault-revealing edge cases and contrasting inputs that exercise your catalogue. Generate distinct novel calls up to the requested input budget, avoiding base examples and including useful bug-hunting tests beyond the catalogue."""
 
 ROUND2_REASONING_INSTRUCTION = (
-    "Feedback shows catalogue matches before the benchmark contract is checked.\n"
     "Return ONE valid plain JSON object (no markdown fences, no expected outputs, JSON literals only in arguments — no arithmetic like a + b): "
     '{"catalogue": {"gap_classes_or_rules": [...]}, "inputs": [{"arguments": {...}, "covers": [...]}]}.\n'
-    "1. Cover any missed_targets or unknown_targets listed below.\n"
-    "2. Critically audit existing_classes / existing_conditions against the specification and visible PUTs: "
+    "1. Critically audit existing_classes / existing_conditions against the specification and visible PUTs: "
     "what valid specification behaviors, domain subsets, or boundary interactions fall OUTSIDE those predicates "
     "or were modeled too narrowly (e.g., character/whitespace/encoding variants, numeric scale or precision limits, "
     "empty/singleton/duplicate/tie/order/sign edge cases, or multi-parameter interactions)?\n"
-    "3. Use the free-form 'catalogue' object solely for concise gap reasoning and fault hypotheses "
+    "2. Use the free-form 'catalogue' object solely for concise gap reasoning and fault hypotheses "
     "(do NOT repeat the existing catalogue; strict predicate syntax is not required).\n"
-    f"4. Generate up to {VF3_INPUTS_PER_ROUND} new distinct concrete inputs. Exclude base examples and retained_inputs."
+    f"3. Generate up to {VF3_INPUTS_PER_ROUND} new distinct concrete inputs. Exclude base examples and retained_inputs."
 )
 
 
@@ -118,37 +116,11 @@ def _extract_input_items(text):
     return items
 
 
-def _unhit_and_error_feedback(round0_feedback):
-    missed, unknown = [], []
-    for row in round0_feedback.get("targets", []):
-        status = row.get("status")
-        if status == "hit":
-            continue
-        item = {"kind": row["kind"], "id": row["id"], "status": status}
-        if row["kind"] == "boundaries":
-            item["missing_values"] = [t["value"] for t in row.get("targets", []) if t.get("status") != "hit"]
-            if row.get("single_fault") == "pending":
-                item["single_fault"] = "pending"
-        if row.get("errors"):
-            item["errors"] = row["errors"][:2]
-        (missed if status == "miss" else unknown).append(item)
-    payload = {
-        "catalogue_status": round0_feedback.get("catalogue_status"),
-        "membership_ready": round0_feedback.get("membership_ready", False),
-        "missed_targets": missed,
-        "unknown_targets": unknown,
-        "metadata_errors": round0_feedback.get("metadata_errors", []),
-    }
-    if round0_feedback.get("errored_condition_details"):
-        payload["errored_conditions"] = round0_feedback["errored_condition_details"]
-    return payload
-
-
 class StructuredCatalogueArm(InputGenerationMethod):
     """Shared base class for black-box catalogue arms (EP, BVA, EP/BVA, DT).
 
-    Round 1: lean strict JSON Schema and pre-freeze observed feedback.
-    Round 2: free JSON blind-spot audit with the same budget for new distinct inputs.
+    Round 1: lean strict JSON Schema for catalogue and inputs.
+    Round 2: free JSON blind-spot audit without measured membership feedback.
     """
 
     sections: tuple[str, ...] = ()
@@ -216,7 +188,7 @@ class StructuredCatalogueArm(InputGenerationMethod):
 
     @abstractmethod
     def summarize_catalogue(self, catalogue):
-        """Select the catalogue fields needed in the feedback prompt."""
+        """Select the catalogue fields needed in the second-round audit."""
 
     def decorate_input(self, accepted, input_record, record_index):
         covers = input_record.get("covers")
@@ -268,46 +240,6 @@ class StructuredCatalogueArm(InputGenerationMethod):
                 retained.append(row)
                 seen.add(key)
         return {**batch, "inputs": retained, "rejected": rejected}
-
-    def _feedback(self, context, batch):
-        indices = range(len(batch["inputs"]))
-        observed = observe_catalogue(
-            batch,
-            context.task,
-            indices,
-            builder=context.call_builder,
-        )
-        targets = []
-        for section in ("classes", "boundaries", "original_rules"):
-            for row in observed.get(section, []):
-                target = {
-                    "kind": section, "id": row["id"], "status": row["status"],
-                    "input_indices": row.get("source_input_indices", []),
-                    "errors": row.get("errors", [])[:3],
-                }
-                if section == "boundaries":
-                    target["targets"] = [{"value": t["value"], "status": t["status"]} for t in row["targets"]]
-                    target["single_fault"] = row["single_fault"]
-                targets.append(target)
-
-        return {
-            "phase": "pre_freeze_no_oracle",
-            "admission": [
-                {"input_index": index, "status": "pending", "reason": "deferred_reference"}
-                for index in indices
-            ],
-            "targets": targets,
-            "errored_condition_details": {
-                row["id"]: row["errors"][:2] for row in observed.get("conditions", []) if row.get("errors")
-            },
-            "metadata_errors": (
-                batch.get("structured_output_errors", [])
-                + batch.get("catalogue_errors", [])
-                + batch.get("membership_errors", [])
-            ),
-            "catalogue_status": batch.get("catalogue_status"),
-            "membership_ready": batch.get("membership_ready", False),
-        }
 
     def _run_round1(self, context, *, call_name):
         settings = context.settings
@@ -407,11 +339,6 @@ class StructuredCatalogueArm(InputGenerationMethod):
             base_keys=base_keys,
         )
 
-        directory = f"{context.task_directory}/{self.name}"
-        round0_feedback = context.artifacts.load_or_compute(
-            f"{directory}/round_0_feedback.json",
-            lambda: self._feedback(context, first),
-        )
         rounds = [{"call_name": f"{self.name}_initial"}]
         inputs = list(first["inputs"])
 
@@ -422,7 +349,6 @@ class StructuredCatalogueArm(InputGenerationMethod):
                 {
                     "instruction": ROUND2_REASONING_INSTRUCTION,
                     **self.summarize_catalogue(first.get("catalogue")),
-                    "feedback": _unhit_and_error_feedback(round0_feedback),
                     "retained_inputs": [{k: row[k] for k in ("args", "kwargs")} for row in inputs],
                 },
                 ensure_ascii=False,
@@ -452,10 +378,6 @@ class StructuredCatalogueArm(InputGenerationMethod):
             }
             if merged_repairs:
                 result["response_repairs"] = merged_repairs
-            context.artifacts.load_or_compute(
-                f"{directory}/round_1_feedback.json",
-                lambda: self._feedback(context, result),
-            )
             rounds.append({"call_name": f"{self.name}_feedback"})
         else:
             result = {**first, "feedback_skip": "prompt_too_large"}

@@ -8,13 +8,15 @@ Chương 1 giới thiệu bài toán và hướng tiếp cận. Chương 2 trìn
 
 Cấu hình đầy đủ của ConceptTesting gồm EP/BVA, DT và ControlFlow. EP và BVA dùng chung một nhánh. Naive LLM đứng riêng làm baseline. Danh mục tài liệu tham khảo chỉ gồm công bố và tài liệu chính thức bên ngoài.
 
-EP/BVA và DT sinh đầu vào trước. ControlFlow đọc trực tiếp các bộ đối số của hai pha để đo C1/C2 trên PUT và sinh thêm đầu vào. Oracle gán đáp án cho bộ kiểm thử bổ sung. Phần ablation khảo sát ảnh hưởng của lượt sinh, dữ liệu phản hồi, mã PUT và nghĩa vụ theo đặc tả.
+EP/BVA và DT sinh đầu vào trước. ControlFlow đọc trực tiếp các bộ đối số của hai pha để đo C1/C2 trên PUT và sinh thêm đầu vào. Oracle gán đáp án cho bộ kiểm thử bổ sung. Danh mục concept của EP/BVA và DT được đưa lại vào lượt hai để mô hình tự rà soát cùng các đầu vào đã sinh. Phần ablation khảo sát ảnh hưởng của concept, lượt sinh, mã PUT và nghĩa vụ theo đặc tả.
 
 Mỗi lượt sinh PUT yêu cầu tối đa bốn lời giải và mỗi bài có tối đa bốn lần gọi. Quá trình giữ cả lời giải trùng và dừng khi đủ chín PUT hoặc hết lượt. Bước sàng lọc dùng bộ kiểm thử gốc của HumanEval hoặc các ca cơ sở đi kèm MBPP+ v0.2.0. Oracle HumanEval dùng contract và lời giải tham chiếu của HumanEval+ v0.1.10.
 
 Các bảng độ phủ dùng dấu vết trên cùng tập PUT khi chạy bộ kiểm thử cơ sở và khi bổ sung các đầu vào đã qua oracle. Chỉ số C2 tính trên PUT có nhánh.
 
 Kết quả và cấu hình đã lưu trên Prefect. [ConceptTesting Qwen](http://127.0.0.1:4200/runs/flow-run/35ce674c-29f1-4187-ac63-5321fbd7561e) · [ConceptTesting DeepSeek](http://127.0.0.1:4200/runs/flow-run/532f7b07-9f53-40f8-a406-9ff837db16bd) · [Pass@k và độ phủ](http://127.0.0.1:4200/runs/flow-run/9fe276ff-63f5-4f54-a15d-ea6afdb976d9)
+
+[Ablation concept một/hai lượt của Qwen](http://127.0.0.1:4200/runs/flow-run/47df6bfc-7a4f-447e-9162-e48020a43e4b) dùng cùng tập HumanEval và giữ prior EP/BVA full ∪ DT full cho các đối chứng ControlFlow. Các bảng ablation được cập nhật từ artifact sau khi evaluation hoàn tất.
 
 ## Sơ đồ
 

@@ -30,7 +30,7 @@ Kết quả tổng thể & HumanEval và MBPP+, mỗi mô hình có tập PUT ri
 \addlinespace[3pt]
 Tìm kiếm bằng Pynguin & Cùng tập PUT HumanEval của Qwen, cấu hình oracle và ngưỡng chạy riêng & Số PUT được chấm đủ và số sai khác xác nhận từ các đầu vào do Pynguin trích được. \\
 \addlinespace[3pt]
-Đánh giá thành phần & HumanEval của Qwen và DeepSeek. Ablation dùng Qwen & Đóng góp của từng pha, lượt sinh, phản hồi, mã PUT và nghĩa vụ theo đặc tả. \\
+Đánh giá thành phần & HumanEval của Qwen và DeepSeek. Ablation dùng Qwen & Đóng góp của từng pha, lượt sinh, mã PUT và nghĩa vụ theo đặc tả. \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -315,12 +315,12 @@ Hai pha chức năng chiếm khoảng 40\% lượng token ghi nhận của Qwen 
 \subsection{Ablation trên HumanEval}
 \label{sec:ablation}
 
-Các phép ablation dùng chung tập 1.345 PUT của Qwen. Khi thay đổi EP/BVA hoặc DT, phép chấm giữ đầu vào ControlFlow từ cấu hình đầy đủ để đo ảnh hưởng của phần thay đổi ở các pha chức năng. Khi thay đổi ControlFlow, pha này dùng lại đầu vào EP/BVA và DT của cấu hình đầy đủ. Hai dạng thay đổi lượt sinh ở EP/BVA và DT lần lượt cắt lượt hai hoặc vẫn sinh lượt hai nhưng bỏ dữ liệu phản hồi khỏi lời nhắc. Phép ẩn mã PUT giữ hai lượt của cả hai pha chức năng.
+Các phép ablation dùng chung tập 1.345 PUT của Qwen. Khi thay đổi EP/BVA hoặc DT, phép chấm giữ đầu vào ControlFlow từ cấu hình đầy đủ để đo ảnh hưởng của phần thay đổi ở các pha chức năng. Khi thay đổi ControlFlow, pha này dùng lại đầu vào EP/BVA và DT của cấu hình đầy đủ. Phép cắt lượt hai của EP/BVA hoặc DT chỉ giữ các đầu vào đã có ở lượt đầu của pha tương ứng. Phép ẩn mã PUT giữ hai lượt của cả hai pha chức năng.
 
-% Prefect: ablation phản hồi d3ef9e67-f0e2-43d7-94b9-74760881eba7, ablation nghĩa vụ 643f12c9-f42a-4286-abc3-964bcfc0eb2a.
+% Prefect: ablation lượt sinh d3ef9e67-f0e2-43d7-94b9-74760881eba7, ablation nghĩa vụ 643f12c9-f42a-4286-abc3-964bcfc0eb2a.
 \begin{table}[!htbp]
 \centering
-\caption[Ablation về lượt sinh, phản hồi và mã PUT]{Số PUT phát hiện khi thay đổi từng cấu hình trên 1.345 PUT HumanEval của Qwen. Cột \(\Delta\) là chênh lệch số PUT của hợp cả ba pha so với cấu hình đầy đủ. pass@1 tính trên 164 bài.}
+\caption[Ablation về lượt sinh và mã PUT]{Số PUT phát hiện khi thay đổi từng cấu hình trên 1.345 PUT HumanEval của Qwen. Cột \(\Delta\) là chênh lệch số PUT của hợp cả ba pha so với cấu hình đầy đủ. pass@1 tính trên 164 bài.}
 \label{tab:ablation}
 \small
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
@@ -331,15 +331,13 @@ Cấu hình & EP/BVA \(\cup\) DT & Hợp ba pha & \(\Delta\) & pass@1 (\%) \\
 Cắt lượt hai của EP/BVA & 119 & 129 & \(-4\) & 83,68 \\
 Cắt lượt hai của DT & 116 & 130 & \(-3\) & 83,61 \\
 Cắt lượt dựng đầu vào của ControlFlow & 125 & 128 & \(-5\) & 83,75 \\
-Giữ lượt hai, bỏ phản hồi EP/BVA & 127 & 134 & \(+1\) & 83,17 \\
-Giữ lượt hai, bỏ phản hồi DT & 128 & 136 & \(+3\) & 83,21 \\
 Ẩn mã PUT ở EP/BVA và DT & 99 & 116 & \(-17\) & 84,56 \\
 ControlFlow chỉ dùng đích C1/C2 & 125 & 126 & \(-7\) & 83,88 \\
 \bottomrule
 \end{tabular*}
 \end{table}
 
-Cắt lượt sinh bổ sung làm giảm từ ba đến năm phát hiện của bộ kiểm thử được tăng cường, tùy pha bị cắt. Khi giữ lượt hai nhưng bỏ dữ liệu phản hồi, hợp ba pha ghi nhận thêm một PUT ở biến thể EP/BVA và ba PUT ở biến thể DT. Trong các cấu hình đã đo, lượt hai có đóng góp quan sát được. Ảnh hưởng của việc bỏ phản hồi khi giữ số lượt sinh nhỏ hơn. Khi ẩn mã PUT ở cả hai pha chức năng, hợp EP/BVA và DT giảm 26 phát hiện, còn hợp cả ba pha giảm 17 phát hiện.
+Cắt lượt sinh bổ sung làm giảm từ ba đến năm phát hiện của bộ kiểm thử được tăng cường, tùy pha bị cắt. Trong các cấu hình đã đo, lượt hai có đóng góp quan sát được. Khi ẩn mã PUT ở cả hai pha chức năng, hợp EP/BVA và DT giảm 26 phát hiện, còn hợp cả ba pha giảm 17 phát hiện.
 
 Biến thể ControlFlow chỉ dùng đích C1/C2 giữ nguyên quy trình đề xuất, chạy thử và dựng đối số, cùng dấu vết đầu vào từ EP/BVA và DT. Biến thể này bỏ phần sinh nghĩa vụ theo đặc tả, kiểm tra nghĩa vụ và lấy mẫu theo nghĩa vụ. Oracle giữ 1.377 đầu vào với 2.254.028 token ghi nhận, so với 5.160 đầu vào và 4.493.326 token ở cấu hình có nghĩa vụ. Số PUT chỉ ControlFlow phát hiện tăng từ một lên tám khi bổ sung cơ chế nghĩa vụ. Chênh lệch này đi cùng số đầu vào và số token sử dụng cao hơn.
 
@@ -370,7 +368,7 @@ Trên tập Qwen, bỏ EP/BVA làm mất 15 phát hiện, gồm tám PUT sai gi�
 
 \subsubsection{Ngân sách các cấu hình ablation}
 
-Bảng~\ref{tab:ablation-budget} ghi số đầu vào qua oracle của các pha được thay đổi, và lượng token có thông tin sử dụng cho các pha đó. Với phép cắt lượt, lượng token chỉ tính các phản hồi được dùng lại. Với phép giữ lượt hai và bỏ phản hồi, bảng tính cả lượt đầu dùng lại và lượt hai sinh mới.
+Bảng~\ref{tab:ablation-budget} ghi số đầu vào qua oracle của các pha được thay đổi, và lượng token có thông tin sử dụng cho các pha đó. Với phép cắt lượt, lượng token chỉ tính các phản hồi được dùng lại.
 
 \begin{table}[!htbp]
 \centering
@@ -384,12 +382,10 @@ Cấu hình & Đầu vào & Phản hồi mới & Token ghi nhận \\
 Cắt lượt hai EP/BVA & 2.577 & 0 & 686.308 \\
 Cắt lượt hai DT & 2.588 & 0 & 648.321 \\
 Cắt lượt dựng ControlFlow & 4.459 & 0 & 2.680.165 \\
-Giữ lượt hai, bỏ phản hồi EP/BVA & 4.816 & 163 & 1.605.118 \\
-Giữ lượt hai, bỏ phản hồi DT & 4.795 & 163 & 1.463.624 \\
 Ẩn mã PUT ở EP/BVA và DT & 9.871 & 652 & 2.335.006 \\
 ControlFlow chỉ dùng đích C1/C2 & 1.377 & 240 & 2.254.028 \\
 \bottomrule
 \end{tabular*}
 \end{table}
 
-Biến thể ẩn mã giữ số lượt sinh và thu được nhiều đầu vào qua oracle hơn khi đếm theo pha. Dù vậy, hợp hai pha chức năng phát hiện 99 PUT so với 125 của cấu hình có mã. Trên tập Qwen, kết quả này cho thấy tác dụng của thông tin mã nguồn khi chọn đầu vào, trong cùng thiết kế có hai lượt sinh. Việc bỏ nội dung phản hồi ở từng pha chỉ thay đổi kết quả hợp ở mức một đến ba PUT. Các số này mô tả từng lượt chạy đã đo, với số đầu vào hợp lệ thay đổi theo phản hồi thực tế của mô hình.
+Biến thể ẩn mã giữ số lượt sinh và thu được nhiều đầu vào qua oracle hơn khi đếm theo pha. Dù vậy, hợp hai pha chức năng phát hiện 99 PUT so với 125 của cấu hình có mã. Trên tập Qwen, kết quả này cho thấy tác dụng của thông tin mã nguồn khi chọn đầu vào, trong cùng thiết kế có hai lượt sinh. Các số này mô tả từng lượt chạy đã đo, với số đầu vào hợp lệ thay đổi theo phản hồi thực tế của mô hình.

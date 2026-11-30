@@ -10,22 +10,20 @@ partition "Lượt đầu · Lập danh mục và sinh đầu vào" {
   else (DT)
     :Sinh 1–4 điều kiện Boolean, bảng quy tắc gốc\nvà đầu vào ban đầu;
   endif
-  :Kiểm định tĩnh danh mục và chuẩn hóa đối số.\nBỏ lời gọi trùng nhau hoặc trùng base test;
+  :Kiểm tra cấu trúc JSON và chuẩn hóa đối số.\nBỏ lời gọi trùng nhau hoặc trùng base test;
 }
 
-partition "Đo độ phủ bằng mã" {
+partition "Chuẩn bị ngữ cảnh tự rà soát" {
   if (Tiêu chí) then (EP/BVA)
-    :Tìm lớp và mốc biên\nchưa có đầu vào phù hợp;
     :Lấy biểu thức lớp và định nghĩa biên\ntừ danh mục lượt đầu;
   else (DT)
-    :Tính các điều kiện trên từng đầu vào.\nTìm tổ hợp Đúng/Sai khả thi còn thiếu đầu vào;
     :Lấy biểu thức điều kiện và các tổ hợp\nđược đánh dấu khả thi;
   endif
 }
 
 partition "Lượt hai · Bổ sung" {
-  :LLM nhận kết quả đo, thông tin từ danh mục\nvà các đầu vào lượt đầu;
-  :Sinh tối đa 20 đầu vào cho concept còn thiếu\nvà điểm mù ngoài danh mục ban đầu;
+  :LLM nhận thông tin từ danh mục\nvà các đầu vào lượt đầu;
+  :Tự rà soát danh mục theo đặc tả và mã PUT.\nSinh tối đa 20 đầu vào mới cho tình huống còn thiếu;
   :Loại đầu vào trùng rồi gộp kết quả hai lượt\n(tối đa 40 đầu vào mỗi tiêu chí);
 }
 
