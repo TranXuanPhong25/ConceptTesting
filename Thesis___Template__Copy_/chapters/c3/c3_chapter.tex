@@ -26,6 +26,8 @@ Việc lập danh mục \textit{khái niệm} trước khi sinh dữ liệu cụ
     \item \textbf{Thứ ba}, tầng biểu diễn này kết nối góc nhìn hộp đen với hộp trắng và công cụ phân tích: \textit{khái niệm} chức năng bám sát ngữ nghĩa đặc tả, còn \textit{khái niệm} luồng điều khiển nối trực tiếp suy luận của LLM với dấu vết độ phủ C1/C2 trên CFG và bộ lấy mẫu theo miền dữ liệu.
 \end{itemize}
 
+Trong phạm vi luận văn này, một bộ kiểm thử bổ sung được xem là có chất lượng khi các ca đều hợp lệ và không trùng lặp, đại diện cho những lớp hành vi, mốc biên và tổ hợp điều kiện khác nhau, đồng thời có khả năng chạm tới các đích luồng điều khiển còn thiếu và phân biệt các PUT sai thông qua đáp án của chương trình tham chiếu. Các tiêu chí này là mục tiêu thiết kế của tầng \textit{khái niệm}; mức độ đạt được sẽ được kiểm chứng bằng kết quả thực nghiệm ở Chương~\ref{chap:experiment}.
+
 \section{Quy trình sinh ca kiểm thử của ConceptTesting}
 \label{sec:overview}
 
@@ -105,7 +107,7 @@ Lý do thiết kế hai lượt lai (cấu trúc chặt ở lượt đầu, cấ
 
 Sau Giai đoạn~1, hai khoảng trống vẫn có thể tồn tại. \textbf{Thứ nhất}, vì EP/BVA và DT xuất phát từ đặc tả nên vẫn có thể bỏ sót các nhánh điều khiển đặc thù chỉ xuất hiện trong cách cài đặt của một số PUT nhất định. \textbf{Thứ hai}, ngay cả khi một dòng lệnh đã được đi qua ở một trường hợp đơn giản, cài đặt tại dòng đó vẫn có thể sai logic với một mẫu dữ liệu khác (hạn chế kinh điển của độ phủ C1/C2 đã phân tích ở Chương~\ref{chap:background}).
 
-Để xử lý đồng thời hai khoảng trống này, pha ControlFlow phối hợp hai loại \textit{khái niệm} bổ trợ nhau là \textbf{đích cấu trúc C1/C2} (cho phần mã chưa được đi qua) và \textbf{\textit{khái niệm} nghĩa vụ theo đặc tả} (cho lỗi ngữ nghĩa ẩn trên cả những dòng lệnh đã chạy qua), kết hợp với cơ chế kiểm chứng dấu vết tự động và lấy mẫu theo miền dữ liệu (Hình~\ref{fig:obligation-pipeline}).
+Để xử lý đồng thời hai khoảng trống này, pha ControlFlow phối hợp hai nguồn định hướng bổ trợ nhau: (i) \textbf{đích bao phủ cấu trúc C1/C2} cho phần mã chưa được đi qua; và (ii) \textbf{\textit{khái niệm} nghĩa vụ theo đặc tả} cho lỗi ngữ nghĩa ẩn trên cả những dòng lệnh đã chạy qua. Hai nguồn này được kết hợp với cơ chế kiểm chứng dấu vết tự động và lấy mẫu theo miền dữ liệu (Hình~\ref{fig:obligation-pipeline}).
 
 \begin{figure}[!htbp]
 \centering
