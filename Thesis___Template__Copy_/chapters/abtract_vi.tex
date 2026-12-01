@@ -1,10 +1,10 @@
 \begin{center}
-    \textbf{\Large Tóm tắt}
+    \textbf{\large Tóm tắt}
 \end{center}
 \phantomsection
 \addcontentsline{toc}{chapter}{Tóm tắt}
 
-Mô hình ngôn ngữ lớn (LLM) ngày nay đang được sử dụng rộng rãi trong việc sinh mã nguồn. Chất lượng mã sinh ra bởi mô hình được đánh giá thông qua các bộ kiểm thử. Do đó, một số bộ benchmarks cho việc đánh giá này được sinh ra bằng cách cung cấp các tác vụ kèm theo các bộ kiểm thử sẵn có. Tuy nhiên, bộ kiểm này còn khá yếu nên các mô hình về sau sinh ra được nhiều mã qua được hết các ca kiểm thử cơ sở của bộ đánh giá. Trong khi đó, các mã này chưa thực sự toàn diện và đúng đắn, một lời giải có thể vượt qua bộ kiểm thử nhưng vẫn xử lý sai những đầu vào chưa từng được thử.
+Mô hình ngôn ngữ lớn (LLM) ngày nay đang được sử dụng rộng rãi trong việc sinh mã nguồn. Chất lượng mã sinh ra bởi mô hình được đánh giá thông qua các bộ kiểm thử. Do đó, một số benchmark cho việc đánh giá này được xây dựng bằng cách cung cấp các tác vụ kèm theo bộ kiểm thử cơ sở sẵn có. Tuy nhiên, bộ kiểm thử cơ sở này còn khá yếu nên các mô hình về sau sinh ra được nhiều mã qua được hết các ca kiểm thử cơ sở của bộ đánh giá. Trong khi đó, các mã này chưa thực sự toàn diện và đúng đắn, một lời giải có thể vượt qua bộ kiểm thử nhưng vẫn xử lý sai những đầu vào chưa từng được thử.
 
 % —> Khoá Luận đề xuất giải pháp ConceptTesting để sinh ra bộ kiểm thử chặt chẽ hơn. —> % Nêu ý tưởng tổng quát của giải pháp: các tests được sinh dựa trên các concepts -> các % concepts được sinh dựa trên các tiêu chí kiểm thử ….
 
@@ -12,7 +12,7 @@ Khóa luận đề xuất giải pháp ConceptTesting nhằm bổ sung ca kiểm
 
 
 %Tình bày tổng quát về kết quả thử nghiệm.%
-Thực nghiệm trên ba mô hình (Qwen3.5-27B-AWQ, DeepSeek V4 Flash và GLM 5.3 Flash) cho thấy ConceptTesting phát hiện sai khác lặp lại ở 9,89\%--13,01\% số chương trình vượt bộ kiểm thử cơ sở trên HumanEval và 41,87\%--47,68\% trên MBPP+, tương ứng với mức giảm \(\Delta\mathrm{pass@1}\) từ \(-9,30\) đến \(-12,33\) điểm phần trăm trên HumanEval và từ \(-34,89\) đến \(-36,92\) điểm phần trăm trên MBPP+. Trên cùng tập lời giải do Qwen sinh, ConceptTesting vượt trội Naive LLM ở cả HumanEval (phát hiện 133 so với 62 chương trình) lẫn MBPP+ (1.221 so với 813 chương trình), đồng thời vượt mức 5,96\% của Pynguin trên HumanEval.
+Thực nghiệm trên ba mô hình (Qwen3.5-27B-AWQ, DeepSeek V4 Flash và GLM 5.3 Flash) cho thấy ConceptTesting phát hiện sai khác lặp lại ở 9,89\%--13,01\% số chương trình vượt bộ kiểm thử cơ sở trên HumanEval và 41,87\%--47,68\% trên MBPP+, tương ứng với mức giảm \(\Delta\mathrm{pass@1}\) từ \(-9,30\) đến \(-12,33\) điểm phần trăm trên HumanEval và từ \(-34,89\) đến \(-36,92\) điểm phần trăm trên MBPP+. Trên các cặp đối sánh trực tiếp cùng tập lời giải, ConceptTesting vượt gấp đôi Naive LLM trên HumanEval của Qwen (phát hiện 133 so với 62 chương trình), vượt mức 5,43\% của Pynguin, và vượt Naive LLM trên cả ba mô hình ở MBPP+ từ 226 đến 438 chương trình (Qwen: 1.221 so với 813; DeepSeek: 1.187 so với 961; GLM: 1.230 so với 792).
 
 \vspace*{.6cm}
 \textbf{Từ khóa}\quad sinh ca kiểm thử, tiêu chí kiểm thử, phát hiện lỗi, benchmark sinh mã, mô hình ngôn ngữ lớn.
