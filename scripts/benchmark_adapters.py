@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from final.src.benchmarks.datasets import load_mbpp, dataset_sha256, MBPP_PATH
+from src.benchmarks.datasets import load_mbpp, dataset_sha256, MBPP_PATH
 
 
 def main(arguments=None):

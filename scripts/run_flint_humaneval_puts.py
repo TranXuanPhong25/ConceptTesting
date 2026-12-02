@@ -14,9 +14,9 @@ from prefect.artifacts import create_markdown_artifact, create_table_artifact
 from prefect.context import get_run_context
 from prefect.settings import PREFECT_API_KEY, PREFECT_API_URL, temporary_settings
 
-from final.src.benchmarks import CANDIDATES_PER_CALL, MAX_GENERATION_CALLS, MAX_PUTS_PER_TASK
-from final.src.orchestration.flows import BENCHMARK_PYTHON, command
-from final.src.runtime.artifacts import save
+from src.benchmarks import CANDIDATES_PER_CALL, MAX_GENERATION_CALLS, MAX_PUTS_PER_TASK
+from src.orchestration.flows import BENCHMARK_PYTHON, command
+from src.runtime.artifacts import save
 
 
 MODEL = "recursive/flint-v1.0:free"
@@ -75,7 +75,7 @@ async def run_flint(output_root: str, puts_per_task: int):
         description="Cohort mới, không ghi đè PUT/cohort đã lưu của Gemini.",
     )
     job = asyncio.create_task(command([
-        BENCHMARK_PYTHON, "-m", "final.src.benchmarks.PUT_generation",
+        BENCHMARK_PYTHON, "-m", "src.benchmarks.PUT_generation",
         "--dataset-type", "he-py", "--model-backend", "openrouter",
         "--model-name", MODEL, "--num-tasks", "164", "--puts-per-task",
         str(puts_per_task), "--output", str(output),

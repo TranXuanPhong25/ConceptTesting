@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 
 try:
-    from final.src.orchestration import flows
+    from src.orchestration import flows
 except ImportError:
     pytest.skip('Uses the isolated orchestration environment', allow_module_level=True)
 

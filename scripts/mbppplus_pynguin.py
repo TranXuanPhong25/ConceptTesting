@@ -65,13 +65,16 @@ def prepare(directory):
     runtime = directory / 'runtime'
     shutil.copytree(GUIDED_SOURCE / 'runtime', runtime, copy_function=shutil.copyfile,
                     ignore=shutil.ignore_patterns('__pycache__', '.hypothesis'))
-    for name in ('final/src/benchmarks/__init__.py', 'final/src/benchmarks/pipeline.py', 'final/src/benchmarks/language_runtime.py',
-                 'final/src/benchmarks/python_worker.py', 'final/src/benchmarks/mbpp_pynguin.py',
-                 'final/src/benchmarks/datasets.py', 'final/src/modular/call_builder.py',
-                 'final/src/modular/pynguin/adapter.py', 'final/src/modular/cohort.py', 'final/src/modular/calls.py'):
-        shutil.copyfile(ROOT / name, runtime / name)
-    shutil.copytree(ROOT / 'final/src/models', runtime / 'final/src/models', dirs_exist_ok=True,
+    frozen_source = runtime / 'final/src'
+    for name in ('benchmarks/__init__.py', 'benchmarks/pipeline.py', 'benchmarks/language_runtime.py',
+                 'benchmarks/python_worker.py', 'benchmarks/mbpp_pynguin.py',
+                 'benchmarks/datasets.py', 'modular/call_builder.py',
+                 'modular/pynguin/adapter.py', 'modular/cohort.py', 'modular/calls.py'):
+        shutil.copyfile(ROOT / 'src' / name, frozen_source / name)
+    shutil.copytree(ROOT / 'src/models', frozen_source / 'models', dirs_exist_ok=True,
                     ignore=shutil.ignore_patterns('__pycache__'))
+    # The overlaid dataset reader uses package-local data from this frozen run.
+    (frozen_source / 'data').symlink_to('../data', target_is_directory=True)
     shutil.copyfile(BASELINE / 'runtime/final/data/humaneval.jsonl', runtime / 'final/data/humaneval.jsonl')
     shutil.copyfile(TABLE, directory / 'table_reader.py')
     shutil.copyfile(__file__, directory / 'launch_source.py')
@@ -169,7 +172,7 @@ def prepare_guided_resume(source, directory, *, evaluation_repair=False):
             raise ValueError('Guided source must have stopped with incomplete evaluation')
         repairs = []
         if evaluation_repair:
-            from final.src.modular.call_builder import CallBuilder
+            from src.modular.call_builder import CallBuilder
             tasks = {row['task_id']: row for row in read(source / 'tasks_snapshot.json')}
             for path in (arm / 'tasks').glob('*/result.json'):
                 result = read(path)
@@ -193,8 +196,8 @@ def prepare_guided_resume(source, directory, *, evaluation_repair=False):
         directory.mkdir(parents=True, exist_ok=False)
         runtime = directory / 'runtime'
         shutil.copytree(source / 'runtime', runtime, ignore=shutil.ignore_patterns('__pycache__', '.hypothesis'))
-        shutil.copyfile(ROOT / 'final/src/modular/calls.py', runtime / 'final/src/modular/calls.py')
-        shutil.copyfile(ROOT / 'final/src/benchmarks/mbpp_pynguin.py', runtime / 'final/src/benchmarks/mbpp_pynguin.py')
+        shutil.copyfile(ROOT / 'src/modular/calls.py', runtime / 'final/src/modular/calls.py')
+        shutil.copyfile(ROOT / 'src/benchmarks/mbpp_pynguin.py', runtime / 'final/src/benchmarks/mbpp_pynguin.py')
         for name in ('cohort.json', 'tasks_snapshot.json'):
             shutil.copyfile(source / name, directory / name)
         shutil.copyfile(TABLE, directory / 'table_reader.py')
@@ -252,8 +255,8 @@ async def launch(directory, arms):
     from prefect.client.schemas.actions import ArtifactCreate
     from prefect.context import get_run_context
     from uuid import UUID
-    from final.src.orchestration.benchmark_adapters import attach_adapter_outputs
-    from final.src.orchestration.flows import BENCHMARK_PYTHON, command, watch_worker
+    from src.orchestration.benchmark_adapters import attach_adapter_outputs
+    from src.orchestration.flows import BENCHMARK_PYTHON, command, watch_worker
 
     @flow(name='MBPP+ · Pynguin', flow_run_name='{name}', retries=0, persist_result=False)
     async def run_arm(arm, name):

@@ -18,7 +18,7 @@ import shutil
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from final.src.runtime.artifacts import save
+from src.runtime.artifacts import save
 
 
 MODEL = "qwen3.5-27b-awq"
@@ -32,8 +32,8 @@ def load_requests(prepared: Path):
 
 
 def run_shard(shard_index, paths, endpoint_file, output: Path):
-    from final.src.models.checkpoint import CheckpointedModelClient, CompletionRetryLimit
-    from final.src.models.model import QwenModel, TransportError
+    from src.models.checkpoint import CheckpointedModelClient, CompletionRetryLimit
+    from src.models.model import QwenModel, TransportError
 
     shard_dir = output / f"shard_{shard_index}"
     shard_dir.mkdir(parents=True, exist_ok=True)
@@ -89,24 +89,25 @@ def run_shard(shard_index, paths, endpoint_file, output: Path):
 
 
 def evaluate_received(prepared, paths, output):
-    from final.src.modular.control_flow import ControlFlowArm
-    from final.src.modular.artifacts import ArtifactStore
-    from final.src.modular.call_builder import CallBuilder, input_identity
-    from final.src.modular.context import PipelineSettings, TaskContext
-    from final.src.modular.control_flow.schema import parse_response
-    from final.src.modular.generators.frozen import FrozenInputsGenerator
-    from final.src.modular.pipeline import BenchmarkPipeline
-    from final.src.modular.references import HumanEvalPlusReferencePrograms
-    from final.src.modular.rescore import SavedInputMethod
-    from final.src.modular.response_json import load_response_json
-    from final.src.audits.detection_kinds import evaluation_observations
-    from final.src.modular.cohort import call_usage
+    from src.modular.control_flow import ControlFlowArm
+    from src.modular.artifacts import ArtifactStore
+    from src.modular.call_builder import CallBuilder, input_identity
+    from src.modular.context import PipelineSettings, TaskContext
+    from src.modular.control_flow.schema import parse_response
+    from src.modular.generators.frozen import FrozenInputsGenerator
+    from src.modular.pipeline import BenchmarkPipeline
+    from src.modular.references import HumanEvalPlusReferencePrograms
+    from src.modular.rescore import SavedInputMethod
+    from src.modular.response_json import load_response_json
+    from src.audits.detection_kinds import evaluation_observations
+    from src.modular.cohort import call_usage
 
     inventory = json.loads((prepared / "inventory.json").read_text())
     source = ROOT / inventory["source_directory"]
     runtime = source / "runtime"
-    tasks = [json.loads(line) for line in (runtime / "final/data/humaneval.jsonl").read_text().splitlines()]
-    metadata = json.loads((runtime / "final/data/contracts.json").read_text())
+    data = runtime / ("src/data" if (runtime / "src/__init__.py").is_file() else "final/data")
+    tasks = [json.loads(line) for line in (data / "humaneval.jsonl").read_text().splitlines()]
+    metadata = json.loads((data / "contracts.json").read_text())
     cohort = {task["task_id"]: task for task in json.loads((source / "cohort.json").read_text())["tasks"]}
     settings = PipelineSettings(input_budget=20, input_tokens=4096, context_tokens=12288, timeout_seconds=8)
     grouped = {}
@@ -179,7 +180,7 @@ def evaluate_received(prepared, paths, output):
     generator = FrozenInputsGenerator(staged, methods=(SavedInputMethod("control_flow_extra", {}),))
     pipeline = BenchmarkPipeline(source / "cohort.json", ArtifactStore(output / "evaluation"),
         input_generator=generator, settings=settings,
-        reference_programs=HumanEvalPlusReferencePrograms(runtime / "final/data/humanevalplus_v0.1.10_references.json"))
+        reference_programs=HumanEvalPlusReferencePrograms(data / "humanevalplus_v0.1.10_references.json"))
     summary = pipeline.run(tasks, metadata)
     old_detected = set()
     for path in source.glob("generation/*/tasks/*/result.json"):

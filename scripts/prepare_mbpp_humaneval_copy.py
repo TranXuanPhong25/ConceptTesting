@@ -10,7 +10,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from statistics import median
 
-from final.src.benchmarks.datasets import MBPP_PATH, ROOT, dataset_sha256, load_humaneval, load_mbpp
+from src.benchmarks.datasets import MBPP_PATH, ROOT, dataset_sha256, load_humaneval, load_mbpp
 
 
 OVERLAPS = Path(__file__).with_name("mbpp_humaneval_overlap.tsv")

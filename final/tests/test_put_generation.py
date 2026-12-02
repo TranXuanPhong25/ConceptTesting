@@ -4,11 +4,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from final.src.benchmarks.PUT_generation import generate_puts, run_base_tests, save_cohort
-from final.src.modular.cohort import load_cohort
-from final.src.models.core_model import ModelError, ModelResponse
-from final.src.models.model import TransportError
-from final.src.runtime.execution import ExecutionError
+from src.benchmarks.PUT_generation import generate_puts, run_base_tests, save_cohort
+from src.modular.cohort import load_cohort
+from src.models.core_model import ModelError, ModelResponse
+from src.models.model import TransportError
+from src.runtime.execution import ExecutionError
 
 TASK = {"prompt": "def f(x):\n    return x\n", "entry_point": "f"}
 
@@ -110,7 +110,7 @@ def test_model_failure_is_logged_without_retry_or_exposing_details(caplog):
 def test_inline_retry_is_bounded_and_preserves_request(monkeypatch, failures):
     requests = []
     delays = []
-    monkeypatch.setattr("final.src.benchmarks.PUT_generation.time.sleep", delays.append)
+    monkeypatch.setattr("src.benchmarks.PUT_generation.time.sleep", delays.append)
 
     def generate(messages, **kwargs):
         requests.append((messages, kwargs))
@@ -127,7 +127,7 @@ def test_inline_retry_is_bounded_and_preserves_request(monkeypatch, failures):
 
 def test_retries_share_call_limit_and_keep_prior_programs(monkeypatch):
     requests, delays = [], []
-    monkeypatch.setattr("final.src.benchmarks.PUT_generation.time.sleep", delays.append)
+    monkeypatch.setattr("src.benchmarks.PUT_generation.time.sleep", delays.append)
 
     def generate(messages, **kwargs):
         requests.append((messages, kwargs))
@@ -160,7 +160,7 @@ def test_base_tests_preserve_sandbox_job_and_outcome(monkeypatch, status):
         jobs.append(job)
         return outcome
 
-    monkeypatch.setattr("final.src.benchmarks.PUT_generation.execute", execute)
+    monkeypatch.setattr("src.benchmarks.PUT_generation.execute", execute)
     assert run_base_tests(task, program, timeout=2, seed=42) is outcome
     assert jobs == [{"mode": "base", "context": task["prompt"], "source": program["code"],
                      "entry": "f", "base": task["test"], "timeout": 2, "seed": 42, "trace": True}]
@@ -170,7 +170,7 @@ def test_base_test_infrastructure_failure_is_logged_and_propagated(monkeypatch, 
     def execute(job):
         raise ExecutionError("sandbox failed")
 
-    monkeypatch.setattr("final.src.benchmarks.PUT_generation.execute", execute)
+    monkeypatch.setattr("src.benchmarks.PUT_generation.execute", execute)
     with pytest.raises(ExecutionError, match="sandbox failed"):
         run_base_tests(dict(TASK, test="fixture"), {"code": "fixture"})
     assert "Base test execution failed: ExecutionError" in caplog.text
@@ -197,7 +197,7 @@ def test_stored_hash_does_not_block_cohort_loading(tmp_path, field):
 
 
 def test_console_accepts_cohort_without_stored_hash(tmp_path, monkeypatch):
-    from final.src.orchestration import config
+    from src.orchestration import config
 
     path = tmp_path / "cohort.json"
     save_cohort([], path)
@@ -211,7 +211,7 @@ def test_console_accepts_cohort_without_stored_hash(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("status", ["pass", "fail", None])
 def test_main_saves_pipeline_task_record(tmp_path, monkeypatch, status):
-    from final.src.benchmarks import PUT_generation as module
+    from src.benchmarks import PUT_generation as module
 
     task = dict(TASK, task_id="HumanEval/0", test="fixture")
     program = {"id": 0, "code": "def f(x): return x", "approach": "identity"}
@@ -239,7 +239,7 @@ def test_main_saves_pipeline_task_record(tmp_path, monkeypatch, status):
     (["--task-ids", "2", "HumanEval/0"], ["HumanEval/2", "HumanEval/0"]),
 ])
 def test_cli_selects_tasks_and_passes_model_and_put_count(tmp_path, monkeypatch, selection, expected):
-    from final.src.benchmarks import PUT_generation as module
+    from src.benchmarks import PUT_generation as module
 
     tasks = [dict(TASK, task_id=f"HumanEval/{index}") for index in range(3)]
     models, generations = [], []
@@ -264,7 +264,7 @@ def test_cli_selects_tasks_and_passes_model_and_put_count(tmp_path, monkeypatch,
     ["--num-tasks", "1", "--task-ids", "0"],
 ])
 def test_bad_cli_arguments_fail_before_constructing_model(monkeypatch, arguments):
-    from final.src.benchmarks import PUT_generation as module
+    from src.benchmarks import PUT_generation as module
 
     monkeypatch.setattr(module, "DatasetLoader", lambda _: SimpleNamespace(
         load_tasks=lambda: [dict(TASK, task_id="HumanEval/0")]))
@@ -275,7 +275,7 @@ def test_bad_cli_arguments_fail_before_constructing_model(monkeypatch, arguments
 
 
 def test_resume_keeps_saved_puts_retries_empty_and_saves_before_next_task(tmp_path, monkeypatch):
-    from final.src.benchmarks import PUT_generation as module
+    from src.benchmarks import PUT_generation as module
 
     source = tmp_path / 'source.json'
     output = tmp_path / 'continued.json'
@@ -305,7 +305,7 @@ def test_resume_keeps_saved_puts_retries_empty_and_saves_before_next_task(tmp_pa
 
 
 def test_resume_with_no_missing_tasks_never_constructs_model(tmp_path, monkeypatch):
-    from final.src.benchmarks import PUT_generation as module
+    from src.benchmarks import PUT_generation as module
 
     source = tmp_path / 'source.json'
     output = tmp_path / 'continued.json'
@@ -321,7 +321,7 @@ def test_resume_with_no_missing_tasks_never_constructs_model(tmp_path, monkeypat
 @pytest.mark.parametrize("dataset_type", ["he-py", "mbpp-py"])
 @pytest.mark.parametrize("correct", [True, False])
 def test_all_datasets_generate_and_save_real_sandbox_outcomes(tmp_path, monkeypatch, dataset_type, correct):
-    from final.src.benchmarks import PUT_generation as module
+    from src.benchmarks import PUT_generation as module
 
     if shutil.which("bwrap") is None:
         pytest.skip("bwrap is not installed")

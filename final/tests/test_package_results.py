@@ -5,11 +5,11 @@ import zipfile
 
 import pytest
 
-from final.src.scripts.package_results import package_results
+from src.scripts.package_results import package_results
 
 
 def test_zip_roundtrip_chunks_redaction_and_internal_symlink(tmp_path, monkeypatch):
-    import final.src.scripts.package_results as module
+    import src.scripts.package_results as module
 
     monkeypatch.setattr(module, 'PART_BYTES', 512)
     source = tmp_path / 'results'

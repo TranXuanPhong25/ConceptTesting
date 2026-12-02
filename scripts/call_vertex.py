@@ -6,8 +6,8 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from final.src.models.core_model import ModelError
-from final.src.models.vertex import VertexAIModel
+from src.models.core_model import ModelError
+from src.models.vertex import VertexAIModel
 
 
 def main(arguments=None):

@@ -1,8 +1,8 @@
 """Retired generators cannot be selected; retained research arms stay available."""
 import pytest
 
-from final.src.modular import selected_arms
-from final.src.orchestration.config import normalize
+from src.modular import selected_arms
+from src.orchestration.config import normalize
 
 
 @pytest.mark.parametrize('name',[
@@ -30,11 +30,11 @@ def test_selected_baselines_and_original_cf_remain_available():
 
 @pytest.mark.parametrize('language', ['cpp', 'java'])
 def test_humaneval_x_adapter_is_rejected_before_preparation(tmp_path, language):
-    from final.src.benchmarks.datasets import DatasetLoader
-    from final.src.benchmarks.PUT_generation import main as generate_puts
-    from final.src.benchmarks.pipeline import normalize as adapter_config
-    from final.src.benchmarks.language_runtime import execute_program, UnsupportedSignature
-    from final.src.benchmarks.run import prepare
+    from src.benchmarks.datasets import DatasetLoader
+    from src.benchmarks.PUT_generation import main as generate_puts
+    from src.benchmarks.pipeline import normalize as adapter_config
+    from src.benchmarks.language_runtime import execute_program, UnsupportedSignature
+    from src.benchmarks.run import prepare
     with pytest.raises(ValueError):
         DatasetLoader('he-' + language)
     with pytest.raises(SystemExit) as error:

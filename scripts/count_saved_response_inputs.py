@@ -10,7 +10,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from final.src.modular.black_box.catalogue_response import read_catalogue_response
+from src.modular.black_box.catalogue_response import read_catalogue_response
 
 
 def response_input_count(response):

@@ -10,7 +10,7 @@ from uuid import uuid4
 
 try:
     from prefect.states import Completed, Running, Failed
-    from final.src.orchestration import followup
+    from src.orchestration import followup
 except ImportError:
     raise unittest.SkipTest('Uses the isolated orchestration environment')
 

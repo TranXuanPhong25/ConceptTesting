@@ -10,11 +10,11 @@ from uuid import uuid4
 
 try:
     from prefect.states import Running, Completed, Failed
-    from final.src.orchestration import rerun
+    from src.orchestration import rerun
 except ImportError:
     raise unittest.SkipTest('Uses isolated orchestration Python')
 
-from final.src.runtime.artifacts import digest
+from src.runtime.artifacts import digest
 
 
 def save(path,value):

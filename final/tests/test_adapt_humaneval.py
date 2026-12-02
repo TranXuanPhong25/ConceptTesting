@@ -4,8 +4,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from final.src.benchmarks import adapt_humaneval as adapter
-from final.src.models.core_model import ModelResponse
+from src.benchmarks import adapt_humaneval as adapter
+from src.models.core_model import ModelResponse
 
 
 TASK = {'task_id': 'HumanEval/0', 'entry_point': 'f',

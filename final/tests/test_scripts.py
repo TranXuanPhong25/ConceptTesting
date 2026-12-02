@@ -1,19 +1,19 @@
-"""Unit tests for the CLI scripts under final.src.scripts (offline, 0 LLM calls)."""
+"""Unit tests for the CLI scripts under src.scripts (offline, 0 LLM calls)."""
 from __future__ import annotations
 
 import json
 from pathlib import Path
 
-from final.src.models.core_model import ModelResponse
-from final.src.runtime.artifacts import digest, save
-from final.src.scripts import (
+from src.models.core_model import ModelResponse
+from src.runtime.artifacts import digest, save
+from src.scripts import (
     evaluate_saved,
     generate_puts,
     run_v2_cf,
     test_random_pipeline,
     union_results,
 )
-from final.src.scripts._formatting import collect_run_results, format_table, render_arm_union_tables
+from src.scripts._formatting import collect_run_results, format_table, render_arm_union_tables
 
 
 def _write_result(run_dir: Path, task_number: int, task_id: str, base_pass: int, arms: dict) -> None:
@@ -166,7 +166,7 @@ def test_generate_puts_dry_run_cli(capsys):
 
 
 def test_random_pipeline_and_evaluate_saved_end_to_end(tmp_path, monkeypatch, capsys):
-    import final.src.models as models_pkg
+    import src.models as models_pkg
 
     monkeypatch.setattr(models_pkg, "create_model", lambda **kwargs: _FakeModel())
 

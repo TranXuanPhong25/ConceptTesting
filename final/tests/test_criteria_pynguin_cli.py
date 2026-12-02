@@ -6,9 +6,9 @@ import pytest
 
 
 def test_baseline_run_never_constructs_model(tmp_path, monkeypatch):
-    from final.src.modular import run
-    from final.src.modular.pynguin.config import PynguinSettings
-    from final.src import models
+    from src.modular import run
+    from src.modular.pynguin.config import PynguinSettings
+    from src import models
 
     settings_file = tmp_path / 'settings.json'
     settings_file.write_text(json.dumps({'python': '/fixture/python'}))
@@ -30,7 +30,7 @@ def test_baseline_run_never_constructs_model(tmp_path, monkeypatch):
 
 
 def test_removed_hybrid_flag_is_rejected():
-    from final.src.modular.run import main
+    from src.modular.run import main
     with pytest.raises(SystemExit) as error:
         main(['--pynguin-hybrid'])
     assert error.value.code == 2

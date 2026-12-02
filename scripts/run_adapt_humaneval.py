@@ -16,9 +16,10 @@ from prefect import flow
 from prefect.artifacts import create_markdown_artifact, create_table_artifact
 from prefect.context import get_run_context
 
-from final.src.orchestration.flows import BENCHMARK_PYTHON, command
-from final.src.benchmarks.datasets import dataset_sha256
-from final.src.runtime.artifacts import save
+from src.orchestration.flows import BENCHMARK_PYTHON, command
+from src.benchmarks.datasets import dataset_sha256
+from src.runtime.artifacts import save
+from src.runtime.snapshot import copy_runtime
 
 @flow(name="adaptHumanEval · FullHumanEvalTask", retries=0, persist_result=False)
 async def run(output_root: str = "final/out", dataset: str = 'he-py',
@@ -34,10 +35,7 @@ async def run(output_root: str = "final/out", dataset: str = 'he-py',
         "base_test_timeout_seconds": 8, "output": str(directory), "flow_run_id": run_id,
     }
     runtime = directory / 'runtime'
-    shutil.copytree(ROOT / 'final/src', runtime / 'final/src',
-                    ignore=shutil.ignore_patterns('tests', '__pycache__'))
-    shutil.copytree(ROOT / 'final/data', runtime / 'final/data')
-    shutil.copyfile(ROOT / 'final/__init__.py', runtime / 'final/__init__.py')
+    copy_runtime(ROOT, runtime)
     worker = runtime / 'run_adapt_humaneval_worker.py'
     shutil.copyfile(ROOT / 'scripts/run_adapt_humaneval_worker.py', worker)
     if dataset_path:

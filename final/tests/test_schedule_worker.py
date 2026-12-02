@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 import pytest
 
-from final.src.orchestration import schedule_worker
+from src.orchestration import schedule_worker
 
 
 def test_timer_resumes_only_at_deadline(tmp_path):

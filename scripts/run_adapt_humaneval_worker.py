@@ -5,9 +5,9 @@ import argparse
 import json
 from pathlib import Path
 
-from final.src.benchmarks.adapt_humaneval import evaluate, generate, load_selected
-from final.src.models import create_model
-from final.src.runtime.artifacts import save
+from src.benchmarks.adapt_humaneval import evaluate, generate, load_selected
+from src.models import create_model
+from src.runtime.artifacts import save
 
 
 def main() -> None:

@@ -1,9 +1,9 @@
 """Engineering fixtures only. No benchmark inference or real model calls."""
 import pytest
 
-from final.src.runtime.contracts import fingerprint, validate_test
-from final.src.runtime.execution import execute
-from final.src.benchmarks.datasets import load_tasks
+from src.runtime.contracts import fingerprint, validate_test
+from src.runtime.execution import execute
+from src.benchmarks.datasets import load_tasks
 
 
 def test_dataset_is_full_original_set():
@@ -112,7 +112,7 @@ def test_c_level_input_timeout_does_not_abort_evaluation():
 
 def test_sandbox_startup_hang_is_not_counted_as_a_put_timeout(monkeypatch):
     import subprocess
-    from final.src.runtime import execution
+    from src.runtime import execution
 
     class StuckSandbox:
         pid = 999999

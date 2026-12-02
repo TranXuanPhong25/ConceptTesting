@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from final.src.orchestration import config, worker
+from src.orchestration import config, worker
 
 
 def settings(mode='pynguin', **overrides):
@@ -37,12 +37,12 @@ def test_baseline_prepare_requires_no_endpoint_and_snapshots_assets(tmp_path, mo
     plan = worker.read(directory / 'launch_plan.json')
     assert plan['endpoint_env_file'] is None
     assert plan['logical_call_cap'] == 0
-    assert Path(plan['runtime'], 'final/src/modular/pynguin/runner.py').is_file()
-    assert Path(plan['runtime'], 'final/pynguin-requirements.txt').is_file()
+    assert Path(plan['runtime'], 'src/modular/pynguin/runner.py').is_file()
+    assert Path(plan['runtime'], 'src/pynguin-requirements.txt').is_file()
 
 
 def test_prepared_presets_are_preview_only_and_normalizable():
-    presets = json.loads((config.ROOT / 'final/presets/criteria_pynguin.json').read_text())
+    presets = json.loads((config.ROOT / 'src/presets/criteria_pynguin.json').read_text())
     assert len(presets) == 1
     for preset in presets:
         assert preset['preview_only'] is True
@@ -51,7 +51,7 @@ def test_prepared_presets_are_preview_only_and_normalizable():
 
 def test_missing_runtime_blocks_worker_before_endpoint_or_result(tmp_path, monkeypatch):
     from importlib import import_module
-    model = import_module("final.src.models.model")
+    model = import_module("src.models.model")
     from types import SimpleNamespace
 
     worker.save(tmp_path / 'config_snapshot.json', config.normalize(settings()))
@@ -65,7 +65,7 @@ def test_missing_runtime_blocks_worker_before_endpoint_or_result(tmp_path, monke
 
 @pytest.mark.parametrize('name', ['ep_bva_vf4', 'decision_table_vf4'])
 def test_removed_vf4_arms_are_rejected_and_vf3_is_kept(name):
-    from final.src.modular import selected_arms
+    from src.modular import selected_arms
     with pytest.raises(ValueError):selected_arms([name])
     with pytest.raises(ValueError):config.normalize({'arms':[name]})
     assert selected_arms(['ep_bva_vf3_hybrid', 'decision_table_vf3_hybrid', 'control_flow'])

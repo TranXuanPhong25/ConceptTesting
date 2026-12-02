@@ -3,8 +3,8 @@ import itertools
 import json
 from pathlib import Path
 
-from final.src.audits.detection_kinds import classify_arm, kind_counts, strongest_kind
-from final.src.runtime.artifacts import digest, save
+from src.audits.detection_kinds import classify_arm, kind_counts, strongest_kind
+from src.runtime.artifacts import digest, save
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT/'final/out/vf3_v2_saved_comparison_20261116'

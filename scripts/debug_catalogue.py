@@ -1,6 +1,7 @@
 """Inspect a saved task's catalogue, generation requests and PUT receipts."""
 
 import argparse
+from importlib import import_module
 import json
 from pathlib import Path
 import sys
@@ -67,15 +68,19 @@ def measure(runtime, task_id, arm, batch, indices, budget):
     # Load the checker and task signature from the same frozen runtime.
     sys.dont_write_bytecode = True
     sys.path.insert(0, str(runtime))
-    modular = runtime / "final/src/modular"
+    current_layout = (runtime / "src/__init__.py").is_file()
+    package = "src" if current_layout else "final.src"
+    modular = runtime / ("src/modular" if current_layout else "final/src/modular")
     if (modular / "black_box/catalogue.py").is_file():
-        from final.src.modular.black_box.catalogue import measure_catalogue
+        module = "modular.black_box.catalogue"
     elif (modular / "catalogue.py").is_file():
-        from final.src.modular.catalogue import measure_catalogue
+        module = "modular.catalogue"
     else:
         raise ValueError(f"Catalogue checker missing from {runtime}")
 
-    with (runtime / "final/data/humaneval.jsonl").open(encoding="utf-8") as tasks:
+    measure_catalogue = import_module(f"{package}.{module}").measure_catalogue
+    data = runtime / ("src/data" if current_layout else "final/data")
+    with (data / "humaneval.jsonl").open(encoding="utf-8") as tasks:
         task = next((row for row in map(json.loads, tasks) if row["task_id"] == task_id), None)
     if task is None:
         raise ValueError(f"Task {task_id} absent from the runtime's HumanEval data")

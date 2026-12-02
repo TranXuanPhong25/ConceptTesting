@@ -11,12 +11,12 @@ from uuid import uuid4
 try:
     from prefect.states import Scheduled, Pending, Completed
     from prefect.client.schemas.responses import SetStateStatus
-    from final.src.orchestration import dispatch as dispatcher
+    from src.orchestration import dispatch as dispatcher
 except ImportError:
     raise unittest.SkipTest('Uses the isolated orchestration environment')
 
-from final.src.orchestration.routing import endpoint_identity_for_run
-from final.src.orchestration import flows
+from src.orchestration.routing import endpoint_identity_for_run
+from src.orchestration import flows
 
 
 class DispatchTests(unittest.TestCase):

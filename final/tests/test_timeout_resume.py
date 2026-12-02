@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from final.src.orchestration import worker
-from final.src.orchestration.worker import inventory
-from final.src.runtime.artifacts import digest
+from src.orchestration import worker
+from src.orchestration.worker import inventory
+from src.runtime.artifacts import digest
 
 
 @pytest.fixture

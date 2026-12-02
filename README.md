@@ -10,7 +10,7 @@ Cần Git, uv và Linux có Bubblewrap (`bwrap`) với hỗ trợ user namespace
 git clone https://github.com/TranXuanPhong25/ConceptTesting.git
 cd ConceptTesting
 uv venv --python 3.11 final/.venv
-uv pip install --python final/.venv/bin/python -r final/src/runtime/requirements.txt \
+uv pip install --python final/.venv/bin/python -r src/runtime/requirements.txt \
   'coverage==7.17.0' 'beniget==0.5.1' 'hypothesis==6.170.14' 'evalplus==0.3.1' 'scipy' 'pytest>=9'
 ```
 
@@ -18,9 +18,9 @@ Từ thư mục gốc, chạy các kiểm tra về gắn kiểu, gộp input và
 
 ```bash
 final/.venv/bin/python -m pytest -q \
-  final/src/modular/tests/test_input_type_admission.py \
-  final/src/modular/tests/test_input_union.py \
-  final/src/modular/tests/test_control_flow.py::test_native_trace_preserves_source_and_checks_domain \
+  src/modular/tests/test_input_type_admission.py \
+  src/modular/tests/test_input_union.py \
+  src/modular/tests/test_control_flow.py::test_native_trace_preserves_source_and_checks_domain \
   final/tests/test_runtime_safety.py::test_random_base_inputs_and_signature_binding_are_reproducible
 ```
 
@@ -28,11 +28,11 @@ final/.venv/bin/python -m pytest -q \
 
 ```bash
 uv venv --python 3.11 final/.venv_orchestration
-uv pip install --python final/.venv_orchestration/bin/python -r final/src/orchestration/requirements.txt
-final/.venv_orchestration/bin/python -m final.src.orchestration.service start
+uv pip install --python final/.venv_orchestration/bin/python -r src/orchestration/requirements.txt
+final/.venv_orchestration/bin/python -m src.orchestration.service start
 ```
 
-Mở giao diện [Prefect local](http://127.0.0.1:4200/deployments). Dùng `preview_only=true` để xem cấu hình và ngân sách. Lần chạy thực cần đường dẫn bộ PUT và endpoint model được cấu hình. Mẫu biến môi trường dùng cho các backend nằm trong [scripts](scripts/), còn tham số chạy được mô tả trong [hướng dẫn Prefect](final/src/orchestration/README.md). Bộ dữ liệu và provenance nằm ở [final/data](final/data/benchmarks/SOURCES.json).
+Mở giao diện [Prefect local](http://127.0.0.1:4200/deployments). Dùng `preview_only=true` để xem cấu hình và ngân sách. Lần chạy thực cần đường dẫn bộ PUT và endpoint model được cấu hình. Mẫu biến môi trường dùng cho các backend nằm trong [scripts](scripts/), còn tham số chạy được mô tả trong [hướng dẫn Prefect](src/orchestration/README.md). Bộ dữ liệu và provenance nằm ở [src/data](src/data/).
 
 Nếu dùng Gemini qua Vertex AI, cài thêm `uv pip install --python final/.venv/bin/python 'langchain-google-vertexai>=3.2.4,<4'` và cấu hình thông tin xác thực theo hướng dẫn Prefect.
 
@@ -40,8 +40,8 @@ Ví dụ ở [Chương 4 của khóa luận](Thesis___Template__Copy_/thesis.pdf
 
 ## Mã nguồn và báo cáo
 
-- [Mô-đun chuẩn bị context và sinh input](final/src/modular/stages/)
-- [EP/BVA và DT](final/src/modular/black_box/) · [ControlFlow](final/src/modular/control_flow/)
-- [Pipeline điều phối các stage](final/src/modular/pipeline.py)
+- [Chuẩn bị context cho các phương pháp sinh input](src/modular/input_preparation.py)
+- [EP/BVA và DT](src/modular/black_box/) · [ControlFlow](src/modular/control_flow/)
+- [Pipeline điều phối các stage](src/modular/pipeline.py)
 - [Nguồn LaTeX và cách biên dịch](Thesis___Template__Copy_/README.md)
 - [Dữ liệu và cách tái lập kết quả Naive LLM trên HumanEval](src/results/README.md)

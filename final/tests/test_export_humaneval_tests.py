@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from final.src.scripts.export_humaneval_tests import export_tests, render_test
+from src.scripts.export_humaneval_tests import export_tests, render_test
 
 
 TASK = {'task_id': 'HumanEval/0', 'entry_point': 'f', 'prompt': 'def f(x, y=0): pass\n',
@@ -44,12 +44,12 @@ def test_float_comparison_accepts_rounding_and_rejects_wrong_values(expected, ac
 
 def test_comparator_matches_runtime_on_synthetic_values():
     # Extract only the pure comparator; worker.py is otherwise a sandbox entry point.
-    path = Path('final/src/runtime/worker.py')
+    path = Path('src/runtime/worker.py')
     node = next(n for n in ast.parse(path.read_text()).body
                 if isinstance(n, ast.FunctionDef) and n.name == 'equivalent')
     namespace = {}
     exec(compile(ast.Module(body=[node], type_ignores=[]), str(path), 'exec'), namespace)
-    from final.src.scripts.export_humaneval_tests import FLOAT_COMPARATOR
+    from src.scripts.export_humaneval_tests import FLOAT_COMPARATOR
 
     for atol in (0, 1e-6, 1e-4):
         exported = {}
@@ -81,7 +81,7 @@ def test_root_accepts_different_valid_solutions_and_preserves_coefficients():
 
 
 def test_export_merges_bound_calls_reports_missing_and_does_not_overwrite(tmp_path, monkeypatch):
-    import final.src.scripts.export_humaneval_tests as module
+    import src.scripts.export_humaneval_tests as module
 
     monkeypatch.setattr(module, 'load_tasks', lambda: [TASK, {**TASK, 'task_id': 'HumanEval/1'}])
     monkeypatch.setattr(module, 'load_metadata', lambda: {'HumanEval/0': {'atol': 0}})

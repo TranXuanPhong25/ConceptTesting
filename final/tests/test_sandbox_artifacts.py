@@ -3,7 +3,7 @@ import os
 
 import pytest
 
-from final.src.runtime.artifacts import digest, read_sandbox_file, save
+from src.runtime.artifacts import digest, read_sandbox_file, save
 
 
 def test_checkpoint_preserves_unpaired_unicode_surrogate(tmp_path):

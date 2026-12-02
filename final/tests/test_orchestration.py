@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from final.src.orchestration import config,worker,service
+from src.orchestration import config,worker,service
 
 
 def test_default_batch_keeps_per_task_per_arm_budget():
@@ -55,7 +55,7 @@ def test_control_flow_preview_leaves_batch_dependent_call_caps_pending():
 
 
 def test_control_flow_usage_counts_split_rounds_and_archived_attempts(tmp_path):
-    from final.src.modular.catalogue_reporting import usage_by_arm
+    from src.modular.catalogue_reporting import usage_by_arm
 
     for name in ('control_flow_round_5', 'control_flow_round_5_unknown_attempt_0000'):
         worker.save(tmp_path / 'tasks' / '0' / 'calls' / name / 'attempt.json', {})
@@ -107,8 +107,8 @@ def test_prepare_freezes_resolved_config_cohort_and_code(prepared):
 
 
 def test_resume_keeps_attempt_history_and_rebuilds_only_path_metadata(prepared,tmp_path):
-    from final.src.runtime.artifacts import digest
-    from final.src.orchestration.worker import inventory
+    from src.runtime.artifacts import digest
+    from src.orchestration.worker import inventory
     saved_config = worker.read(prepared/'config_snapshot.json')
     worker.save(prepared/'config_snapshot.json', {**saved_config, 'arms': ['direct']})
     request={'messages':[],'temperature':.7,'max_tokens':2048,'seed':314231}
@@ -157,10 +157,10 @@ def test_stale_running_status_can_resume_only_after_worker_lock_is_free(prepared
 
 def test_managed_adapter_freezes_and_replays_with_offline_empty_writer(prepared,tmp_path,monkeypatch,capsys):
     """Exercise actual orchestration wiring; fixture transport makes0real calls."""
-    from final.src.models.core_model import ModelResponse
-    import final.src.models.model as transport
-    import final.src.modular.reference_oracle as reference
-    import final.src.modular.put_evaluation as evaluation
+    from src.models.core_model import ModelResponse
+    import src.models.model as transport
+    import src.modular.reference_oracle as reference
+    import src.modular.put_evaluation as evaluation
     calls=[]
     class Model:
         model_id='qwen3.5-27b-awq'
@@ -194,7 +194,7 @@ def test_managed_adapter_freezes_and_replays_with_offline_empty_writer(prepared,
 
 def test_task_error_log_reads_saved_records(tmp_path):
     import json
-    from final.src.orchestration.task_log import task_error_rows
+    from src.orchestration.task_log import task_error_rows
     task = tmp_path / 'tasks' / '7'
     (task / 'evaluation').mkdir(parents=True)
     (task / 'calls' / 'direct').mkdir(parents=True)
@@ -223,7 +223,7 @@ def test_catalogue_always_enabled_and_presets_match_flow_signature():
     with pytest.raises(ValueError, match='always enabled'):
         config.preview({'catalogue': False})
 
-    flows_path = Path(__file__).resolve().parents[1] / 'src' / 'orchestration' / 'flows.py'
+    flows_path = Path(__file__).resolve().parents[2] / 'src' / 'orchestration' / 'flows.py'
     tree = ast.parse(flows_path.read_text())
     benchmark_fn = next(
         node for node in tree.body
@@ -233,7 +233,7 @@ def test_catalogue_always_enabled_and_presets_match_flow_signature():
     assert 'catalogue' not in flow_params
 
     for preset_file in ('run_console.json', 'criteria_pynguin.json'):
-        presets = json.loads((config.ROOT / 'final' / 'presets' / preset_file).read_text())
+        presets = json.loads((config.ROOT / 'src' / 'presets' / preset_file).read_text())
         for preset in presets:
             assert 'catalogue' not in preset['parameters']
             resolved = config.normalize(preset['parameters'])

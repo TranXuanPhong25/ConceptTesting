@@ -32,3 +32,7 @@ control-flow = ["hypothesis==6.170.14", "python-graphs==1.2.3"]
 [tool.uv]
 # oracle.py / loop_symcc.py / export_hints.py chi dung stdlib -> khong can dep nao
 package = false
+
+[tool.pytest.ini_options]
+testpaths = ["src/benchmarks/tests", "src/modular/tests", "final/tests"]
+norecursedirs = [".*", "build", "dist", "node_modules", "venv", "out", "results"]
