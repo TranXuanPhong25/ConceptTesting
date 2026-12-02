@@ -1,4 +1,6 @@
 import json
+import subprocess
+import sys
 from types import SimpleNamespace
 
 import pytest
@@ -11,6 +13,28 @@ from src.modular.input_prompts import input_prompt_blocks
 from src.modular.references import TaskReferencePrograms
 from src.modular.spec_obligation.evidence import Evidence
 from src.modular.spec_obligation.prompts import messages
+
+
+def test_cli_prepare_and_reopen_without_model_or_prefect(tmp_path, monkeypatch):
+    monkeypatch.setattr(sequence.DatasetLoader, 'load_tasks', lambda self: [{'task_id': 'HumanEval/0'}])
+    monkeypatch.setattr(sequence, 'private_endpoint', lambda *args: pytest.fail('credentials during prepare'))
+    monkeypatch.setattr(sequence, 'create_model', lambda **kwargs: pytest.fail('model during prepare'))
+    cohort = tmp_path / 'fixture.json'
+    cohort.write_text(json.dumps({'tasks': [
+        {'task_id': 'HumanEval/0', 'generated': 0, 'base_pass': 0, 'programs': []}]}))
+    output = tmp_path / 'new'
+    arguments = [str(output), '--prepare', '--dataset', 'he-py', '--cohort', str(cohort)]
+    sequence.main(arguments)
+    assert sequence.read(output / 'config_snapshot.json')['task_count'] == 1
+    assert sequence.read(output / 'status.json')['state'] == 'prepared'
+    assert (output / 'runtime/cohort.json').read_bytes() == cohort.read_bytes()
+    assert not (output / 'runtime/src/orchestration').exists()
+    with pytest.raises(FileExistsError):
+        sequence.main(arguments)
+
+    sequence.save(output / 'status.json', {'state': 'complete'})
+    subprocess.run([sys.executable, '-m', 'src.benchmarks.vf3_control_flow', str(output)], check=True)
+    assert sequence.read(output / 'status.json') == {'state': 'complete'}
 
 
 @pytest.mark.parametrize('dataset', ['he-py', 'mbpp-py'])
@@ -78,3 +102,13 @@ def test_vf3_inputs_reach_control_flow_before_oracle(dataset, tmp_path, monkeypa
     assert sum(row['valid_inputs'] for row in vf3_result['arms'].values()) == 2
     assert vf3_result['outcomes']['0']['retested'] == [0]
     assert cf_result['arms'][REPAIRED_OBLIGATION_ARM_NAME]['detected_put_ids'] == ['0']
+
+
+def test_control_flow_usage_counts_split_rounds_and_archived_attempts(tmp_path):
+    from src.modular.catalogue_reporting import usage_by_arm
+    from src.runtime.artifacts import save
+
+    for name in ('control_flow_round_5', 'control_flow_round_5_unknown_attempt_0000'):
+        save(tmp_path / 'tasks' / '0' / 'calls' / name / 'attempt.json', {})
+    usage = usage_by_arm(tmp_path, ['control_flow'])
+    assert usage['control_flow']['calls'] == 2

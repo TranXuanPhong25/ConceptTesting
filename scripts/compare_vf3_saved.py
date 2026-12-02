@@ -3,7 +3,7 @@ import itertools
 import json
 from pathlib import Path
 
-from src.audits.detection_kinds import classify_arm, kind_counts, strongest_kind
+from src.modular.detection_kinds import classify_arm, kind_counts, strongest_kind
 from src.runtime.artifacts import digest, save
 
 ROOT = Path(__file__).resolve().parents[1]

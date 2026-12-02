@@ -13,10 +13,7 @@ packages:
 - `keepalive.py` records notebook keepalive calls separately.
 - `artifacts.py` provides content hashes and atomic JSON writes.
 
-An offline [LangChain probe](../audits/probe_langchain_transport.py) compares the
-runtime adapter with plain ChatOpenAI. See the
-[migration results](../../review/langchain_adapter_2026-11-05.md). The adapter
-disables SDK retries/tracing, preserves partial output and raw provider usage,
+The transport adapter disables SDK retries/tracing, preserves partial output and raw provider usage,
 and requires finish plus nonempty text. One private decoded-chunk hook preserves
 choice-zero/usage policy; regression tests cover this integration. The SDK may
 add null optional usage fields. Dependency versions are recorded in new manifests.

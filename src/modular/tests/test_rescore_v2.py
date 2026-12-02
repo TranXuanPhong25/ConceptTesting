@@ -1,9 +1,10 @@
 """Saved V2 evaluation has no generation path and preserves catalogue settings."""
-from pathlib import Path
 import json
 
+from src.modular.artifacts import ArtifactStore
 from src.modular.rescore import methods_for_rescore,build_rescore_pipeline
 from src.modular.generators.frozen import FrozenInputsGenerator
+from src.modular.tests.helpers import write_cohort
 from src.modular.tests.test_references import original_run
 
 
@@ -16,10 +17,18 @@ def test_restore_saved_v2_method_settings_without_generation():
     assert methods[1].configuration()["catalogue"] is False and methods[2].configuration()["catalogue"] is True
 
 
-def test_prepare_actual_saved_baseline_leaf_uses_frozen_inputs_without_model(tmp_path):
-    source=Path('final/out/gemini_catalogue_full164_20261112_193646').resolve()
-    r=json.loads((source/'task_receipts/0.json').read_text());leaf=Path(r['generation_directory'])
-    pipeline,tasks,metadata=build_rescore_pipeline(leaf,source/'cohort.json',tmp_path/'out')
+def test_prepare_saved_v2_baseline_leaf_uses_frozen_inputs_without_model(tmp_path):
+    task_id = 'HumanEval/0'
+    cohort = write_cohort(tmp_path / 'cohort.json', [{'task_id': task_id}])
+    leaf = ArtifactStore(tmp_path / 'generation')
+    leaf.write('modular_manifest.json', {
+        'tasks': [task_id],
+        'settings': {'context_tokens': 18192, 'input_tokens': 4096, 'writer_rounds': 10},
+        'arms': [{'name': 'plain', 'configuration': {}},
+                 {'name': 'ep_bva_v2', 'configuration': {'catalogue': True}},
+                 {'name': 'decision_table_v2', 'configuration': {'catalogue': True}}],
+    })
+    pipeline,tasks,metadata=build_rescore_pipeline(leaf.directory,cohort,tmp_path/'out')
     assert isinstance(pipeline.input_generator,FrozenInputsGenerator) and pipeline.calls is None
     assert [m.name for m in pipeline.input_generator.methods]==['plain','ep_bva_v2','decision_table_v2']
     assert tasks[0]['task_id']=='HumanEval/0' and 'HumanEval/0' in metadata

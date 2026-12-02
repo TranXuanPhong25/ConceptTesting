@@ -409,15 +409,15 @@ def test_trace_uses_singleton_sandboxes(tmp_path,monkeypatch):
     assert sizes==[1,1] and len(observations)==2
 
 
-def test_c_level_hard_timeout_becomes_unknown_trace():
-    from src.runtime.execution import execute
-    source='import hashlib\ndef f(x):\n    return hashlib.pbkdf2_hmac("sha256", b"x", b"y", x)\n'
-    result=execute({'mode':'control_flow','source':source,'entry':'f',
-        'context':'def f(x):\n    """Engineering timeout fixture."""\n',
-        'contract':'', 'timeout':.01,'tests':[{'args':'(2147483647,)','kwargs':'{}'}]})['tests'][0]
-    assert result['status']=='timeout' and result['domain']=='unknown'
-    assert result['timeout_source']=='sandbox_wall_guard'
-    assert 'coverage' not in result
+def test_c_level_hard_timeout_becomes_unknown_trace(tmp_path):
+    from src.runtime.execution import _timeout_fallback
+
+    # The wall guard has fired while the worker still marks this input active.
+    (tmp_path / 'active.json').write_text(json.dumps({'mode': 'control_flow', 'input_index': 0}))
+    job = {'mode': 'control_flow', 'tests': [{'args': '(1,)', 'kwargs': '{}'}]}
+    assert _timeout_fallback(job, tmp_path) == {
+        'tests': [{'status': 'timeout', 'domain': 'unknown', 'timeout_source': 'sandbox_wall_guard'}]
+    }
 
 
 @pytest.mark.parametrize('predicate',['sum([1,2]) == 3', 'len(xs) > 0 and sum([1,2]) == 3'])

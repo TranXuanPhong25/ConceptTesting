@@ -24,7 +24,7 @@ class CatalogueReporter(Reporter):
         for left_arm, right_arm in combinations(names, 2):
             summary['comparisons'].append(self.compare(task_results, left_arm, right_arm))
         # Saved evaluation observations only: no native/model execution.
-        from src.audits.detection_kinds import classify_arm, kind_counts
+        from .detection_kinds import classify_arm, kind_counts
         summary['detection_kinds'] = {}
         task_ids = {row['task_id'] for row in task_results}
         for arm_name in names:

@@ -1,4 +1,9 @@
-"""Prepare the authorized MBPP+ original-CF run without model or benchmark calls."""
+"""Prepare a frozen MBPP+ original-CF run.
+
+From the repo root, execute the prepared worker with:
+PYTHONPATH="$output/runtime" LANGCHAIN_TRACING_V2=false HYPOTHESIS_STORAGE_DIRECTORY="$output/hypothesis_cache" \
+    final/.venv/bin/python -P -B -m final.src.benchmarks.run_cf_v1_mbpp "$output"
+"""
 import argparse
 import hashlib
 import json
@@ -105,21 +110,6 @@ def prepare(output):
     edit(comparison, '32Hypothesisdraws/2s mỗi obligation', '32Hypothesisdraws/2s mỗi concept')
     edit(comparison, 'Nếu tasks_with_obligations=0 thì semantic treatment chưa được thực hiện, không claim hiệu quả obligation.',
          'CF gốc không tạo semantic obligations; target hits/concept labels không phải proof về specification hoặc số bugs.')
-    launcher = (TEMPLATE / 'launch.py').read_text()
-    launcher = launcher.replace('CF obligation V1', 'CF gốc').replace('CF + obligation V1', 'CF gốc')
-    launcher = launcher.replace('cf-v1-comparison', 'original-cf-comparison')
-    launcher = launcher.replace('Run CF + obligation V1 thật từ frozen snapshot, không phải current control_flow hoặc V2.',
-        'Run CF gốc thật từ frozen coverage-concept-discovery-v1, không obligation/engine/construction.')
-    launcher = launcher.replace('source-obligations-v1', 'coverage-concept-discovery-v1')
-    launcher = launcher.replace('32Hypothesisdraws/2s mỗiobligation', '32Hypothesisdraws/2s mỗiconcept')
-    launcher = launcher.replace('thuật toán/prompt/parser/sampling V1 giữ byte-identical',
-                                'CF arm/prompt/schema/analysis gốc giữ byte-identical')
-    launcher = launcher.replace('CF V1', 'CF gốc')
-    launcher = launcher.replace('best_v1_flow_run_id', 'original_cf_matrix_flow_run_id')
-    launcher = launcher.replace('không phải current control_flow hoặc V2', 'không obligation/engine/construction')
-    launcher = launcher.replace('CF arm/prompt/schema/analysis gốc giữ byte-identical',
-        'CF arm/prompt/schema/analysis gốc giữ byte-identical; bridge reject concept metadata không JSON-safe, giữ direct inputs')
-    (output / 'launch.py').write_text(launcher)
     save(output / 'source_snapshot.json', {'sources': {str(path): hashlib.sha256(path.read_bytes()).hexdigest()
          for path in [*runtime.rglob('*.py'), *runtime.rglob('*.json'), *runtime.rglob('*.gz'),
                       *runtime.rglob('*.jsonl'), *runtime.rglob('*.cpp'), *runtime.rglob('*.java'),

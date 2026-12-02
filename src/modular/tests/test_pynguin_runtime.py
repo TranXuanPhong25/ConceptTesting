@@ -1,6 +1,7 @@
 from pathlib import Path
 import ast
 import json
+import sys
 import pytest
 from src.modular.pynguin.runner import sandbox
 from src.modular.pynguin.extraction import extract
@@ -27,15 +28,20 @@ def test_2():
 
 
 def test_sandbox_hides_canary_and_env(tmp_path, monkeypatch):
-    canary=tmp_path.parent/'host_canary'
+    python = tmp_path / 'venv/bin/python'
+    python.parent.mkdir(parents=True)
+    python.symlink_to(Path(sys.executable).resolve())
+    workspace = tmp_path / 'work'
+    workspace.mkdir()
+    canary = tmp_path / 'host_canary'
     canary.write_text('private')
     monkeypatch.setenv('OPENAI_API_KEY','canary-secret')
-    (tmp_path/'check.py').write_text(f'''import os
+    (workspace/'check.py').write_text(f'''import os
 from pathlib import Path
 assert not Path({str(canary)!r}).exists()
 assert 'OPENAI_API_KEY' not in os.environ
 ''')
-    assert sandbox(PYTHON,tmp_path,'check.py',5)['status']=='complete'
+    assert sandbox(python, workspace, 'check.py', 5)['status'] == 'complete'
 
 
 def test_parent_timeout_kills_namespace(tmp_path):

@@ -72,9 +72,7 @@ Read-only replay đọc generation đã lưu, không gọi model hay chạy PUT.
 
 CLI opt-in là `--arms control_flow` (có thể ghép `plain`). Default vẫn `plain`.
 
-Completion default của comparison có control_flow là4096tokens/call. Đây là
-adaptive generator, **chưa có preset trong Prefect batch runner một completion**.
-Không tự chạy benchmark từ ví dụ dưới; mọi run cần lệnh người dùng.
+CLI dùng `--input-tokens` để đặt completion budget cho mỗi call, mặc định 8.192 token.
 
 ```python
 from src.modular.control_flow import ControlFlowArm, ControlFlowSettings

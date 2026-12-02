@@ -11,8 +11,8 @@ import signal
 from src.runtime.artifacts import save
 from src.modular.artifacts import ArtifactStore
 from src.modular.calls import RecordedModelCalls
-from src.orchestration.worker import load_model_environment, private_endpoint
-from src.runtime.snapshot import copy_runtime
+from src.models.environment import load_model_environment, private_endpoint
+from src.runtime.snapshot import copy_runtime, enter_frozen_runtime
 from .pipeline import load_candidates, preview, run_benchmark, tasks_for
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -88,6 +88,7 @@ def execute(directory, *, replay=False):
             )
             calls = RecordedModelCalls(model, store)
             native_lock = Path(plan['workspace']) / 'final/out/.boundary_native.lock'
+            native_lock.parent.mkdir(parents=True, exist_ok=True)
             result = run_benchmark(
                 tasks,
                 cohort,
@@ -129,6 +130,10 @@ def main(arguments=None):
     if args.action in ('run', 'replay'):
         if args.artifacts is None:
             parser.error('--artifacts is required')
+        directory = args.artifacts.resolve()
+        plan = json.loads((directory / 'launch_plan.json').read_text())
+        enter_frozen_runtime(__file__, plan['runtime'], 'benchmarks.run',
+                             ['--action', args.action, '--artifacts', str(directory)])
         result = execute(args.artifacts, replay=args.action == 'replay')
     else:
         values = json.loads(args.config.read_text()) if args.config else {}

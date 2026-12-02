@@ -77,7 +77,7 @@ def main(arguments=None):
                   "phase": "rescore-only", "new_model_calls": 0})
     try:
         summary = pipeline.run(tasks, metadata)
-        from src.audits.detection_kinds import classify_arm,kind_counts,strongest_kind
+        from .detection_kinds import classify_arm,kind_counts,strongest_kind
         union={};kinds={}
         for arm in summary['arms']:
             detected=classify_arm(pipeline.artifacts.directory,arm);kinds[arm]=kind_counts(detected)

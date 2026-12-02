@@ -15,7 +15,6 @@ from src.modular.black_box.catalogue import (Boundary, Catalogue, boundary_targe
 from src.modular.context import PipelineSettings, TaskContext
 from src.modular.input_prompts import structured_input_prompt
 from src.modular.reference_oracle import run_reference_oracle
-from src.orchestration import config
 
 
 def task(source='def f(x): pass'):
@@ -239,17 +238,6 @@ def test_reference_survivors_exclude_base_and_rejected_but_keep_global_duplicate
     assert measured['boundaries'][0]['matched_values']==[2]
 
 
-def test_console_comparison_preset_has_vf3_hybrid_arms_and_shared_budget():
-    from pathlib import Path
-    presets = json.loads(Path('src/presets/run_console.json').read_text())
-    preset = next(preset for preset in presets if preset['name'] == 'Full164 · EP+BVA VF3 Hybrid vs DT VF3 Hybrid · batch')
-    preview=config.preview(preset['parameters'])
-    assert preview['config']['arms']==['ep_bva_vf3_hybrid','decision_table_vf3_hybrid']
-    assert preview['completion_token_cap_per_call']==8192
-    assert preview['logical_call_cap']==636
-    assert preview['max_input_slots_by_arm']=={'ep_bva_vf3_hybrid':6360,'decision_table_vf3_hybrid':6360}
-
-
 def test_malformed_tagged_context_or_nominal_cannot_abort_generation_or_evaluation(tmp_path):
     for field in ['context','nominal']:
         boundary=bva()
@@ -328,25 +316,9 @@ def test_dt_syntactic_overlap_on_explicit_infeasible_combination_is_not_invalid(
     assert 'potential_overlap:A:B' not in decision_table_check(catalogue)['pending']
 
 
-def test_console_config_is_independent_of_benchmark_transport_packages():
-    import subprocess
-    import sys
-    script='''
-import importlib.abc
-import sys
-class BlockBenchmark(importlib.abc.MetaPathFinder):
-    def find_spec(self, fullname, path=None, target=None):
-        if fullname.startswith(('src.modular.black_box', 'src.modular.control_flow',
-                                'src.modular.common', 'src.modular.plain',
-                                'src.runtime', 'openai', 'langchain')):
-            raise AssertionError('Benchmark dependency imported by Prefect config: '+fullname)
-sys.meta_path.insert(0, BlockBenchmark())
-from src.orchestration.config import normalize
-assert normalize({'arms':['plain','ep_bva_vf3_hybrid']})['completion_tokens']==8192
-'''
-    result=subprocess.run([sys.executable,'-c',script],capture_output=True,text=True)
-    assert result.returncode==0,result.stderr
+def test_catalogue_arm_names_match_implemented_factories():
     from src.modular.arm_names import CATALOGUE_ARM_NAMES
+
     assert set(CATALOGUE_ARM_NAMES)=={arm.name for arm in VF3_HYBRID_ARMS}
 
 

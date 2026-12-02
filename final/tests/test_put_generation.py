@@ -196,19 +196,6 @@ def test_stored_hash_does_not_block_cohort_loading(tmp_path, field):
     assert load_cohort(path)["tasks"] == []
 
 
-def test_console_accepts_cohort_without_stored_hash(tmp_path, monkeypatch):
-    from src.orchestration import config
-
-    path = tmp_path / "cohort.json"
-    save_cohort([], path)
-    monkeypatch.setattr(config, "ROOT", tmp_path)
-    monkeypatch.setitem(config.COHORTS, "fixture", "cohort.json")
-    loaded_path, cohort = config.load_cohort({"cohort": "fixture"})
-    assert loaded_path == path
-    assert cohort == load_cohort(path)
-    assert json.loads(path.read_text()) == {"tasks": []}
-
-
 @pytest.mark.parametrize("status", ["pass", "fail", None])
 def test_main_saves_pipeline_task_record(tmp_path, monkeypatch, status):
     from src.benchmarks import PUT_generation as module

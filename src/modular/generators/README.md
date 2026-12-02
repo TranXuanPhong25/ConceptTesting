@@ -1,6 +1,6 @@
 # Batch input generation
 
-CLI và Prefect chọn các arm có sẵn. Plain, EP/BVA VF3, DT VF3, ControlFlow và CF Obligation chạy qua batch generation. Tool sampling và Pynguin nhận cấu hình từ entry point tương ứng. Rescore đọc các batch đã lưu.
+CLI chọn arm bằng `--arms`. Plain, EP/BVA VF3, DT VF3, ControlFlow và CF Obligation chạy qua batch generation. Tool sampling và Pynguin nhận cấu hình từ entry point tương ứng. Rescore đọc các batch đã lưu.
 
 Pipeline chuẩn bị context, chốt input cho tất cả task rồi chạy reference oracle. Catalogue measurement chạy cho VF3 trước khi chấm PUT. Tool sampling có thêm audit sau khi chấm.
 

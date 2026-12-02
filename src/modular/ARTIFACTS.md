@@ -21,7 +21,7 @@ Khi đọc một task, đi theo `cohort.json` → `packet.json` → `calls/<call
 | `modular_manifest.json` | `BenchmarkPipeline.write_manifest()` ghi task IDs, settings, stages, arms, generator, model và package versions. Dùng để xem config thực tế của run. |
 | `status.json` | Trạng thái do CLI hoặc runner ghi, có thể gồm phase, PID và thông tin lỗi tùy runner. |
 | `progress.json` | Tiến độ do một số worker ghi, ví dụ số task đã sinh input và số task đã evaluate. |
-| `modular_summary.json` | Kết quả tổng hợp khi run xong. Replay đếm từ `result.json` và đối chiếu summary khi có. Prefect dựng báo cáo trực tiếp từ summary. |
+| `modular_summary.json` | Kết quả tổng hợp khi run xong. Replay đếm từ `result.json` và đối chiếu summary khi có. |
 | `rescore_metrics.json` | Metrics của output rescore, gồm detection kinds theo arm và union cùng số model calls mới. |
 | `manifest.json` | Tên manifest của pipeline cũ. CLI modular nhận diện tên này để chặn ghi vào run cũ. |
 | `generation_frozen.json`, `keepalive/*.json` | Có thể gặp trong output cũ hoặc runner khác. File đầu ghi dấu vết generation, file sau ghi observer/keepalive usage. Modular replay hiện tại lấy kết quả từ task results. |
@@ -95,4 +95,4 @@ Thư mục `final/out/bva_batch_matched164_20261108_021740/` là output của ru
 | `runtime/cohort.json` | Bản cohort trong runtime của batch. |
 | `keepalive/*.json` | Record keepalive của runner cũ. |
 
-Phạm vi note là artifact của modular pipeline và batch BVA trên, tính theo mẫu path. Preset, dataset của adapter khác và output của các experiment cũ có thể dùng schema riêng.
+Phạm vi note là artifact của modular pipeline và batch BVA trên, tính theo mẫu path. Dataset của adapter khác và output của các experiment cũ có thể dùng schema riêng.

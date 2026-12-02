@@ -4,7 +4,7 @@
 
 `control_flow_obligation_v1_repair` lấy từ worktree `ConceptTester-obligation-v1-repair`.
 Arm dùng proposal, tối đa một lần retry parse và một lượt construct. Quota input
-LLM và input lấy mẫu Hypothesis được ghi riêng. Chọn arm qua CLI hoặc Prefect.
+LLM và input lấy mẫu Hypothesis được ghi riêng. Chọn bằng `--arms control_flow_obligation_v1_repair` trên CLI.
 Static def-use của bản repaired dùng `python-graphs==1.2.3` từ dependency
 `control-flow`.
 Lượt construct nhận predicate, seed inputs trong `draft_inputs` và feedback
@@ -17,12 +17,10 @@ Các mục bên dưới mô tả những arm cũ và protocol lịch sử.
 
 ## 17/11/2026 — Gỡ combined arm và evidence v5
 
-`control_flow_obligation` đã gỡ khỏi source, registry, CLI/Prefect và preset.
+`control_flow_obligation` đã gỡ khỏi source, registry và CLI.
 `spec_obligation` vẫn dùng shared feedback v4 với evidence trước v5; giữ required
 obligations, native treatment accounting, JSON-safe validation và useful direct inputs.
 V5 guard-state snapshots/static return-dependency không còn trong đường generation.
-Historical reports/checkpoints/frozen runtimes giữ nguyên; current console reject
-run/resume combined arm đã retire.
 
 ## 16/11/2026 — Native feedback cho arm thuần
 
@@ -78,10 +76,7 @@ numbering và ghi supplied IDs; base reminder compact, dedup thực dùng full i
 
 ## Integration và artifacts
 
-CLI chọn `--arms spec_obligation`. Completion default4096; context/model/provider
-phụ thuộc runner. Prefect normalize/preview và worker nhận standalone arm, với
-preview2calls/task/arm. Preset full2 gồm `control_flow`/`spec_obligation`, cap628
-logical calls trên157eligible tasks; chỉnh preset không tự launch/reload listener.
+Trong cấu hình ngày 16/11, arm `spec_obligation` dùng tối đa hai call mỗi task.
 
 `tasks/<n>/<arm>/generation.json` giữ obligations, base/new membership, selected
 structural targets, sampling receipts, candidate ledger và native observations.

@@ -2,10 +2,10 @@
 import json
 from pathlib import Path
 
-from final.src.audits.detection_kinds import classify_arm, kind_counts, strongest_kind
-from final.src.modular.call_builder import CallBuilder
-from final.src.benchmarks.datasets import load_tasks
-from final.src.runtime.artifacts import digest, save
+from src.modular.detection_kinds import classify_arm, kind_counts, strongest_kind
+from src.modular.call_builder import CallBuilder
+from src.benchmarks.datasets import load_tasks
+from src.runtime.artifacts import digest, save
 
 
 def merge(*maps):

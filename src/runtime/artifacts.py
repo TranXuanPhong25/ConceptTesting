@@ -18,6 +18,10 @@ def digest(value) -> str:
     payload = json.dumps(value, sort_keys=True, ensure_ascii=False)
     return hashlib.sha256(_utf8_json(payload)).hexdigest()
 
+def read(path: Path):
+    return json.loads(path.read_text())
+
+
 def save(path: Path, value):
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(path.suffix + ".tmp")

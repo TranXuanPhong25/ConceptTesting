@@ -1,4 +1,4 @@
-"""Dependency-free identifiers shared with the isolated Prefect environment."""
+"""Arm identifiers and per-task budgets used by the benchmark."""
 VF3_HYBRID_ARM_NAMES = (
     "ep_bva_vf3_hybrid",
     "decision_table_vf3_hybrid",

@@ -10,7 +10,7 @@ import shutil
 from src.runtime.artifacts import save
 from src.modular.artifacts import ArtifactStore
 from src.modular.reporting import Reporter
-from .detection_kinds import evaluation_observations, observation_kind, strongest_kind
+from src.modular.detection_kinds import evaluation_observations, observation_kind, strongest_kind
 
 UNION_ARM = "union"
 

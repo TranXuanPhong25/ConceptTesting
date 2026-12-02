@@ -57,6 +57,18 @@ def test_prepare_pins_sources_without_creating_model_or_launching_native(tmp_pat
     assert (directory / 'runtime/src/benchmarks/datasets.py').is_file()
 
 
+def test_replay_cli_uses_the_saved_worker(tmp_path):
+    directory = tmp_path / 'prepared'
+    prepare({'dataset': 'mbpp', 'task_numbers': [11]}, directory)
+    (directory / 'cohort.json').write_text('{"MBPP/11": []}')
+    (directory / 'result_digest.json').write_text('{"saved": true}')
+    result = subprocess.run(
+        [sys.executable, '-m', 'src.benchmarks.run', '--action', 'replay', '--artifacts', str(directory)],
+        check=True, capture_output=True, text=True)
+    assert json.loads(result.stdout) == {'saved': True}
+    assert json.loads((directory / 'status.json').read_text())['state'] == 'prepared'
+
+
 def test_frozen_runtime_can_load_input_type_metadata(tmp_path):
     directory = tmp_path / 'prepared'
     prepare({'dataset': 'mbpp', 'task_numbers': [11]}, directory)
@@ -103,25 +115,3 @@ def test_saved_worker_uses_its_own_module_name(tmp_path, package):
         [sys.executable, '-P', '-B', '-m', module], cwd=tmp_path,
         env={**os.environ, 'PYTHONPATH': str(tmp_path)}, check=True, capture_output=True, text=True)
     assert result.stdout.strip() == f'{package}.worker'
-
-
-def test_model_presets_are_preview_only_and_match_each_dataset():
-    from src.benchmarks.pipeline import preview
-
-    presets = json.loads(open('src/presets/benchmark_adapters.json').read())
-    assert len(presets) == 3
-    for preset in presets:
-        values = dict(preset['parameters'])
-        assert values.pop('preview_only') is True
-        description = preview(values)
-        assert values['completion_tokens'] == 8192
-        if 'control_flow_4tool' in values['arms']:
-            assert description['logical_call_cap'] == 'pending'
-            assert values['context_tokens'] == 24576
-        elif values['backend'] == 'vertex':
-            assert values['arms'] == ['plain']
-            assert description['logical_call_cap'] == 1
-        else:
-            assert values['arms'] == ['plain', 'ep_bva_vf3_hybrid', 'decision_table_vf3_hybrid']
-            assert description['logical_call_cap'] == 5
-        assert description['candidate_count'] is None

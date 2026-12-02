@@ -1,4 +1,4 @@
-"""Worker for the Prefect adaptHumanEval flow."""
+"""Run adaptHumanEval from an isolated CLI snapshot."""
 from __future__ import annotations
 
 import argparse

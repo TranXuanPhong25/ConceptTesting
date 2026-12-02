@@ -3,10 +3,10 @@ from collections import Counter
 import json
 from pathlib import Path
 
-from final.src.audits.detection_kinds import classify_arm,kind_counts
-from final.src.audits.detection_kinds import strongest_kind
-from final.src.modular.call_builder import CallBuilder
-from final.src.runtime.artifacts import save,digest
+from src.modular.detection_kinds import classify_arm,kind_counts
+from src.modular.detection_kinds import strongest_kind
+from src.modular.call_builder import CallBuilder
+from src.runtime.artifacts import save,digest
 
 
 def merge(*maps):

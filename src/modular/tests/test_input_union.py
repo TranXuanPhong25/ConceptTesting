@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from src.audits.evaluate_input_union import validate_union_pool,validate_native_evidence
+from src.scripts.evaluate_input_union import validate_union_pool,validate_native_evidence
 from src.modular.artifacts import ArtifactStore
 from src.modular.context import TaskContext,PipelineSettings
 from src.modular.put_evaluation import evaluate_programs

@@ -89,7 +89,7 @@ def write_fixture_cohort(path, tasks):
     return path
 
 
-def make_pipeline(tmp_path, monkeypatch, *, malformed=False, tasks=None, fail=False):
+def make_pipeline(tmp_path, monkeypatch, *, malformed=False, tasks=None, fail=False, input_tokens=4096):
     tasks = tasks or [TASK]
     directory = tmp_path / "run"
     cohort = write_fixture_cohort(tmp_path / "cohort.json", tasks)
@@ -113,7 +113,7 @@ def make_pipeline(tmp_path, monkeypatch, *, malformed=False, tasks=None, fail=Fa
     monkeypatch.setattr("src.modular.put_evaluation.execute", fixture_evaluate)
     pipeline = BenchmarkPipeline(
         cohort, ArtifactStore(directory),
-        arms=(PlainArm(), EpBvaArm()), settings=PipelineSettings(input_tokens=4096),
+        arms=(PlainArm(), EpBvaArm()), settings=PipelineSettings(input_tokens=input_tokens),
         calls=FixtureCalls(model, directory), reference_programs=TaskReferencePrograms(),
     )
     return pipeline, model, native_events, tasks
@@ -198,63 +198,29 @@ def test_catalogue_manifest_tracks_schema_and_read_only_classifier_sources(tmp_p
         stage["name"] for stage in manifest["stages"]].index("put_evaluation")
 
 
-def test_console_new_arm_worker_uses_shared_completion_cap_and_replays_empty_fixture(tmp_path, monkeypatch, capsys):
-    """Exercise console factories/immutable snapshots with no model or native work."""
-    from src.orchestration import worker
-    import src.models.model as transport
+def test_cli_completion_budget_is_shared_and_empty_inputs_skip_native_execution(tmp_path, monkeypatch):
+    from src.modular.run import load_options, load_pipeline_settings
 
+    parser, options = load_options(["--arms", "plain", "ep_bva_vf3_hybrid"])
+    settings, arms, _ = load_pipeline_settings(parser, options)
+    assert settings.input_tokens == 8192
+    pipeline, model, native_events, tasks = make_pipeline(tmp_path, monkeypatch, input_tokens=settings.input_tokens)
     requests = []
 
-    class ConsoleFixtureModel:
-        model_id = "qwen3.5-27b-awq"
+    def empty_response(messages, **parameters):
+        requests.append(parameters["max_tokens"])
+        payload = {"inputs": []}
+        if parameters.get("response_format"):
+            payload["catalogue"] = {"status": "not_applicable", "reason": "fixture"}
+        return ModelResponse(json.dumps(payload), finish_reason="stop")
 
-        def __init__(self, **kwargs):
-            pass
-
-        def check_endpoint(self):
-            return {"model": self.model_id, "context": 12288}
-
-        def tokens(self, messages):
-            return 1
-
-        def prepare_generation(self, messages, max_tokens):
-            return messages
-
-        def generate_prepared(self, messages, **settings):
-            requests.append((messages, settings))
-            payload = {"inputs": []}
-            if len(messages) == 2 and "supplied JSON Schema" in messages[1]["content"]:
-                payload["catalogue"] = {"status": "not_applicable", "reason": "offline transport fixture"}
-            return ModelResponse(json.dumps(payload), {"prompt_tokens": 1, "completion_tokens": 1,
-                                                       "total_tokens": 2}, "stop")
-
-    monkeypatch.setattr(worker, "private_endpoint", lambda directory, name: tmp_path / "private-fixture.env")
-    monkeypatch.setattr(transport, "QwenModel", ConsoleFixtureModel)
-    monkeypatch.setattr(worker.signal, "signal", lambda *args: None)
-    monkeypatch.setenv("FINAL_ENDPOINT_ENV_FILE", "fixture-before-run")
-
-    def unexpected_native(job):
-        pytest.fail("Empty console fixture attempted native execution")
-
-    monkeypatch.setattr("src.modular.reference_oracle.execute", unexpected_native)
-    monkeypatch.setattr("src.modular.put_evaluation.execute", unexpected_native)
-    output = tmp_path / "console"
-    preview = worker.prepare({"cohort": "humaneval164", "task_numbers": [0],
-                              "arms": ["plain", "ep_bva_vf3_hybrid"]}, output)
-    assert preview["config"]["completion_tokens"] == 8192
-    plan = worker.read(output / "launch_plan.json")
-    plan.update(native_lock=str(tmp_path / "native.lock"))
-    worker.save(output / "launch_plan.json", plan)
-    assert not (output / 'source_snapshot.json').exists()
-    worker.run(output)
-    assert len(requests) == 3  # plain + ep_bva_vf3_hybrid (2 rounds)
-    for name in ("plain", "ep_bva_vf3_hybrid_initial", "ep_bva_vf3_hybrid_feedback"):
-        request = worker.read(output / "tasks" / "0" / "calls" / name / "request.json")
-        assert request["max_tokens"] == 8192
-    result = worker.read(output / "result_digest.json")
-    assert result["arms"]["ep_bva_vf3_hybrid"]["valid_inputs"] == 0
-    measured = worker.read(output / 'tasks/0/catalogue_measurements.json')
-    assert measured['ep_bva_vf3_hybrid']['status'] == 'not_applicable'
+    monkeypatch.setattr(model, "generate", empty_response)
+    result = pipeline.run(tasks, {TASK["task_id"]: META})
+    assert requests == [8192, 8192, 8192]  # Plain, EP/BVA initial, EP/BVA feedback
+    assert not native_events
+    assert set(result["arms"]) == {arm.name for arm in arms}
+    assert result["arms"][EpBvaArm.name]["valid_inputs"] == 0
+    assert pipeline.artifacts.read("tasks/7/catalogue_measurements.json")[EpBvaArm.name]["status"] == "not_applicable"
 
 
 def test_three_full_run_arms_share_one_plain_baseline_and_replay(tmp_path, monkeypatch):

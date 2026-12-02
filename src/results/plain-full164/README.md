@@ -1,6 +1,6 @@
 # Naive LLM trên HumanEval Full164
 
-Qwen3.5-27B-AWQ sinh 3.026 input qua bộ lọc ban đầu, trong đó 2.910 input qua oracle. Trong 1.465 PUT vượt base test, 1.425 PUT nhận ít nhất một ca bổ sung và 92 PUT có sai khác lặp lại với tham chiếu, trên 30/159 bài đủ điều kiện. Theo quy tắc của khóa luận, 92 PUT gồm 61 sai giá trị, 16 ngoại lệ và 15 quá giờ. Những số này mô tả hành vi quan sát dưới oracle và thời hạn đã dùng. [Run Prefect](http://127.0.0.1:4200/runs/flow-run/067c1abe-8b1a-4249-b613-05a77da126d1)
+Qwen3.5-27B-AWQ sinh 3.026 input qua bộ lọc ban đầu, trong đó 2.910 input qua oracle. Trong 1.465 PUT vượt base test, 1.425 PUT nhận ít nhất một ca bổ sung và 92 PUT có sai khác lặp lại với tham chiếu, trên 30/159 bài đủ điều kiện. Theo quy tắc của khóa luận, 92 PUT gồm 61 sai giá trị, 16 ngoại lệ và 15 quá giờ. Những số này mô tả hành vi quan sát dưới oracle và thời hạn đã dùng. [Kết quả của run](run/result_digest.json)
 
 Các bảng đối sánh của khóa luận giới hạn phép so sánh ở 1.454 PUT qua base test thuộc 157 bài đủ mười lời giải. Trên giao này, Naive LLM phát hiện 90 PUT, gồm 61 sai giá trị, 14 ngoại lệ và 15 quá giờ. Hai phát hiện ngoài giao đều ở HumanEval/32. Phép tính pass@k xét 162 bài đủ mười lời giải, gồm năm bài có toàn bộ PUT trượt base test.
 

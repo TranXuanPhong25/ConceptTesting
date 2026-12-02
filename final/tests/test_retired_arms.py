@@ -2,7 +2,6 @@
 import pytest
 
 from src.modular import selected_arms
-from src.orchestration.config import normalize
 
 
 @pytest.mark.parametrize('name',[
@@ -16,11 +15,9 @@ from src.orchestration.config import normalize
     'direct','soft_bva','boundary','equivalence','bva_normal','ep_bva','decision_table',
     'ep_strong','bva_robust','bva_worst_case','ep_dt_bva',
 ])
-def test_retired_arm_is_rejected_by_registry_and_console(name):
+def test_retired_arm_is_rejected_by_registry(name):
     with pytest.raises(ValueError,match='Unknown input-generation method'):
         selected_arms([name])
-    with pytest.raises(ValueError,match='Unknown or duplicate'):
-        normalize({'arms':[name]})
 
 
 def test_selected_baselines_and_original_cf_remain_available():

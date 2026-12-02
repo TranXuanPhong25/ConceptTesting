@@ -12,6 +12,7 @@ from pathlib import Path
 import sys
 import time
 import logging
+from uuid import uuid4
 import subprocess
 import shutil
 
@@ -99,7 +100,7 @@ def evaluate_received(prepared, paths, output):
     from src.modular.references import HumanEvalPlusReferencePrograms
     from src.modular.rescore import SavedInputMethod
     from src.modular.response_json import load_response_json
-    from src.audits.detection_kinds import evaluation_observations
+    from src.modular.detection_kinds import evaluation_observations
     from src.modular.cohort import call_usage
 
     inventory = json.loads((prepared / "inventory.json").read_text())
@@ -211,20 +212,11 @@ def evaluate_received(prepared, paths, output):
             "union_detected": len(old_detected | extra_detected), "usage": call_usage(output)}
 
 
-def run_prepared(prepared_directory: str, endpoint_files: list[str], output_root: str, resume_from: str | None = None):
-    from prefect import get_run_logger
-    from prefect.artifacts import create_markdown_artifact, create_table_artifact
-    from prefect.context import get_run_context
-
-    prepared = Path(prepared_directory).resolve()
-    run_id = str(get_run_context().flow_run.id)
-    output = ROOT / output_root / f"cf_unselected_targets_{run_id}"
-    output.mkdir(parents=True, exist_ok=False)
-    save(output / "prefect_record.json", {"flow_run_id": run_id})
+def run_prepared(prepared: Path, endpoint_files: list[str], output: Path, resume_from: Path | None = None):
     paths = load_requests(prepared)
     received_before = 0
     if resume_from:
-        source = Path(resume_from).resolve()
+        source = resume_from.resolve()
         if json.loads((source / "status.json").read_text())["state"] != "cancelled":
             raise ValueError("Continuation source must be cancelled before redistributing its calls")
         shutil.copytree(source / "tasks", output / "tasks")
@@ -237,7 +229,6 @@ def run_prepared(prepared_directory: str, endpoint_files: list[str], output_root
                     raise ValueError("Copied checkpoint differs from source")
                 inherited[str(relative)] = expected
         save(output / "import_receipt.json", {"source_directory": str(source),
-            "source_flow_run_id": json.loads((source / "prefect_record.json").read_text())["flow_run_id"],
             "copied_checkpoint_hashes": inherited})
         received_before = len(list((output / "tasks").glob("*/calls/*/response.json")))
     pending = []
@@ -253,15 +244,15 @@ def run_prepared(prepared_directory: str, endpoint_files: list[str], output_root
         shards[index].append(path)
     save(output / "shard_plan.json", [[str(path.resolve()) for path in shard] for shard in shards])
     config = {
-        "source_preparation": str(prepared), "source_run_id": "8b3acdaa-90bf-4e34-9e18-d3817323a0a0",
+        "source_preparation": str(prepared),
         "model": MODEL, "shard_calls": [len(shard) for shard in shards],
         "endpoint_preflight": "Each worker checks its own endpoint",
-        "source_run_directory": resume_from,
+        "source_run_directory": str(resume_from) if resume_from else None,
         "inherited_responses": received_before, "remaining_calls": len(pending),
         "context_tokens": 12288, "completion_tokens": 4096,
         "physical_attempt_cap": 3 * len(paths),
         "native_evaluation": "pending until generation completes",
-        "output_directory": str(output), "flow_run_id": run_id,
+        "output_directory": str(output),
     }
     save(output / "config.json", config)
     save(output / "status.json", {"state": "running", "phase": "generation", "pid": os.getpid()})
@@ -271,14 +262,8 @@ def run_prepared(prepared_directory: str, endpoint_files: list[str], output_root
             raise ValueError("Prepared source artifact changed")
     save(output / "request_inventory.json", [str(path.resolve()) for path in paths])
     logging.getLogger("httpx").setLevel(logging.WARNING)
-    logger = get_run_logger()
-    logger.info("Run: http://127.0.0.1:4200/runs/flow-run/%s", run_id)
+    logger = logging.getLogger(__name__)
     logger.info("Prepared calls: %s", len(paths))
-    create_markdown_artifact(
-        key="cf-extra-call-config",
-        markdown="Cấu hình call bổ sung từ target chưa chọn.\n\n```json\n" + json.dumps(config, ensure_ascii=False, indent=2) + "\n```",
-        description="Giữ nguyên pipeline và source run, chỉ gửi request đã chuẩn bị.",
-    )
     results = []
 
     def launch_shard(index):
@@ -308,8 +293,6 @@ def run_prepared(prepared_directory: str, endpoint_files: list[str], output_root
                     progress.append({"shard": index, **json.loads(status.read_text())})
             if progress != previous:
                 save(output / "progress.json", {"shards": progress})
-                create_table_artifact(key="cf-extra-call-progress", table=progress,
-                    description="Call đã nhận response và endpoint đang chờ, đọc checkpoint theo shard.")
                 logger.info("Tiến độ: %s", progress)
                 previous = progress
     results.sort(key=lambda row: row["shard"])
@@ -337,11 +320,9 @@ def run_prepared(prepared_directory: str, endpoint_files: list[str], output_root
     save(output / "status.json", report)
     report_text = "Kết quả call bổ sung ControlFlow từ target chưa chọn.\n\n```json\n" + json.dumps(report, ensure_ascii=False, indent=2) + "\n```\n"
     (output / "REPORT.md").write_text(report_text)
-    create_markdown_artifact(key="cf-extra-call-report", markdown=report_text,
-        description="Call bổ sung và evaluation input mới, cùng source PUT và reference của CF gốc.")
     if report["state"] != "complete":
         raise RuntimeError("Some prepared calls remain incomplete; checkpoints preserved")
-    return {"flow_run_id": run_id, "output": str(output), **report}
+    return {"output": str(output), **report}
 
 
 def main(arguments=None):
@@ -367,12 +348,20 @@ def main(arguments=None):
             result = evaluate_received(args.prepared, load_requests(args.prepared), args.output)
         save(args.output / "evaluation_metrics.json", result)
         return
-    from prefect import flow
-    run = flow(name="CF gốc · Bổ sung target chưa chọn", retries=0,
-               persist_result=False,
-               flow_run_name=f"Full164 · Qwen · CF target bổ sung · {len(args.endpoint_files)} shard")(run_prepared)
-    result = run(str(args.prepared), args.endpoint_files, args.output_root,
-                 str(args.resume_from.resolve()) if args.resume_from else None)
+    output = ROOT / args.output_root / f"cf_unselected_targets_{uuid4()}"
+    output.mkdir(parents=True, exist_ok=False)
+    print(output, flush=True)
+    try:
+        result = run_prepared(args.prepared.resolve(), args.endpoint_files, output, args.resume_from)
+    except KeyboardInterrupt:
+        save(output / "status.json", {"state": "cancelled", "reason": "KeyboardInterrupt"})
+        raise
+    except Exception as error:
+        status = output / "status.json"
+        state = json.loads(status.read_text()) if status.exists() else {}
+        if state.get("state") not in ("failed", "partial"):
+            save(status, {**state, "state": "failed", "error_type": type(error).__name__})
+        raise
     print(json.dumps(result, ensure_ascii=False, indent=2))
 
 

@@ -8,7 +8,7 @@ from src.modular.artifacts import ArtifactStore
 from src.modular.rescore import build_rescore_pipeline
 from src.modular.reporting import Reporter
 from src.modular.tests.test_references import original_run
-from src.audits.evaluate_input_union import evaluate
+from src.scripts.evaluate_input_union import evaluate
 
 
 def test_rescore_accepts_new_arm_and_inputs_over_old_budget(original_run, tmp_path):

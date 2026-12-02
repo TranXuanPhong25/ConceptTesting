@@ -84,7 +84,7 @@ class Reporter:
             return counts
         summary.update(counts)
         if 'detection_kinds' in summary:
-            from src.audits.detection_kinds import classify_arm, kind_counts
+            from .detection_kinds import classify_arm, kind_counts
 
             task_ids = {row['task_id'] for row in rows}
             try:

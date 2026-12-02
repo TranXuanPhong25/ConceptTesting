@@ -20,7 +20,7 @@ from src.modular.control_flow.tool_inputs import (
     load_four_tool_prior_inputs,
 )
 from src.modular import run as modular_run
-from src.orchestration import config, names, worker
+from src.runtime.artifacts import save
 from src.runtime.execution import ExecutionError
 
 SOURCE = '''def f(xs: list[int], k: int):
@@ -356,9 +356,9 @@ def test_usage_by_arm_separates_control_flow_and_control_flow_4tool(tmp_path):
         ("control_flow_4tool_round_1_unknown_attempt_0000", None),
     ):
         call_dir = tmp_path / "tasks" / "0" / "calls" / call_name
-        worker.save(call_dir / "attempt.json", {"state": "received" if total else "unknown"})
+        save(call_dir / "attempt.json", {"state": "received" if total else "unknown"})
         if total is not None:
-            worker.save(call_dir / "response.json", {
+            save(call_dir / "response.json", {
                 "usage": {"prompt_tokens": total // 2, "completion_tokens": total // 2, "total_tokens": total}
             })
     usage = usage_by_arm(tmp_path, ["control_flow", "control_flow_4tool"])
@@ -370,36 +370,12 @@ def test_usage_by_arm_separates_control_flow_and_control_flow_4tool(tmp_path):
     assert usage["control_flow_4tool"]["known_usage"]["total_tokens"] == 250
 
 
-def test_humaneval_registry_orchestration_preset_prepare_and_cli_wiring(tmp_path, monkeypatch):
+def test_humaneval_registry_and_cli_wiring(tmp_path):
     assert "control_flow_4tool" in ANALYSIS_FAMILY_COUNTS
     assert generation_call_cap("control_flow_4tool") == "pending"
     assert retained_input_budget("control_flow_4tool", 20) == "pending"
     assert "control_flow_4tool" in {arm.name for arm in available_arms()}
     assert selected_arms(["control_flow_4tool"])[0].name == "control_flow_4tool"
-
-    limits = config.preview({"arms": ["plain", "control_flow_4tool"], "context_tokens": 20480, "completion_tokens": 4096})
-    assert limits["logical_calls_by_arm"]["control_flow_4tool"] == "pending"
-    assert limits["max_input_slots_by_arm"]["control_flow_4tool"] == "pending"
-    assert limits["logical_call_cap"] == limits["completion_token_cap_total"] == "pending"
-    assert "Control-flow + 4-tool trace" in names.benchmark_run_name(limits["config"], preview_only=True)
-
-    with pytest.raises(ValueError, match="control_flow_4tool"):
-        config.normalize({"arms": ["plain"], "tool_runs_dir": "final/out/put_pytest_tools_20261122"})
-
-    presets = json.loads((config.ROOT / "src/presets/run_console.json").read_text())
-    preset = next(item for item in presets if item["name"] == "Full164 · Control-flow + 4-tool trace · batch")
-    assert preset["preview_only"] is True
-    assert preset["parameters"]["context_tokens"] == 24576
-    assert preset["parameters"]["completion_tokens"] == 8192
-    preset_preview = config.preview(preset["parameters"])
-    assert preset_preview["logical_call_cap"] == "pending"
-
-    monkeypatch.setattr(worker, "private_endpoint", lambda *args: tmp_path / "private.env")
-    prepared = tmp_path / "prepared"
-    worker.prepare({"arms": ["control_flow_4tool"], "task_numbers": [0], "context_tokens": 20480, "completion_tokens": 4096}, prepared)
-    plan = worker.read(prepared / "launch_plan.json")
-    assert plan["tool_runs_dir"].endswith("final/out/put_pytest_tools_20261122")
-    assert (prepared / "runtime/src/modular/control_flow/tool_inputs.py").is_file()
 
     parser, options = modular_run.load_options([
         "--arms", "control_flow_4tool", "--tool-runs-dir", str(tmp_path),

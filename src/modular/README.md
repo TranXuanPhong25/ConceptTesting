@@ -1,10 +1,6 @@
 # Input-generation benchmark
 
-> Cập nhật18/11/2026: bộ chính giữ `ep_bva_v2`, `decision_table_v2`, `control_flow` gốc và `plain`. Đã gỡ VF3, reflection/catalogue→inputs, spec-obligation, LargeInput, Data-flow arms và HumanEval-X adapters khỏi đường chạy hiện tại. Shared pipeline, Pynguin thuần/tool pipeline, HumanEval Python/MBPP và historical outputs/checkpoints vẫn giữ. Nội dung bên dưới về các hướng đã gỡ chỉ là lịch sử; không dùng để launch mới.
-
-
-Pipeline hỗ trợ `plain`, `boundary` (soft BVA) và các testing arms EP/BVA/DT.
-Default của pipeline vẫn là `plain`; `ep_bva` là cấu hình chính trong nhóm arm mới.
+Từ repo root, chạy `final/.venv/bin/python -m src.modular.run --help` để xem các tùy chọn. Chọn phương pháp bằng `--arms`. Mặc định là `plain`; các lựa chọn khác gồm `ep_bva_vf3_hybrid`, `decision_table_vf3_hybrid`, `control_flow`, `control_flow_4tool` và `control_flow_obligation_v1_repair`.
 
 Các arm dùng chung `BenchmarkPipeline`, được chọn bằng `arms`. Runtime hiện chỉ
 đọc `modular_manifest.json` và `modular_summary.json`; không fallback sang
@@ -192,7 +188,7 @@ bỏ lời gợi ý large inputs/PUT timeout và câu numeric cap trong prompt. 
 không đổi native timeout8s. Frozen runtimes/results lịch sử giữ nguyên.
 
 Ngày17/11/2026, user yêu cầu gỡ VF3 replacement và DT prompt rollback.
-Implementation, CLI/Prefect allowlist, factories và launcher của hai hướng đã gỡ;
+Implementation, CLI allowlist, factories và launcher của hai hướng đã gỡ;
 VF3 append catalogue (`ep_bva_vf3`, `decision_table_vf3`) vẫn giữ20+10.
 Historical output/checkpoint/source snapshots và read-only comparison readers
 vẫn giữ. Các hướng VF4, validated V2, Simple discovery và Native Tool Agent đã
@@ -222,13 +218,7 @@ merged rule ID không tự phủ tất cả original combinations. `budget_limit
 không rỗng. Không có eligibility này thì `not_applicable` và không gọi model;
 shared domain/reference vẫn kiểm mọi generated input.
 
-CLI tự chọn completion cap **4096 tokens/call cho toàn comparison có arm mới**,
-hoặc 2048 cho plain/soft BVA cũ; override bằng `--input-tokens` và
-`--context-tokens`. `--catalogue-off` là instruction-only ablation, giữ cap chung
-và không được xem là technique coverage đã kiểm. Trên console, cùng setting là
-`catalogue=false`. Các preset mới ở [run console](../orchestration/README.md)
-đã có config offline; người dùng quyết định bấm Run. Phiên implement này chưa
-launch experiment/evaluation/inference.
+CLI dùng mặc định 8.192 completion token mỗi call và 16.384 context token. Có thể đổi bằng `--input-tokens` và `--context-tokens`.
 
 ## Input generation và reference
 
@@ -282,8 +272,7 @@ Xem[planv2](../../PLAN_TESTING_ARMS_V2.md) vàPREREG trước kết quả mới.
 
 `ToolInputGenerator` dùng shared catalogue/membership, candidate ledger và Hypothesis.
 Planner `allpairspy` đề xuất tổ hợp. Hypothesis tìm concrete input cho các tổ hợp đó.
-Các artifact sau freeze ghi nhận selection loss. Template budget nằm ở
-[`tool_sampling.example.json`](../../presets/tool_sampling.example.json).
+Các artifact sau freeze ghi nhận selection loss.
 [Cách gọi, artifacts và giới hạn](../../../research/testing-tools-ep-bva-dt-2026-11-09/IMPLEMENTATION.md).
 
 ### Independent signed target controls
@@ -334,4 +323,4 @@ workspace hiện có thể có reference mới, nên comparison tiếp cần pin
 
 Catalogue reflection (`ep_bva_reflection`, `decision_table_reflection`) dùng2calls/task và cùng final input budget: catalogue + public rationale + initial inputs ở lượt1; exact history + checklist bắt buộc theo slides ở lượt2,chỉ output final inputs. Không tool/oraclefeedback trước freeze;metadata thiếu/sai không block validinputs. Semantic compliance chưa được kiểm chứng độc lập. [Nguồn và giới hạn](../../../research/catalogue-reflection-2026-11-17/README.md). `scripts/prepare_catalogue_reflection.py` chỉ prepare full157snapshot; chỉ launch khi user yêu cầu. Recovery giữ calls/attempts cũ và không import parsedinputs sai.
 
-`ep_bva_catalogue_then_inputs` và `decision_table_catalogue_then_inputs` tách design và instantiation: lượt1 chỉ catalogue + public rationale; lượt2 nhận nguyên history để sinh final inputs theo weak EP + normal BVA hoặc DT cơ bản. Không V2 fault hypotheses/soft examples hay tự review suite cũ. Accidental inputs ở lượt1 bị bỏ, chỉ lượt2 đi qua decoder/CallBuilder/domain/oracle hiện có. Hai calls/task/arm, final budget không tăng; catalogue sai chỉ diagnostic, semantic compliance chưa được kiểm chứng. Preset mới trong `src/presets/run_console.json` mặc định preview; chưa register hoặc launch. Model theo console hiện tại.
+`ep_bva_catalogue_then_inputs` và `decision_table_catalogue_then_inputs` tách design và instantiation: lượt1 chỉ catalogue + public rationale; lượt2 nhận nguyên history để sinh final inputs theo weak EP + normal BVA hoặc DT cơ bản. Không V2 fault hypotheses/soft examples hay tự review suite cũ. Accidental inputs ở lượt1 bị bỏ, chỉ lượt2 đi qua decoder/CallBuilder/domain/oracle hiện có. Hai calls/task/arm, final budget không tăng; catalogue sai chỉ diagnostic, semantic compliance chưa được kiểm chứng.

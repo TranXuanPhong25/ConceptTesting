@@ -1,7 +1,7 @@
 """Audit readers preserve original indices and distinguish one pass from two observations."""
 import pytest
 
-from src.audits.detection_kinds import evaluation_observations, observation_kind
+from src.modular.detection_kinds import evaluation_observations, observation_kind
 from src.runtime.artifacts import save
 
 

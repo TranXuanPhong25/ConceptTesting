@@ -1,4 +1,4 @@
-"""Parallel runner for ControlFlow + 4-tool tracing on HumanEval and MBPP+ with Prefect sync."""
+"""Parallel runner for ControlFlow + 4-tool tracing on HumanEval and MBPP+."""
 from __future__ import annotations
 
 import argparse
@@ -7,8 +7,6 @@ import fcntl
 import json
 import os
 from pathlib import Path
-import subprocess
-import sys
 import threading
 import time
 
@@ -27,26 +25,53 @@ from src.modular.pipeline import BenchmarkPipeline, generate_task_inputs
 from src.runtime.artifacts import save
 
 ROOT = Path(__file__).resolve().parents[3]
-ORCH_PYTHON = ROOT / "final/.venv_orchestration/bin/python"
 NATIVE_LOCK = ROOT / "final/out/.boundary_native.lock"
 DEFAULT_HE_COHORT = ROOT / "final/out/cohorts/qwen35_27b_humaneval164/cohort.json"
 DEFAULT_MBPP_CANDIDATES = ROOT / "final/out/gemini_mbppplus_20261117_081625/candidates.jsonl"
 
 
-def _sync_prefect(output_dir: Path, enabled: bool) -> None:
-    if not enabled or not ORCH_PYTHON.is_file():
-        return
-    try:
-        subprocess.run(
-            [str(ORCH_PYTHON), str(Path(__file__).with_name("publish_run.py")), str(output_dir)],
-            cwd=ROOT,
-            check=True,
-            capture_output=True,
-            text=True,
-            timeout=60,
-        )
-    except Exception as exc:
-        print(f"[prefect-sync warning] {type(exc).__name__}: {exc}", file=sys.stderr, flush=True)
+def _render_vietnamese_report(dataset: str, digest_obj: dict) -> str:
+    label = "HumanEval" if dataset == "humaneval" else "MBPP+"
+    arm = digest_obj["arms"]["control_flow_4tool"]
+    cf = digest_obj.get("control_flow_4tool", {})
+    union = digest_obj.get("tools4_union", {})
+    usage = digest_obj.get("tester_calls", {})
+    cfg = digest_obj["config"]
+    lines = [
+        f"# Kết quả Control-flow + 4-tool trace · {label}",
+        "",
+        (
+            f"**Kết luận ngắn**: `control_flow_4tool` phát hiện **{arm['detected']}/{digest_obj['evaluated_base_pass']}** "
+            f"base-pass PUTs lệch oracle trên **{arm['tasks_detected']}/{digest_obj['eligible_tasks']}** eligible task "
+            f"(từ **{arm['valid_inputs']}** novel valid inputs). "
+            f"4 tool đã cắt target C1/C2 từ **{cf.get('base_targets_before_4tool')} → {cf.get('residual_targets_after_4tool')}** "
+            f"(loại **{cf.get('targets_eliminated_by_4tool')}** target, đóng trọn **{cf.get('tasks_closed_by_4tool')}** task với 0 call LLM)."
+        ),
+        "",
+        (
+            "**Giới hạn kết luận**: kết quả đo trên frozen cohort hiện có; với MBPP+ chỉ kiểm reference mismatch "
+            "(chưa có executable domain contract chung, spec validity còn `pending`). "
+            "Số liệu `detected` đếm unique PUT, không phải số input."
+        ),
+        "",
+        "## Cấu hình & chi phí",
+        f"- Dataset: `{label}` ({cfg['requested_task_count']} requested tasks, {digest_obj['eligible_tasks']} eligible tasks, {digest_obj['evaluated_base_pass']} base-pass PUTs)",
+        f"- Model: `{cfg['model_name']}` (backend `{cfg['model_backend']}`), `context_tokens={cfg['context_tokens']}`, `completion_tokens={cfg['completion_tokens']}`, `inputs_per_task={cfg['inputs_per_task']}`, `timeout_seconds={cfg['timeout_seconds']}`, `workers={cfg['workers']}`",
+        f"- 4-tool prior source (oracle-free): `{cfg['tool_runs_dir']}` (4 tool: CrossHair, Pynguin, UTBot, Ghostwriter; loại Klara)",
+        f"- Model calls: `{usage.get('received', 0)}/{usage.get('calls', 0)}` responses/attempts (unknown `{usage.get('unknown', 0)}`), known tokens: `{usage.get('known_usage', {}).get('total_tokens', 0)}`",
+        "",
+        "## So sánh union với bộ 4 tool đã lưu",
+        f"- Saved 4-tool detected PUTs (trên tập task chạy): `{union.get('tools4_base_pass_detected')}`",
+        f"- `control_flow_4tool` standalone: `{arm['detected']}` PUTs",
+        f"- `Tools4 ∪ control_flow_4tool`: `{union.get('union_detected')}` PUTs (tăng ròng ngoài 4 tool: **+{union.get('cf4tool_unique_over_tools4')}** PUTs)",
+        "",
+        "## Chi tiết JSON",
+        "```json",
+        json.dumps(digest_obj, ensure_ascii=False, indent=2),
+        "```",
+        "",
+    ]
+    return "\n".join(lines)
 
 
 def _saved_tools4_detected_puts(tool_runs_dir: Path, dataset: str) -> set[tuple[str, str]]:
@@ -176,7 +201,6 @@ def _run_dataset(
     )
     readiness = preflight_model.check_endpoint()
     save(output_dir / "endpoint_readiness.json", {"checked_utc": time.time(), **readiness})
-    _sync_prefect(output_dir, options.publish_prefect)
 
     dataset = DatasetLoader(dataset_code)
     store = ArtifactStore(output_dir)
@@ -248,7 +272,6 @@ def _run_dataset(
                     f"(closed4={closed_count}, residual={residual_task_count}, {prog['elapsed_seconds']}s)",
                     flush=True,
                 )
-                _sync_prefect(output_dir, options.publish_prefect)
         return task["task_id"]
 
     try:
@@ -263,7 +286,6 @@ def _run_dataset(
             "detected_puts": "pending", "message": f"Generation xong; chờ native lock để evaluation {label}.",
         })
         save(output_dir / "status.json", {"state": "waiting_native_lock", "pid": os.getpid(), "updated_utc": time.time()})
-        _sync_prefect(output_dir, options.publish_prefect)
 
         NATIVE_LOCK.parent.mkdir(parents=True, exist_ok=True)
         with NATIVE_LOCK.open("a+") as native_handle:
@@ -311,6 +333,7 @@ def _run_dataset(
             "elapsed_seconds": round(time.monotonic() - started, 1),
         }
         save(output_dir / "result_digest.json", digest_obj)
+        (output_dir / "REPORT.md").write_text(_render_vietnamese_report(dataset_name, digest_obj), encoding="utf-8")
         save(output_dir / "progress.json", {
             "state": "complete", "phase": "complete",
             "generated_tasks": len(tasks), "evaluated_tasks": len(tasks), "total_tasks": len(tasks),
@@ -320,7 +343,6 @@ def _run_dataset(
             "message": f"Hoàn tất {label} control_flow_4tool: {digest_obj['arms']['control_flow_4tool']['detected']}/{digest_obj['evaluated_base_pass']} PUTs.",
         })
         save(output_dir / "status.json", {"state": "complete", "pid": os.getpid(), "updated_utc": time.time()})
-        _sync_prefect(output_dir, options.publish_prefect)
         return digest_obj
     except BaseException as exc:
         save(output_dir / "progress.json", {
@@ -329,7 +351,6 @@ def _run_dataset(
             "message": f"Dừng do lỗi {type(exc).__name__}; các checkpoint đã lưu vẫn được giữ nguyên.",
         })
         save(output_dir / "status.json", {"state": "failed", "pid": os.getpid(), "error_type": type(exc).__name__, "updated_utc": time.time()})
-        _sync_prefect(output_dir, options.publish_prefect)
         raise
 
 
@@ -407,8 +428,7 @@ def parse_args(arguments=None):
     parser.add_argument("--he-cohort", type=Path, default=DEFAULT_HE_COHORT)
     parser.add_argument("--mbpp-candidates", type=Path, default=DEFAULT_MBPP_CANDIDATES)
     parser.add_argument("--tool-runs-dir", type=Path, default=None)
-    parser.add_argument("--no-publish-prefect", dest="publish_prefect", action="store_false", default=True)
-    parser.add_argument("--dry-run", action="store_true", help="Print resolved plan without model/native/Prefect calls")
+    parser.add_argument("--dry-run", action="store_true", help="Print resolved plan without model or native calls")
     return parser.parse_args(arguments)
 
 

@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
@@ -25,7 +24,6 @@ from src.modular.pipeline import BenchmarkPipeline
 from src.modular.references import TaskReferencePrograms
 from src.modular.tests.test_testing_arms_integration import META, TASK, make_pipeline
 from src.modular.black_box.vf3_hybrid_schema import membership_errors
-from src.orchestration import config, names, worker
 
 
 def _two_param_task():
@@ -318,7 +316,7 @@ def test_hybrid_round2_uses_free_json_and_the_fixed_budget(tmp_path, configured_
         assert not ctx.artifacts.exists(f'{ctx.task_directory}/{EpBvaArm.name}/round_{round_number}_feedback.json')
 
 
-def test_registry_orchestration_preview_preset_and_pipeline_replay_for_vf3_hybrid(tmp_path, monkeypatch):
+def test_registry_and_pipeline_replay_for_vf3_hybrid(tmp_path, monkeypatch):
     # Existing registries intact.
     assert set(CATALOGUE_ARM_NAMES) == {"ep_bva_vf3_hybrid", "decision_table_vf3_hybrid"}
     assert set(VF3_HYBRID_ARM_NAMES) == {"ep_bva_vf3_hybrid", "decision_table_vf3_hybrid"}
@@ -327,35 +325,6 @@ def test_registry_orchestration_preview_preset_and_pipeline_replay_for_vf3_hybri
     for name in VF3_HYBRID_ARM_NAMES:
         assert generation_call_cap(name) == 2
         assert retained_input_budget(name, 20) == 40
-
-    with pytest.raises(ValueError, match="always enabled"):
-        config.preview({"arms": ["ep_bva_vf3_hybrid"], "catalogue": False})
-    with pytest.raises(ValueError, match="qwen or openrouter backend"):
-        config.preview({"arms": ["ep_bva_vf3_hybrid"], "model_backend": "vertex"})
-
-    presets = json.loads(Path("src/presets/run_console.json").read_text())
-    preset = next(item for item in presets if item["name"] == "Full164 · EP+BVA VF3 Hybrid vs DT VF3 Hybrid · batch")
-    assert preset["preview_only"] is True
-    preview = config.preview(preset["parameters"])
-    assert preview["logical_call_cap"] == 636
-    assert preview["max_input_slots_by_arm"] == {
-        "ep_bva_vf3_hybrid": 6360,
-        "decision_table_vf3_hybrid": 6360,
-    }
-    small_preview = config.preview({"arms": ["plain", *VF3_HYBRID_ARM_NAMES], "task_numbers": [0], "inputs_per_task": 4})
-    assert small_preview["max_input_slots_by_arm"] == {
-        "plain": 4, "ep_bva_vf3_hybrid": 40, "decision_table_vf3_hybrid": 40,
-    }
-    run_title = names.benchmark_run_name(preview["config"], preview_only=True)
-    assert "EP + BVA VF3 Hybrid" in run_title and "DT VF3 Hybrid" in run_title
-
-    monkeypatch.setattr(worker, "private_endpoint", lambda *args: tmp_path / "private.env")
-    prepared = tmp_path / "prepared"
-    worker.prepare({"arms": list(VF3_HYBRID_ARM_NAMES), "task_numbers": [0], "context_tokens": 12288}, prepared)
-    assert (prepared / "runtime/src/modular/black_box/vf3_hybrid_schema.py").is_file()
-    assert (prepared / "runtime/src/modular/black_box/vf3_hybrid.py").is_file()
-    assert (prepared / "runtime/src/modular/black_box/ep_bva.py").is_file()
-    assert (prepared / "runtime/src/modular/black_box/decision_table.py").is_file()
 
     # Full end-to-end pipeline + read-only replay.
     original, model, events, tasks = make_pipeline(tmp_path / "pipe", monkeypatch)

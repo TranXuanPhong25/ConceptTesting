@@ -46,6 +46,7 @@ def load_options(arguments=None):
                         help=f"Completion tokens per call (default: {DEFAULT_INPUT_TOKENS})")
     parser.add_argument("--context-tokens", type=positive_integer, default=DEFAULT_CONTEXT_TOKENS)
     parser.add_argument("--model-backend", choices=("qwen", "vertex", "openrouter"),
+                        default=os.environ.get("FINAL_MODEL_BACKEND", "qwen"),
                         help="Live transport; defaults to FINAL_MODEL_BACKEND or existing Qwen backend")
     parser.add_argument("--model-name", help="Model ID for the selected live backend")
     parser.add_argument("--pynguin-config", type=Path, help="Opt-in PynguinSettings JSON; upstream input baseline")

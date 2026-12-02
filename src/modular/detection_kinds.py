@@ -15,7 +15,6 @@ split them, so resource detections can be reported separately.
 """
 from __future__ import annotations
 
-import argparse
 import json
 from pathlib import Path
 
@@ -117,52 +116,3 @@ def kind_counts(detections):
     counts["total"] = len(detections)
     counts["non_resource"] = counts["total"] - counts["resource"]
     return counts
-
-
-def compare(left, right):
-    left_keys, right_keys = set(left), set(right)
-    def split(keys, source):
-        counts = {kind: 0 for kind in KIND_ORDER}
-        for key in keys:
-            counts[source[key]["kind"]] += 1
-        counts["total"] = len(keys)
-        return counts
-    return {"shared": len(left_keys & right_keys),
-            "left_only": split(left_keys - right_keys, left),
-            "right_only": split(right_keys - left_keys, right)}
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--source", action="append", required=True,
-                        help="label=evaluation_directory:arm, repeatable")
-    parser.add_argument("--output", required=True, type=Path)
-    arguments = parser.parse_args()
-    sources = {}
-    for text in arguments.source:
-        label, rest = text.split("=", 1)
-        directory, arm = rest.rsplit(":", 1)
-        sources[label] = classify_arm(directory, arm)
-    labels = list(sources)
-    report = {
-        "kind_definitions": {
-            "wrong_value": "both runs returned a value different from the reference",
-            "crash": "an exception other than RecursionError/MemoryError on a confirmed input",
-            "resource": "timeout, RecursionError or MemoryError on a confirmed input",
-            "put_kind": "strongest kind among confirming inputs: wrong_value > crash > resource",
-        },
-        "counts": {label: kind_counts(rows) for label, rows in sources.items()},
-        "pairs": {f"{labels[i]}_vs_{labels[j]}": compare(sources[labels[i]], sources[labels[j]])
-                  for i in range(len(labels)) for j in range(i + 1, len(labels))},
-        "detections": {label: [{"task_id": key[0], "put_id": key[1], **row}
-                               for key, row in sorted(rows.items())]
-                       for label, rows in sources.items()},
-        "new_model_calls": 0,
-    }
-    arguments.output.parent.mkdir(parents=True, exist_ok=True)
-    arguments.output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
-    print(json.dumps({"counts": report["counts"], "pairs": report["pairs"]}, indent=2))
-
-
-if __name__ == "__main__":
-    main()

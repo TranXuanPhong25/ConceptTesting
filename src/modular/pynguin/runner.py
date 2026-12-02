@@ -18,11 +18,12 @@ def sandbox(python, workspace, script, wall_seconds):
         return {'status':'unsupported_environment', 'reason':'missing_python_or_bwrap'}
     # The venv interpreter symlink needs both its venv and base installation.
     base_python = python.resolve()
-    command = ['bwrap','--unshare-all','--die-with-parent','--new-session','--cap-drop','ALL']
+    command = ['bwrap','--unshare-all','--die-with-parent','--new-session','--cap-drop','ALL',
+               '--tmpfs','/tmp']
     roots = ['/usr','/bin','/lib','/lib64', str(python.parent.parent), str(base_python.parent.parent)]
     for root in dict.fromkeys(roots):
-        if Path(root).exists(): command += ['--ro-bind',root,root]
-    command += ['--proc','/proc','--dev','/dev','--tmpfs','/tmp',
+        if root != '/tmp' and Path(root).exists(): command += ['--ro-bind',root,root]
+    command += ['--proc','/proc','--dev','/dev',
                 '--bind',str(workspace),'/work','--chdir','/work',str(python),'-I','-B','/work/' + script]
     env = {'PATH':os.defpath,'HOME':'/tmp','LANG':'C.UTF-8','PYTHONHASHSEED':'0',
            'OPENBLAS_NUM_THREADS':'1','OMP_NUM_THREADS':'1','PYNGUIN_DANGER_AWARE':'1'}
