@@ -4,7 +4,6 @@ from itertools import islice, zip_longest
 
 from ..arm_names import REPAIRED_OBLIGATION_ARM_NAME
 from ..common import InputGenerationMethod
-from ..common.membership import membership_row, membership_summary
 from ..catalogue_reporting import usage_by_arm
 from ..control_flow.analysis import hit, unobserved_step
 from .prompts import INSTRUCTION, OBLIGATION_LIMIT, SOFT_EXAMPLES, messages, propose_retry_messages
@@ -37,8 +36,8 @@ def order_candidates_for_trace(candidates):
 def select_candidates(valid_candidates, limit, covered=None):
     selected = []
     covered_labels = set() if covered is None else set(covered)
-    for row in sorted(valid_candidates, key=lambda item: -(len(item['target_hits']) + len(item['obligation_hits']))):
-        gains = set(row['target_hits'] + row['obligation_hits']) - covered_labels
+    for row in sorted(valid_candidates, key=lambda item: -len(item['target_hits'])):
+        gains = set(row['target_hits']) - covered_labels
         if gains and len(selected) < limit:
             selected.append(row)
             covered_labels |= gains
@@ -128,6 +127,7 @@ class RepairedControlFlowObligationArm(InputGenerationMethod):
             'native_observation_limit': 64, 'base_replay_limit': 300,
             'hypothesis_draws_per_obligation': 32, 'sampling_seconds_per_obligation': 2,
             'instruction': INSTRUCTION, 'soft_examples': list(SOFT_EXAMPLES),
+            'predicate_measurement': False,
             'retrieval': False, 'functional_bug_detection': 'independent_shared_oracle_after_freeze'}
 
     def runtime_dependencies(self):
@@ -171,6 +171,7 @@ class RepairedControlFlowObligationArm(InputGenerationMethod):
                 input_budget=input_budget,
                 failed_proposal=failed_proposal,
                 seed_feedback=seed_feedback,
+                draft_inputs=[row['standard_args'] for row in ledger.pool()],
             )
             if request is None:
                 result['errors'].append('prompt_too_large:' + phase)
@@ -255,6 +256,27 @@ class RepairedControlFlowObligationArm(InputGenerationMethod):
                 if parse_failure is not None:
                     failed_proposal = (request, response.text, parse_failure)
                     result['proposal_history_supplied'] = False
+            if phase == 'construct':
+                reviews = raw.get('predicate_review', [])
+                if not isinstance(reviews, list):
+                    result['errors'].append('predicate_review_list_required')
+                    reviews = []
+                for review in reviews[:OBLIGATION_LIMIT]:
+                    if (not isinstance(review, dict)
+                            or not isinstance(review.get('obligation_id'), str)
+                            or review['obligation_id'] not in supplied_obligations
+                            or not isinstance(review.get('feedback'), str)
+                            or not review['feedback'].strip()):
+                        result['errors'].append('invalid_predicate_review')
+                        continue
+                    result.setdefault('predicate_review', []).append({
+                        'obligation_id': review['obligation_id'],
+                        'feedback': review['feedback'][:1000],
+                    })
+                reviewed = {row['obligation_id'] for row in result.get('predicate_review', [])}
+                missing = supplied_obligations - reviewed
+                if missing:
+                    result['errors'].append('predicate_review_missing:' + ','.join(sorted(missing)))
             rows = raw.get('inputs', [])
             if isinstance(rows, list):
                 for index, row in enumerate(rows[:input_budget]):
@@ -283,15 +305,8 @@ class RepairedControlFlowObligationArm(InputGenerationMethod):
                     if obligation['program_id'] not in supplied_ids:
                         result['errors'].append('obligation_bound_to_omitted_program')
                         continue
-                    obligation['base_membership'] = evidence.base_membership(obligation)
                     result['obligations'].append(obligation)
-                    if obligation['base_membership']['status'] != 'hit':
-                        selected_obligations.append(obligation)
-                if not selected_obligations and result['obligations']:
-                    # A coarse predicate can mark base_membership='hit' without exercising
-                    # the deeper semantic/implementation scenario; retain for construct & sampling.
-                    selected_obligations = list(result['obligations'])
-                    result['base_hit_obligations_retained'] = True
+                    selected_obligations.append(obligation)
                 result['selected_obligation_ids'] = [row['id'] for row in selected_obligations]
                 accepted_ids = {o['id'] for o in result['obligations']}
                 for row in ledger.pool():
@@ -330,7 +345,7 @@ class RepairedControlFlowObligationArm(InputGenerationMethod):
                 draws=32,
                 seed=context.settings.input_seed + context.task_number + len(result['sampling']),
                 seconds=2,
-                predicate=obligation['predicate'],
+                predicate=None,
                 source={'obligation_id': obligation['id']},
             )
             result['sampling'].append({'obligation_id': obligation['id'], **receipt})
@@ -347,7 +362,7 @@ class RepairedControlFlowObligationArm(InputGenerationMethod):
                 continue
             candidate_keys.add(key)
             candidates.append({'call': row['standard_args'], 'sources': row['sources'],
-                'candidate_id': row['candidate_id'], 'observations': {}, 'target_hits': [], 'obligation_hits': []})
+                'candidate_id': row['candidate_id'], 'observations': {}, 'target_hits': []})
         owner_by_label = {}
         candidates = order_candidates_for_trace(candidates)
         owner_by_label = {row['id']: row['program_id'] for row in selected_obligations}
@@ -367,12 +382,6 @@ class RepairedControlFlowObligationArm(InputGenerationMethod):
             candidate['observations'][owner] = receipt
             candidate['target_hits'].extend(receipt['hit_targets'])
             result['candidate_receipts'].append(receipt)
-        for candidate in candidates:
-            for obligation in result['obligations']:
-                status, _ = evidence.scenario(obligation, candidate['call'],
-                                             candidate['observations'].get(obligation['program_id']))
-                if status is True:
-                    candidate['obligation_hits'].append(obligation['id'])
         valid = [row for row in candidates if any(obs.get('domain') == 'valid'
                                                   for obs in row['observations'].values())]
         llm_valid = [row for row in valid if is_llm_candidate(row)]
@@ -386,10 +395,8 @@ class RepairedControlFlowObligationArm(InputGenerationMethod):
         selected_ids = {row['candidate_id'] for row in selected}
         for row in ledger.pool():
             row['selected'] = row['candidate_id'] in selected_ids
-        for obligation in result['obligations']:
-            outcomes = [evidence.scenario(obligation, row['call'], row['observations'].get(obligation['program_id']))
-                        for row in selected]
-            obligation['new_membership'] = membership_row(obligation['id'], outcomes, list(range(len(selected))))
+        for row in ledger.rows:
+            row.pop('membership', None)
         for row in candidates:
             if not any(obs.get('domain') == 'valid' for obs in row['observations'].values()):
                 result['rejected'].append({'candidate_id': row['candidate_id'],
@@ -412,8 +419,6 @@ class RepairedControlFlowObligationArm(InputGenerationMethod):
                                                  for batch in batches),
             'call_usage': usage_by_arm(contexts[0].artifacts.directory, [self.name])[self.name],
             'obligations': len(obligations),
-            'base_membership': membership_summary([row['base_membership'] for row in obligations]),
-            'new_membership': membership_summary([row['new_membership'] for row in obligations]),
             'selected_structural_targets': sum(batch.get('target_coverage', {}).get('total', 0) for batch in batches),
             'hit_structural_targets': sum(batch.get('target_coverage', {}).get('covered', 0) for batch in batches),
             'coverage_pending_tasks': sum('target_coverage' not in batch or bool(batch.get('coverage_pending_programs')) for batch in batches),
@@ -430,8 +435,7 @@ class RepairedControlFlowObligationArm(InputGenerationMethod):
             'history_not_sent_tasks': histories.count(False),
             'propose_retry_tasks': len(retries),
             'propose_retry_succeeded_tasks': sum(bool(r.get('succeeded')) for r in retries),
-            'propose_retry_failed_tasks': sum(not r.get('succeeded') for r in retries),
-            'base_hit_obligations_retained_tasks': sum(bool(batch.get('base_hit_obligations_retained')) for batch in batches)}
+            'propose_retry_failed_tasks': sum(not r.get('succeeded') for r in retries)}
         seeds = [row for batch in batches for row in batch.get('seed_feedback', [])]
         summary[self.name]['seed_traces'] = {
             'tasks': sum('seed_feedback' in batch for batch in batches),

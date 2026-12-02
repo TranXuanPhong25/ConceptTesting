@@ -403,23 +403,75 @@ def test_repaired_arm_accepts_up_to_6_obligations_and_compacts_construct_payload
     assert 'memory scaling' not in construct_payload['response_contract']
 
 
-def test_repaired_arm_retains_base_hit_obligations_instead_of_skipping_construct(tmp_path):
+@pytest.mark.parametrize('predicate', ['len(xs) >= 1', 'xs satisfies the proposed scenario'])
+def test_repaired_arm_requests_and_saves_model_predicate_feedback(tmp_path, monkeypatch, predicate):
     from final.src.modular.spec_obligation import RepairedControlFlowObligationArm
 
+    measured = []
+    monkeypatch.setattr('final.src.modular.tool_sampling.constructors.evaluate',
+                        lambda *args, **kwargs: measured.append(args))
+    monkeypatch.setattr('final.src.modular.tool_sampling.ledger.predicate_status',
+                        lambda *args, **kwargs: measured.append(args))
     coarse = obligation()
-    # Coarse predicate matches base input ([2, 3],), marking base_membership='hit'.
-    coarse['predicate'] = 'len(xs) >= 1'
-    calls = Calls(first={'obligations': [coarse]}, second={'inputs': [{'arguments': {'xs': [4, 4]}}]})
+    coarse['predicate'] = predicate
+    review = {'obligation_id': 'O1', 'feedback': 'Repeat the positive value to exercise lost multiplicity.'}
+    calls = Calls(
+        first={'obligations': [coarse], 'inputs': [{'arguments': {'xs': [3, 4]}}]},
+        second={'inputs': [{'arguments': {'xs': [4, 4]}}], 'predicate_review': [review]},
+    )
     ctx = context(tmp_path, calls)
     result = RepairedControlFlowObligationArm().run(ctx)
-    assert result['obligations'][0]['base_membership']['status'] == 'hit'
-    assert result['base_hit_obligations_retained'] is True
+    saved_obligation = result['obligations'][0]
+    assert saved_obligation['predicate'] == predicate
+    for field in ('predicate_status', 'checker_scope', 'base_membership', 'new_membership'):
+        assert field not in saved_obligation
+    assert result['predicate_review'] == [review]
+    assert all('membership' not in row for row in result['candidate_ledger'])
+    assert 'predicate_review_missing:O1' not in result['errors']
+    assert not measured
+    ctx.inputs = {'arms': {RepairedControlFlowObligationArm.name: result}}
+    summary = {}
+    RepairedControlFlowObligationArm().extend_summary([ctx], summary, None)
+    for field in ('base_membership', 'new_membership'):
+        assert field not in summary[RepairedControlFlowObligationArm.name]
     assert result['selected_obligation_ids'] == ['O1']
     assert len(calls.requests) == len(result['rounds']) == 2
+    assert all('Review it yourself' in request[0]['content'] for request in calls.requests)
+    construct = json.loads(calls.requests[1][-1]['content'])
+    assert construct['draft_inputs'] == [{'args': '([3, 4],)', 'kwargs': '{}'}]
+    assert construct['obligations'][0]['predicate'] == predicate
+    assert 'predicate_review' in construct['response_contract']
+    assert RepairedControlFlowObligationArm().configuration()['predicate_measurement'] is False
     seed = ctx.settings.input_seed + ctx.task_number
     assert calls.seeds == [seed, seed + 1]
     assert any(row['status'] == 'complete' and row['draws'] > 0 for row in result['sampling'])
     assert any(row['args'] == '([4, 4],)' for row in result['inputs'])
+
+
+@pytest.mark.parametrize('review', [None, [{'obligation_id': [], 'feedback': 'bad binding'}]])
+def test_invalid_predicate_feedback_keeps_inputs_and_reports_missing_review(tmp_path, review):
+    from final.src.modular.spec_obligation import RepairedControlFlowObligationArm
+
+    calls = Calls(second={'inputs': [{'arguments': {'xs': [4, 4]}}], 'predicate_review': review})
+    result = RepairedControlFlowObligationArm().run(context(tmp_path, calls))
+    assert 'predicate_review' not in result
+    assert 'predicate_review_missing:O1' in result['errors']
+    assert any(row['args'] == '([4, 4],)' for row in result['inputs'])
+
+
+def test_construct_trims_draft_inputs_when_context_is_full(tmp_path):
+    from final.src.modular.spec_obligation.prompts import messages
+    from final.src.modular.spec_obligation.evidence import Evidence
+
+    ctx = context(tmp_path, Calls())
+    evidence = Evidence(ctx, 'control_flow_obligation_v1_repair')
+    ctx.calls.token_count = lambda request: 10000 if len(json.loads(request[-1]['content'])['draft_inputs']) > 1 else 1
+    drafts = [{'args': f'([{number}],)', 'kwargs': '{}'} for number in range(4)]
+    request = messages(ctx, evidence, phase='construct', draft_inputs=drafts,
+                       obligations=[{'id': 'O1', 'program_id': 'p0', 'predicate': 'len(xs)>0'}])
+    payload = json.loads(request[-1]['content'])
+    assert payload['draft_inputs'] == drafts[:1]
+    assert payload['obligations'][0]['id'] == 'O1'
 
 
 def test_usage_accounting_separates_hybrid_from_control_flow(tmp_path):

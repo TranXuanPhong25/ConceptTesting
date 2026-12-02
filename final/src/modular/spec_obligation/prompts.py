@@ -27,10 +27,15 @@ Every semantic obligation binds an EXACT program_id and executable original line
 verbatim from the specification; explain the operation's possible mismatch, activation relation,
 construction instruction and a correct-use counterexample. A hypothesis is not a confirmed bug.
 Return data only; no expected outputs, assertions, executable Python, st.* calls or imports.
-Optional predicate is a Python boolean expression over the function parameters. Use comparisons, and/or/not, len/sum/min/max/abs, distinct_count, and guarded indexing. Use an empty predicate when unsupported.
+Optional predicate is a Python boolean expression over the function parameters.
+Review it yourself against the specification, scenario and supplied source. Before returning an input
+bound to an obligation, check that its arguments satisfy the predicate and scenario. Use the recorded
+base inputs and prior inputs to judge which scenarios still need distinct controls or contrasts.
+In the construct response, give predicate_review feedback for each supplied obligation and explain
+how the returned inputs address any issue in its predicate or draft inputs.
+Native feedback reports code coverage and domain validity.
+Use an empty predicate when the scenario is best expressed by its description and construction instruction.
 Predicates describe input scenarios, never claim transformed local state from inputs alone.
-An unsupported predicate still permits direct construction from the scenario/instruction; its
-semantic membership remains unknown. Do not drop useful direct attempts because metadata is uncertain.
 Optional strategies maps ALL signature parameters in signature order to JSON descriptors:
 {kind:"int",min:0,max:5}, {kind:"bool"}, {kind:"float",min:0,max:1},
 {kind:"str",alphabet:"ab",min_size:0,max_size:5},
@@ -73,9 +78,18 @@ def saved_messages(context, evidence, phase, input_budget):
     return request
 
 
+PREDICATE_REVIEW = (
+    'For each supplied obligation, return one predicate_review record with its obligation_id and concise feedback. '
+    'Check the predicate against the specification and draft_inputs. Explain any issue and the correction '
+    'reflected in the returned inputs, or explain why the draft already satisfies the intended scenario.'
+)
+
 CONSTRUCT_CONTRACT = ('Return JSON {"inputs":[{"arguments":{"EXACT parameter name":"JSON value"},'
-                      '"obligation_id":"O1 or null"}]}. Inputs only, up to input_budget. '
-                      'Exercise selected structural targets AND missing semantic obligations when both are supplied.')
+                      '"obligation_id":"O1 or null"}],'
+                      '"predicate_review":[{"obligation_id":"supplied ID","feedback":"review and correction"}]}. '
+                      'Generate inputs up to input_budget. '
+                      'Exercise selected structural targets AND missing semantic obligations when both are supplied. '
+                      + PREDICATE_REVIEW)
 
 TARGET_PROPOSE = (
     'Return one JSON object with "inputs" FIRST, then "obligations". Start with concrete inputs '
@@ -102,7 +116,8 @@ IMPLEMENTATION_RISK_NOTE = (
 
 TARGET_CONSTRUCT = (
     'Return only {"inputs":[{"arguments":{"EXACT parameter name":"JSON value"},'
-    '"target_id":"supplied ID or null","obligation_id":"supplied ID or null"}]}. '
+    '"target_id":"supplied ID or null","obligation_id":"supplied ID or null"}],'
+    '"predicate_review":[{"obligation_id":"supplied ID","feedback":"review and correction"}]}. '
     'First construct a novel input for each feasible missed or untried target. Keep earlier guards '
     'satisfied while changing the condition at the missing edge. Check the requested destination '
     'against the numbered source. Treat an unknown trace as inconclusive. Then spend remaining slots '
@@ -112,7 +127,7 @@ TARGET_CONSTRUCT = (
     'Vary one requirement while satisfying the others so a difference can reach the return. '
     'A case a validator should reject may still be inside the trusted input contract. '
     'Bind only to IDs in this request, using JSON null for an unbound label. Keep inputs distinct, within input_budget '
-    'and within the trusted contract.')
+    'and within the trusted contract. ' + PREDICATE_REVIEW)
 
 
 OBLIGATION_LIMIT = 6
@@ -151,6 +166,10 @@ def trim_feedback_inputs(payload):
         if 'input' in row:
             del row['input']
             return True
+    drafts = payload.get('draft_inputs', [])
+    if drafts:
+        payload['draft_inputs'] = drafts[:len(drafts) // 2]
+        return True
     return False
 
 
@@ -197,18 +216,19 @@ def propose_retry_messages(context, proposal_request, error):
     return fit_request(context, payload, protect_owners=True, system=proposal_request[0]['content'])
 
 
-def repair_construct(context, proposal_request, draft, error, seed_feedback=None):
+def repair_construct(context, proposal_request, draft, error, seed_feedback=None, draft_inputs=()):
     if error == 'response_size_limit' or not draft.strip():
         return None
     payload = json.loads(proposal_request[-1]['content'])
     payload['phase'] = 'construct'
+    payload['draft_inputs'] = list(draft_inputs)
     contract = CONSTRUCT_CONTRACT
     if seed_feedback is not None and payload['coverage_targets']:
         payload['seed_feedback'] = [row.copy() for row in seed_feedback]
         contract = TARGET_CONSTRUCT
     payload['response_contract'] = contract + (
         f' The previous proposal failed to parse ({error}). Convert useful construction ideas into concrete'
-        ' arguments and check them against the given specification, signature and contract. Return inputs only.')
+        ' arguments and check them against the given specification, signature and contract.')
     history = [{'role': 'user', 'content':
         'Revise this previous input-generation proposal using the current task and feedback supplied next.'},
         {'role': 'assistant', 'content': draft}]
@@ -225,12 +245,13 @@ def messages(
     input_budget=20,
     failed_proposal=None,
     seed_feedback=None,
+    draft_inputs=(),
 ):
     replay = saved_messages(context, evidence, phase, input_budget)
     if replay is not None:
         return replay
     if failed_proposal is not None:
-        repaired = repair_construct(context, *failed_proposal, seed_feedback=seed_feedback)
+        repaired = repair_construct(context, *failed_proposal, seed_feedback=seed_feedback, draft_inputs=draft_inputs)
         if repaired is not None:
             return repaired
     programs = []
@@ -270,6 +291,8 @@ def messages(
         del payload['contract']
     if seed_feedback is not None:
         payload['seed_feedback'] = [row.copy() for row in seed_feedback]
+    if phase == 'construct':
+        payload['draft_inputs'] = list(draft_inputs)
     payload['base_inputs_do_not_repeat'] = [
         {key: row[key] for key in ('args', 'kwargs')} for row in evidence.base_reminder()
     ]

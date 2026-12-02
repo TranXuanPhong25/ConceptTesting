@@ -1,11 +1,8 @@
 """Tolerant metadata parsing; only complete literal inputs can be recovered."""
-import ast
 import json
 import re
 
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, ValidationError
-
-from ..tool_sampling.membership import expression
 
 
 class Obligation(BaseModel):
@@ -76,16 +73,7 @@ def parse_obligations(raw, evidence, *, limit=3):
                     raise ValueError('requirement_not_grounded_in_specification')
                 requirement_grounding = 'overlap_hypothesis'
             row.update(id=f'O{index + 1}', source_sha256=analysis['source_sha256'],
-                       applicability_status='hypothesis', requirement_grounding=requirement_grounding,
-                       predicate_status='supported',
-                       checker_scope='input_relation_and_bound_site_reach')
-            try:
-                parameters = evidence.builder.signature.parameters
-                tree = expression(row['predicate'], parameters)
-                if not any(isinstance(node, ast.Name) and node.id in parameters for node in ast.walk(tree)):
-                    raise ValueError('predicate_must_depend_on_input')
-            except (ValueError, SyntaxError, TypeError, RecursionError) as error:
-                row.update(predicate_status='unsupported', predicate_error=str(error)[:400])
+                       applicability_status='hypothesis', requirement_grounding=requirement_grounding)
             try:
                 strategies = normalize_strategies(row['strategies'])
                 json.dumps(strategies, ensure_ascii=False, allow_nan=False).encode('utf-8')

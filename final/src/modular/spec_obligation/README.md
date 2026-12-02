@@ -7,6 +7,12 @@ Arm dùng proposal, tối đa một lần retry parse và một lượt construc
 LLM và input lấy mẫu Hypothesis được ghi riêng. Chọn arm qua CLI hoặc Prefect.
 Static def-use của bản repaired dùng `python-graphs==1.2.3` từ dependency
 `control-flow`.
+Lượt construct nhận predicate, seed inputs trong `draft_inputs` và feedback
+C1/C2 để model tự rà soát, trả nhận xét trong `predicate_review` cùng input
+đã sửa. Report ghi lỗi khi thiếu nhận xét cho obligation đã cấp trong prompt.
+Candidate selection dùng native coverage C1/C2.
+Hypothesis sinh từ strategies với predicate witness tắt. Oracle và scorer vẫn
+kiểm input theo policy của benchmark.
 Các mục bên dưới mô tả những arm cũ và protocol lịch sử.
 
 ## 17/11/2026 — Gỡ combined arm và evidence v5
