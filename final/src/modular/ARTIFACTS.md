@@ -38,6 +38,15 @@ Khi đọc một task, đi theo `cohort.json` → `packet.json` → `calls/<call
 | `evaluation/<put_id>_0.json`, `evaluation/<put_id>_retry_1.json` | Kết quả chạy từng PUT, gồm lần đầu và lần xác nhận khi cần. |
 | `result.json` | Kết quả đánh giá của một task, dùng cho reporting và replay. Có `inputs.json` mới xác nhận batch đã được lưu, còn `result.json` là dấu mốc evaluation của task. |
 
+Có thể xuất `oracle_valid.json` thành test Python `check(candidate)` bằng
+`python -m final.src.scripts.export_humaneval_tests --source <run> --output <new-directory>`.
+Exporter hỗ trợ modular run và run có hai thư mục `vf3`/`control_flow`, chỉ đọc
+artifact, không chạy model/reference/PUT. Mỗi task có một file Python và một
+record trong `tests.jsonl`. File `humaneval.jsonl` giữ đủ task và field gốc của
+HumanEval, thêm `concept_testing` chứa mã test (hoặc `null` khi thiếu test).
+Task thiếu oracle hoặc không có input hợp lệ được
+ghi vào `manifest.json`. Xem [ba bộ test đã xuất](../../../src/results/humaneval_tests/README.md).
+
 ### Model calls — `tasks/<n>/calls/<call>/`
 
 | File | Nội dung |

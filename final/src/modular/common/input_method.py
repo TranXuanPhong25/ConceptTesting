@@ -6,7 +6,7 @@ from abc import ABC, abstractmethod
 from ..context import TaskContext, JsonObject
 from ..input_contract import validate_input_literal
 from ..input_prompts import render_input_prompt
-from ..response_json import load_response_json
+from ..response_json import load_response_json, read_input_object
 
 
 class InputGenerationMethod(ABC):
@@ -50,12 +50,16 @@ class InputGenerationMethod(ABC):
     def decode_response(self, response, context):
         response_repairs = []
         try:
-            decoded_response, response_repairs = load_response_json(response.text)
+            try:
+                # Preserve complete responses; bounded ijson recovery handles malformed tails.
+                decoded_response, response_repairs = load_response_json(response.text)
+            except (ValueError, TypeError, RecursionError):
+                decoded_response, response_repairs = read_input_object(response.text)
             input_records = decoded_response["inputs"]
             # Validate the response envelope before iterating individual calls.
             if not isinstance(input_records, list):
                 raise ValueError("inputs must be a list")
-        except (KeyError, TypeError, ValueError):
+        except (KeyError, TypeError, ValueError, RecursionError):
             result = {"inputs": [], "rejected": [{"reason": "invalid_response"}],
                       "finish_reason": response.finish_reason}
         else:
