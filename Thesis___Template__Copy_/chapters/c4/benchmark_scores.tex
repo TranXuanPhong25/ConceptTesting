@@ -1,42 +1,36 @@
 \subsection{So sánh chỉ số pass@\texorpdfstring{\(k\)}{k} trước và sau khi bổ sung ca kiểm thử}
 \label{sec:benchmark-scores}
 
-Bảng~\ref{tab:before-after-passk} đối chiếu chỉ số pass@\(k\) giữa bộ kiểm thử cơ sở (\(T_0\)) và bộ kiểm thử được tăng cường của ConceptTesting (\(T_0 \cup T_1\), gồm bộ kiểm thử cơ sở cùng các ca kiểm thử bổ sung do chính mô hình ở hàng tương ứng tự sinh trên tập PUT của nó). Chỉ số pass@1 tính trung bình trên toàn bộ tập bài của benchmark, bao gồm cả các bài có ít hơn chín PUT.
+Bảng~\ref{tab:before-after-passk} đối chiếu chỉ số pass@1 và pass@5 giữa bộ kiểm thử cơ sở (\(T_0\)) và bộ kiểm thử được tăng cường của ConceptTesting (\(T_0 \cup T_1\), gồm bộ kiểm thử cơ sở cùng các ca kiểm thử bổ sung do chính mô hình ở hàng tương ứng tự sinh trên tập PUT phân biệt theo AST của nó). Chỉ số pass@1 tính trung bình trên toàn bộ tập bài của benchmark, còn pass@5 tính trên tập các bài có ít nhất 5 PUT phân biệt.
 
 \begin{table}[!htbp]
 \centering
-\caption[Điểm pass@k trước và sau khi bổ sung ConceptTesting]{Điểm pass@\(k\) (tính theo phần trăm) giữa bộ kiểm thử cơ sở và bộ kiểm thử được tăng cường ConceptTesting trên từng tập PUT. Cột PUT còn đạt tính trên toàn bộ tập bài của benchmark.}
+\caption[Điểm pass@k trước và sau khi bổ sung ConceptTesting]{Điểm pass@1 và pass@5 (tính theo phần trăm) giữa bộ kiểm thử cơ sở và bộ kiểm thử được tăng cường ConceptTesting trên từng tập PUT phân biệt theo AST. Cột PUT vượt qua tính trên toàn bộ tập bài của benchmark.}
 \label{tab:before-after-passk}
 \small
 \setlength{\tabcolsep}{4pt}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrr@{}}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrr@{}}
 \toprule
-Tập PUT & Bộ kiểm thử & PUT còn đạt & pass@1 & pass@5 & pass@9 \\
+Tập PUT & Bộ kiểm thử & PUT vượt qua & pass@1 & pass@5 \\
 \midrule
-HumanEval, Qwen & Cơ sở & 1.345 & 92,71 & 98,75 & 99,34 \\
-HumanEval, Qwen & ConceptTesting & 1.212 & 83,41 & 95,03 & 97,37 \\
+HumanEval, Qwen & Cơ sở & 1.272 & 92,61 & 98,75 \\
+HumanEval, Qwen & ConceptTesting & 1.144 & 83,13 & 94,93 \\
 \addlinespace[2pt]
-HumanEval, DeepSeek & Cơ sở & 1.410 & 95,87 & 99,38 & 100,00 \\
-HumanEval, DeepSeek & ConceptTesting & 1.247 & 84,82 & 96,09 & 97,53 \\
-\addlinespace[2pt]
-HumanEval, GLM & Cơ sở & 1.399 & 94,82 & 100,00 & 100,00 \\
-HumanEval, GLM & ConceptTesting & 1.217 & \textbf{82,49} & \textbf{95,98} & \textbf{96,93} \\
+HumanEval, GLM & Cơ sở & 1.255 & 94,78 & 100,00 \\
+HumanEval, GLM & ConceptTesting & 1.080 & \textbf{82,09} & \textbf{95,94} \\
 \midrule
-MBPP+, Qwen & Cơ sở & 2.561 & 77,77 & 84,72 & 86,51 \\
-MBPP+, Qwen & ConceptTesting & 1.340 & \textbf{40,85} & \textbf{58,97} & \textbf{63,64} \\
+MBPP+, Qwen & Cơ sở & 2.359 & 77,63 & 84,71 \\
+MBPP+, Qwen & ConceptTesting & 1.188 & \textbf{40,20} & \textbf{58,96} \\
 \addlinespace[2pt]
-MBPP+, DeepSeek & Cơ sở & 2.765 & 81,29 & 88,54 & 89,66 \\
-MBPP+, DeepSeek & ConceptTesting & 1.578 & 46,39 & 66,61 & 70,56 \\
-\addlinespace[2pt]
-MBPP+, GLM & Cơ sở & 2.938 & 86,39 & 93,06 & 94,68 \\
-MBPP+, GLM & ConceptTesting & 1.708 & 50,23 & 70,19 & 74,47 \\
+MBPP+, GLM & Cơ sở & 2.681 & 86,35 & 93,13 \\
+MBPP+, GLM & ConceptTesting & 1.502 & 49,46 & 69,97 \\
 \bottomrule
 \end{tabular*}
 
 \smallskip
-\parbox{\linewidth}{\footnotesize \textit{Ghi chú.} Ở mỗi cặp hàng, bộ kiểm thử \textit{ConceptTesting} gộp bộ kiểm thử cơ sở và các ca kiểm thử bổ sung do chính mô hình đó sinh trên tập PUT của mình; giá trị in đậm đánh dấu điểm \textit{ConceptTesting} có mức giảm lớn nhất so với bộ cơ sở ở từng cột pass@\(k\) trên mỗi benchmark. Trên HumanEval, pass@1 tính trên 164 bài; số bài đủ ít nhất năm và chín PUT lần lượt là 161 và 152 (Qwen), 163 và 162 (DeepSeek), 164 và 163 (GLM). Trên MBPP+, pass@1 tính trên 378 bài; hai mẫu số tiếp theo là 357 và 341 (Qwen), 378 và 377 (DeepSeek), 378 và 376 (GLM).}
+\parbox{\linewidth}{\footnotesize \textit{Ghi chú.} Ở mỗi cặp hàng, bộ kiểm thử \textit{ConceptTesting} gộp bộ kiểm thử cơ sở và các ca kiểm thử bổ sung do chính mô hình đó sinh trên tập PUT của mình; giá trị in đậm đánh dấu điểm \textit{ConceptTesting} có mức giảm lớn nhất so với bộ cơ sở ở từng cột pass@\(k\) trên mỗi benchmark. Trên HumanEval, pass@1 tính trên 164 bài và pass@5 tính trên 161 bài ở cả hai mô hình. Trên MBPP+, pass@1 tính trên 378 bài và pass@5 tính trên 356 bài (Qwen) và 377 bài (GLM).}
 \end{table}
 
-Bổ sung ConceptTesting làm giảm chỉ số pass@\(k\) trên cả sáu cấu hình (Bảng~\ref{tab:before-after-passk}), mạnh nhất ở GLM trên HumanEval (\(\Delta\mathrm{pass@1} = -12,33\) điểm phần trăm, từ 94,82\% xuống 82,49\%) và ở Qwen trên MBPP+ (\(\Delta\mathrm{pass@1} = -36,92\) điểm phần trăm, từ 77,77\% xuống 40,85\%). Biên độ \(\Delta\mathrm{pass@1}\) giữa ba mô hình trong cùng một benchmark chỉ chênh khoảng 2--3 điểm phần trăm (\(-9,30\) đến \(-12,33\) điểm phần trăm trên HumanEval; \(-34,89\) đến \(-36,92\) điểm phần trăm trên MBPP+), nhỏ hơn nhiều so với khoảng cách trên 22 điểm phần trăm giữa hai benchmark. Sự tương phản này cho thấy độ lớn mức giảm chịu chi phối chính bởi độ chặt của bộ kiểm thử cơ sở và contract ở từng benchmark, còn tác động siết chặt đánh giá của ConceptTesting lặp lại ổn định qua các mô hình.
+Bổ sung ConceptTesting làm giảm chỉ số pass@\(k\) trên cả bốn cấu hình (Bảng~\ref{tab:before-after-passk}), mạnh nhất ở GLM trên HumanEval (\(\Delta\mathrm{pass@1} = -12,69\) điểm phần trăm, từ 94,78\% xuống 82,09\%) và ở Qwen trên MBPP+ (\(\Delta\mathrm{pass@1} = -37,43\) điểm phần trăm, từ 77,63\% xuống 40,20\%). Biên độ \(\Delta\mathrm{pass@1}\) giữa hai mô hình trong cùng một benchmark khá sát nhau (\(-9,49\) và \(-12,69\) điểm phần trăm trên HumanEval; \(-37,43\) và \(-36,89\) điểm phần trăm trên MBPP+), nhỏ hơn nhiều so với khoảng cách trên 24 điểm phần trăm giữa hai benchmark. Sự tương phản này cho thấy độ lớn mức giảm chịu chi phối chính bởi độ chặt của bộ kiểm thử cơ sở và contract ở từng benchmark, còn tác động siết chặt đánh giá của ConceptTesting lặp lại ổn định qua cả hai mô hình.
 
-So sánh dọc theo \(k\) cho thấy hai mức độ ảnh hưởng khác nhau giữa hai benchmark. Trên HumanEval, pass@1 giảm 9,30--12,33 điểm phần trăm nhưng pass@9 chỉ giảm 1,97--3,07 điểm phần trăm và vẫn duy trì ở mức 96,93\%--97,53\%, cho thấy đa số bài vẫn còn ít nhất một lời giải vượt qua trong chín mẫu nhưng độ tin cậy của một lời giải đơn lẻ bị bộ kiểm thử cơ sở đánh giá quá cao. Ngược lại, trên MBPP+, mức giảm lan sâu tới cả pass@5 (\(-21,93\) đến \(-25,75\) điểm phần trăm) và pass@9 (\(-19,10\) đến \(-22,87\) điểm phần trăm), phản ánh hiện tượng nhiều lời giải của cùng một bài cùng mắc các sai lệch biên hoặc giả định ngầm mà bộ kiểm thử cơ sở không kiểm tra.
+So sánh dọc theo \(k\) cho thấy hai mức độ ảnh hưởng khác nhau giữa hai benchmark. Trên HumanEval, pass@1 giảm 9,49--12,69 điểm phần trăm nhưng pass@5 chỉ giảm 3,82--4,06 điểm phần trăm và vẫn duy trì ở mức 94,93\%--95,94\%, cho thấy đa số bài vẫn còn ít nhất một lời giải vượt qua trong 5 mẫu phân biệt nhưng độ tin cậy của một lời giải đơn lẻ bị bộ kiểm thử cơ sở đánh giá quá cao. Ngược lại, trên MBPP+, mức giảm lan sâu tới cả pass@5 (\(-23,16\) đến \(-25,75\) điểm phần trăm), phản ánh hiện tượng nhiều lời giải của cùng một bài cùng mắc các sai lệch biên hoặc giả định ngầm mà bộ kiểm thử cơ sở không kiểm tra.
