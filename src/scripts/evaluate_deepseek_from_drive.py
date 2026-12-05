@@ -162,7 +162,9 @@ def summarize(output):
 
 def main(arguments=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--url', help='Google Drive FILE share link; prompts for it when omitted')
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument('--url', help='Google Drive FILE share link; prompts for it when omitted')
+    source.add_argument('--bundle', type=Path, help='Use a local ZIP, verified against --index; no download')
     parser.add_argument('--index', type=Path, default=INDEX)
     parser.add_argument('--source-map', type=Path, default=SOURCE_MAP)
     parser.add_argument('--dataset', required=True, choices=('he-py', 'mbpp-py'))
@@ -193,15 +195,20 @@ def main(arguments=None):
         else:
             if args.finalize_saved:
                 raise ValueError('--finalize-saved requires an existing frozen plan and complete checkpoints')
-            url = args.url
-            if not url:
-                try:
-                    url = input('Dán link Google Drive của bundle: ').strip()
-                except EOFError:
-                    parser.error('Pass --url when running without interactive input')
-            if not url:
-                parser.error('Google Drive bundle link must not be empty')
-            bundle = download(url, index, args.cache.resolve())
+            if args.bundle:
+                bundle = args.bundle.resolve()
+                if bundle.stat().st_size != index['bytes'] or sha256(bundle) != index['sha256']:
+                    raise ValueError('Local bundle size or SHA-256 differs from results_download.json')
+            else:
+                url = args.url
+                if not url:
+                    try:
+                        url = input('Dán link Google Drive của bundle: ').strip()
+                    except EOFError:
+                        parser.error('Pass --url or --bundle when running without interactive input')
+                if not url:
+                    parser.error('Google Drive bundle link must not be empty')
+                bundle = download(url, index, args.cache.resolve())
             restore(bundle, index, data_root)
             plan = prepare(output, data_root=data_root, sources=read(args.source_map), dataset=args.dataset,
                            suites=args.suites, workers=args.workers, bundle_sha256=index['sha256'])

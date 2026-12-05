@@ -150,6 +150,25 @@ def test_finalize_saved_refuses_missing_plan_without_download(tmp_path, monkeypa
         entry.main(arguments(tmp_path, index, sources) + ['--finalize-saved'])
 
 
+def test_local_bundle_is_verified_and_prepared_without_network(tmp_path, monkeypatch):
+    bundle, index, sources = bundle_fixture(tmp_path)
+    monkeypatch.setattr(entry, 'download', lambda *a: pytest.fail('local bundle downloaded'))
+    args = ['--bundle', str(bundle)] + arguments(tmp_path, index, sources)[2:] + ['--prepare-only']
+    assert entry.main(args) == 0
+    assert read(tmp_path / 'out/status.json')['state'] == 'prepared'
+    assert not list((tmp_path / 'out/evaluation').glob('tasks/*/result.json'))
+
+
+def test_local_bundle_checksum_mismatch_does_not_restore_or_prepare(tmp_path):
+    bundle, index, sources = bundle_fixture(tmp_path)
+    bundle.write_bytes(bundle.read_bytes() + b'corrupt')
+    args = ['--bundle', str(bundle)] + arguments(tmp_path, index, sources)[2:] + ['--prepare-only']
+    with pytest.raises(ValueError, match='Local bundle size or SHA-256'):
+        entry.main(args)
+    assert not (tmp_path / 'restored').exists()
+    assert not (tmp_path / 'out').exists()
+
+
 def test_worker_failure_prints_underlying_log_and_preserves_plan(tmp_path, monkeypatch, capsys):
     bundle, index, sources = bundle_fixture(tmp_path)
     monkeypatch.setattr(download_results, 'urlopen', lambda *a, **k: io.BytesIO(bundle.read_bytes()))

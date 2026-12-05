@@ -175,6 +175,8 @@ Script sẽ hỏi client dán link Google Drive của **file bundle**; có thể
 đi kèm index checksum của nó (`--index /path/results_download.json`) và source map
 tương ứng nếu đường dẫn run thay đổi (`--source-map /path/thesis_sources.json`).
 Các run MBPP+ có contract mới mở ngày 05/12 chưa được tự thêm vào bundle lịch sử.
+Nếu nhận ZIP qua Tailscale/scp, dùng `--bundle /path/bundle.zip` thay `--url`;
+script kiểm kích thước/SHA-256 theo index rồi khôi phục như bản tải từ Drive.
 
 Chọn `--dataset he-py` với các suite như `he_glm_naive`, `he_glm_ct` để chấm HumanEval.
 Các tên `mbpp_qwen_naive`, `mbpp_qwen_ct`, `mbpp_qwen_crosshair`, `mbpp_qwen_pynguin`
