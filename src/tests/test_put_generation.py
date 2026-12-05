@@ -210,7 +210,7 @@ def test_main_saves_pipeline_task_record(tmp_path, monkeypatch, status):
     monkeypatch.setattr(module, "generate_puts", lambda *args, **kwargs: [dict(program)] if status else [])
     monkeypatch.setattr(module, "run_base_tests", lambda *args: outcome)
     module.main([])
-    path = tmp_path / "final/out/put_generation/cohort_he-py.json"
+    path = tmp_path / "src/results/runs/put_generation/cohort_he-py.json"
     stored = json.loads(path.read_text())
     assert set(stored) == {"tasks"}
     record = next(row for row in load_cohort(path)["tasks"] if row["task_id"] == task["task_id"])
@@ -330,7 +330,7 @@ def test_all_datasets_generate_and_save_real_sandbox_outcomes(tmp_path, monkeypa
     monkeypatch.setattr(module, "DatasetLoader", lambda _: SimpleNamespace(load_tasks=lambda: [task]))
     monkeypatch.setattr(module, "create_model", lambda **kwargs: SimpleNamespace(generate=generate))
     module.main(["--dataset-type", dataset_type, "--puts-per-task", "1"])
-    record = json.loads((tmp_path / f"final/out/put_generation/cohort_{dataset_type}.json").read_text())["tasks"][0]
+    record = json.loads((tmp_path / f"src/results/runs/put_generation/cohort_{dataset_type}.json").read_text())["tasks"][0]
     assert record["generated"] == 1
     assert record["base_pass"] == int(correct)
     assert (record["programs"][0]["base"]["status"] == "pass") is correct

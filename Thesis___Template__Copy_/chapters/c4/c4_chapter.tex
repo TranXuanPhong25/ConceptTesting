@@ -397,9 +397,9 @@ ConceptTesting & 28.095 & \textbf{1.171} & 29.798 & \textbf{1.179} \\
 
 Xét riêng hai pha kiểm thử hộp đen, EP/BVA và DT có mức giao thoa lớn: phần phát hiện trùng chiếm 77,5\%--79,0\% hợp hai pha trên HumanEval (93 và 128 PUT) và 87,8\%--88,1\% trên MBPP+ (1.011 và 996 PUT). Mức trùng cao này phù hợp với cơ chế của hai pha vì cả hai cùng xuất phát từ đặc tả đầu bài và miền tham số, nên các sai lệch logic phổ biến thường bị cả hai chạm tới. Tuy vậy, mỗi pha vẫn giữ thế mạnh riêng: EP/BVA nhắm trực tiếp các mốc biên và phân vùng đơn biến, còn DT tập trung tổ hợp điều kiện quyết định. Trên HumanEval cũng như trên MBPP+ của Qwen, EP/BVA phát hiện nhiều hơn DT khi đứng riêng; ngược lại, trên MBPP+ của GLM, DT vượt EP/BVA 89 PUT (1.110 so với 1.021 PUT), cho thấy không có một pha hộp đen nào chiếm ưu thế cố định trên mọi mô hình.
 
-Bảng~\ref{tab:phase-detection-kinds} phân loại mỗi PUT có sai khác vào một loại sai khác duy nhất trong từng hàng, trong đó hàng ``Chỉ từ ControlFlow'' thống kê các PUT có sai khác chưa được phát hiện bởi EP/BVA và DT. Sai lệch giá trị đầu ra chiếm tỷ trọng lớn nhất ở tất cả các pha kiểm thử trên cả hai mô hình, chiếm 76,6\%--77,1\% tổng số PUT có sai khác trên HumanEval và 74,4\%--77,9\% trên MBPP+.
+Bảng~\ref{tab:phase-detection-kinds} phân loại sai khác cho cùng các nhóm ca kiểm thử ở Bảng~\ref{tab:criteria-he} và Bảng~\ref{tab:criteria-mbpp}, gồm từng pha, hợp EP/BVA và DT, cùng bộ ConceptTesting đầy đủ. Mỗi PUT có sai khác chỉ được tính vào một loại trong từng hàng; nếu các đầu vào của nhóm phát hiện nhiều loại sai khác trên cùng PUT thì ưu tiên sai lệch giá trị đầu ra, rồi ngoại lệ, sau cùng là quá thời gian thực thi. Trong bộ ConceptTesting đầy đủ, sai lệch giá trị đầu ra chiếm tỷ trọng lớn nhất trên cả hai mô hình, chiếm 76,6\%--77,1\% tổng số PUT có sai khác trên HumanEval và 74,4\%--77,9\% trên MBPP+.
 
-Xét phần phát hiện riêng của ControlFlow, sai lệch giá trị đầu ra và ngoại lệ chiếm 8/8 PUT ở Qwen và 8/13 PUT ở GLM trên HumanEval, tương ứng với 23/23 và 42/44 PUT trên MBPP+. Các PUT còn lại có sai khác do quá thời gian thực thi. Kết quả cho thấy việc bổ sung tiêu chí kiểm thử luồng điều khiển không chỉ mở rộng khả năng phát hiện sai lệch giá trị đầu ra mà còn giúp phát hiện các ngoại lệ và trường hợp quá thời gian thực thi chưa được phát hiện bởi hai pha kiểm thử chức năng.
+Hợp EP/BVA và DT đã phát hiện cả ba loại sai khác trên cả bốn cấu hình. Chẳng hạn, trên HumanEval của GLM, 162 PUT được phát hiện gồm 129 PUT sai lệch giá trị đầu ra, 19 PUT phát sinh ngoại lệ và 14 PUT quá thời gian thực thi. Phần phát hiện bổ sung khi thêm ControlFlow được xác định bằng cách so sánh hợp EP/BVA và DT với ConceptTesting đầy đủ; đóng góp riêng của từng pha được lượng hóa ở Bảng~\ref{tab:omit-phase}.
 
 \begin{table}[!htbp]
 \centering
@@ -416,14 +416,16 @@ Pha hoặc bộ kiểm thử & SG & NL & QTG & SG & NL & QTG \\
 EP/BVA & 83 & 18 & 10 & 123 & 15 & 10 \\
 DT & 82 & 12 & 8 & 118 & 12 & 12 \\
 ControlFlow & 54 & 4 & 6 & 100 & 11 & 7 \\
-Chỉ từ ControlFlow & 8 & 0 & 0 & 6 & 2 & 5 \\
+\midrule
+Hợp EP/BVA và DT & 90 & 18 & 12 & 129 & 19 & 14 \\
 ConceptTesting & 98 & 18 & 12 & 135 & 21 & 19 \\
 \midrule
 \multicolumn{7}{@{}l}{\textit{MBPP+}} \\
 EP/BVA & 794 & 285 & 11 & 793 & 217 & 11 \\
 DT & 808 & 251 & 10 & 866 & 235 & 9 \\
 ControlFlow & 543 & 184 & 11 & 719 & 181 & 16 \\
-Chỉ từ ControlFlow & 13 & 10 & 0 & 25 & 17 & 2 \\
+\midrule
+Hợp EP/BVA và DT & 855 & 280 & 13 & 881 & 242 & 12 \\
 ConceptTesting & 871 & 287 & 13 & 919 & 249 & 11 \\
 \bottomrule
 \end{tabular*}
@@ -468,5 +470,5 @@ Bỏ ControlFlow & 1.148 & 23 & 1.135 & 44 \\
 
 Sự thay đổi về pha có đóng góp riêng lớn nhất cho thấy việc giữ đủ ba pha giúp duy trì toàn bộ tập phát hiện trên cả bốn cấu hình khảo sát. Về mặt thiết kế, EP/BVA hướng đến giá trị biên và phân vùng đơn biến, DT hướng đến tổ hợp điều kiện quyết định, còn ControlFlow dùng dấu vết thực thi để khoanh vùng các đích chưa được phủ sau hai pha đầu. Các hướng sinh bổ sung nhau này phù hợp với kết quả mỗi pha đều phát hiện một số PUT mà hai pha còn lại chưa phát hiện được.
 
-\paragraph{Kết luận cho câu hỏi nghiên cứu thứ hai.}
+\paragraph{Kết luận cho câu hỏi nghiên cứu thứ hai}
 Cả ba pha sinh ca kiểm thử EP/BVA, DT và ControlFlow đều đóng góp phát hiện không trùng lặp trên mọi cấu hình khảo sát, trong đó mức đóng góp chính thay đổi theo mô hình và benchmark. Hai pha kiểm thử hộp đen đảm nhiệm phần lớn tổng số phát hiện (trên 92\% ở mọi cấu hình). Pha hộp trắng ControlFlow bổ sung các sai khác còn sót, chủ yếu là sai lệch giá trị đầu ra và ngoại lệ.

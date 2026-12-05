@@ -86,7 +86,7 @@ def test_parallel_evaluation_reuses_checkpoints_and_keeps_contexts_separate(tmp_
     monkeypatch.setattr(sequence, 'run_reference_oracle', oracle)
     monkeypatch.setattr(sequence, 'evaluate_puts', puts)
     _, rows = sequence.evaluate_stage(tmp_path, 'evaluation', store, contexts, object(),
-                                     tmp_path / 'native.lock', workers=2)
+                                     tmp_path / 'new-lock-directory/native.lock', workers=2)
     assert sorted(observed) == [1, 2]
     assert {r['task_id'] for r in rows} == {'HumanEval/0', 'HumanEval/1', 'HumanEval/2'}
     assert store.read('tasks/0/result.json') == saved

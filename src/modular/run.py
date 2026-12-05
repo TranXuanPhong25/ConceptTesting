@@ -25,7 +25,7 @@ def positive_integer(value):
 @contextmanager
 def pynguin_native_lock():
     import fcntl
-    path = Path(__file__).resolve().parents[2] / 'final/out/.boundary_native.lock'
+    path = Path(__file__).resolve().parents[2] / 'src/results/runs/.boundary_native.lock'
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open('a+') as handle:
         fcntl.flock(handle, fcntl.LOCK_EX)
@@ -37,7 +37,7 @@ def load_options(arguments=None):
     parser.add_argument("--mode", choices=("replay", "run"), default="replay")
     parser.add_argument("--dataset", choices=("he-py", "mbpp-py"), default="he-py")
     parser.add_argument("--cohort", type=Path)
-    parser.add_argument("--artifacts", type=Path, default=Path("final/out/modular_pipeline"))
+    parser.add_argument("--artifacts", type=Path, default=Path("src/results/runs/modular_pipeline"))
     parser.add_argument("--arms", nargs="+", choices=[arm.name for arm in available_arms()],
                         help="Input methods include plain (default), control_flow and control_flow_4tool")
     parser.add_argument("--tool-runs-dir", type=Path,
@@ -57,7 +57,7 @@ def load_options(arguments=None):
     if options.cohort is None:
         if options.dataset == "mbpp-py" and options.mode == "run":
             parser.error("MBPP+ requires --cohort with saved base verdicts")
-        options.cohort = Path("final/out/cohorts/qwen35_27b_humaneval164/cohort.json")
+        options.cohort = Path("src/results/plain-full164/runtime/cohort.json")
     return parser, options
 
 

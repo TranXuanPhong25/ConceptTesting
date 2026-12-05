@@ -272,7 +272,7 @@ def run_prepared(prepared: Path, endpoint_files: list[str], output: Path, resume
         environment = {**os.environ, "FINAL_ENDPOINT_ENV_FILE": endpoint_files[index - 1]}
         with (shard_dir / "worker.log").open("ab") as log:
             result = subprocess.run([
-                str(ROOT / "final/.venv/bin/python"), str(Path(__file__).resolve()),
+                sys.executable, str(Path(__file__).resolve()),
                 "--prepared", str(prepared), "--endpoint-files", *endpoint_files,
                 "--worker-index", str(index), "--output", str(output),
             ], cwd=ROOT, env=environment, stdout=log, stderr=subprocess.STDOUT)
@@ -306,7 +306,7 @@ def run_prepared(prepared: Path, endpoint_files: list[str], output: Path, resume
         save(output / "status.json", {**report, "state": "running", "phase": "native_evaluation"})
         with (output / "evaluation.log").open("ab") as log:
             evaluated = subprocess.run([
-                str(ROOT / "final/.venv/bin/python"), str(Path(__file__).resolve()),
+                sys.executable, str(Path(__file__).resolve()),
                 "--prepared", str(prepared), "--endpoint-files", *endpoint_files,
                 "--evaluate-only", "--output", str(output),
             ], cwd=ROOT, stdout=log, stderr=subprocess.STDOUT)
@@ -329,7 +329,7 @@ def main(arguments=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--prepared", type=Path, required=True)
     parser.add_argument("--endpoint-files", nargs="+", required=True)
-    parser.add_argument("--output-root", default="final/out")
+    parser.add_argument("--output-root", default="src/results/runs")
     parser.add_argument("--worker-index", type=int)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--evaluate-only", action="store_true")
@@ -343,7 +343,9 @@ def main(arguments=None):
         save(args.output / f"shard_{args.worker_index}/result.json", result)
         return
     if args.evaluate_only:
-        with (ROOT / "final/out/.boundary_native.lock").open("a+") as native_lock:
+        native_path = ROOT / "src/results/runs/.boundary_native.lock"
+        native_path.parent.mkdir(parents=True, exist_ok=True)
+        with native_path.open("a+") as native_lock:
             fcntl.flock(native_lock, fcntl.LOCK_EX)
             result = evaluate_received(args.prepared, load_requests(args.prepared), args.output)
         save(args.output / "evaluation_metrics.json", result)

@@ -1,0 +1,108 @@
+"""Download a verified results bundle from Drive or HTTPS and restore its artifacts."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path, PurePosixPath
+import shutil
+import stat
+import subprocess
+import tempfile
+from urllib.parse import urlparse
+from urllib.request import urlopen
+import zipfile
+
+INDEX = Path(__file__).with_name('results_download.json')
+
+
+def sha256(path):
+    with path.open('rb') as handle:
+        return hashlib.file_digest(handle, 'sha256').hexdigest()
+
+
+def extract(archive, target):
+    for item in archive.infolist():
+        path = PurePosixPath(item.filename)
+        if path.is_absolute() or '..' in path.parts or '\\' in item.filename or stat.S_ISLNK(item.external_attr >> 16):
+            raise ValueError(f'Unsafe archive member: {item.filename}')
+        if not (target / item.filename).resolve().is_relative_to(target.resolve()):
+            raise ValueError(f'Archive member escapes destination: {item.filename}')
+    archive.extractall(target)
+
+
+def download(url, index, cache):
+    parsed = urlparse(url)
+    if parsed.scheme not in ('https', 'http'):
+        raise ValueError('Use a Google Drive file link or an HTTP(S) download URL')
+    if Path(index['filename']).name != index['filename']:
+        raise ValueError('Invalid bundle filename')
+    cache.mkdir(parents=True, exist_ok=True)
+    target = cache / index['filename']
+    if target.is_file() and target.stat().st_size == index['bytes'] and sha256(target) == index['sha256']:
+        return target
+    temporary = target.with_suffix('.zip.part')
+    if parsed.hostname in ('drive.google.com', 'docs.google.com'):
+        if '/folders/' in parsed.path:
+            raise ValueError('Pass the share link of the bundle file')
+        if not shutil.which('uvx'):
+            raise ValueError('Google Drive downloads require uv. Install uv, then rerun this command')
+        subprocess.run(['uvx', '--from', 'gdown==5.2.0', 'gdown', '--fuzzy', '--continue',
+                        '--output', str(temporary), url], check=True)
+    else:
+        with urlopen(url, timeout=120) as response, temporary.open('wb') as handle:
+            shutil.copyfileobj(response, handle)
+    if temporary.stat().st_size != index['bytes'] or sha256(temporary) != index['sha256']:
+        temporary.unlink()
+        raise ValueError('Bundle size or SHA-256 differs from results_download.json')
+    temporary.replace(target)
+    return target
+
+
+def restore(bundle, index, destination):
+    if destination.exists():
+        receipt = destination / '.concepttesting-results.json'
+        if receipt.is_file() and json.loads(receipt.read_text())['sha256'] == index['sha256']:
+            return
+        raise FileExistsError('Choose a new restore directory or one previously restored by this downloader')
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix='concepttesting-restore-', dir=destination.parent) as temporary:
+        working = Path(temporary)
+        package, data = working / 'package', working / 'data'
+        package.mkdir()
+        data.mkdir()
+        with zipfile.ZipFile(bundle) as archive:
+            extract(archive, package)
+        manifest = json.loads((package / 'archives/manifest.json').read_text())
+        for row in manifest['archives']:
+            path = package / 'archives' / row['path']
+            if path.name != row['path'] or sha256(path) != row['sha256']:
+                raise ValueError(f'Inner ZIP checksum mismatch: {row["path"]}')
+            with zipfile.ZipFile(path) as archive:
+                extract(archive, data)
+        shutil.copytree(package / 'thesis', data, dirs_exist_ok=True)
+        (data / '.concepttesting-results.json').write_text(json.dumps(index, ensure_ascii=False, indent=2) + '\n')
+        os.rename(data, destination)
+
+
+def main(arguments=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--url', help='Bundle file share link. Defaults to the URL in the checksum index')
+    parser.add_argument('--index', type=Path, default=INDEX)
+    parser.add_argument('--cache', type=Path, default=Path('src/results/download_cache'))
+    parser.add_argument('--output', type=Path, default=Path('restored'))
+    args = parser.parse_args(arguments)
+    index = json.loads(args.index.read_text())
+    url = args.url or index.get('url')
+    if not url:
+        parser.error('Pass --url with the Google Drive bundle file link')
+    try:
+        bundle = download(url, index, args.cache.resolve())
+        restore(bundle, index, args.output.resolve())
+    except (OSError, ValueError, subprocess.CalledProcessError, zipfile.BadZipFile) as error:
+        parser.exit(1, f'Không tải/khôi phục được kết quả: {error}\n')
+    print(f'Đã kiểm SHA-256 và khôi phục kết quả tại {args.output.resolve()}')
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

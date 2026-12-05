@@ -1,7 +1,7 @@
 """Generate PUTs with configurable dataset (datatype), generation mode, and PUT count.
 
 Run from repo root:
-    PYTHONPATH=. final/.venv/bin/python -m src.scripts.generate_puts --datatype he-py --mode fresh --puts-per-task 9 --num-tasks 5
+    PYTHONPATH=. .venv/bin/python -m src.scripts.generate_puts --datatype he-py --mode fresh --puts-per-task 9 --num-tasks 5
 """
 from __future__ import annotations
 
@@ -61,7 +61,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--output",
         type=Path,
-        help="Output cohort JSON path (default: final/out/put_generation/cohort_<datatype>.json)",
+        help="Output cohort JSON path (default: src/results/runs/put_generation/cohort_<datatype>.json)",
     )
     parser.add_argument(
         "--resume-from",
@@ -95,7 +95,7 @@ def main(arguments: list[str] | None = None) -> int:
         num_tasks = 1
     tasks = select_tasks(all_tasks, task_ids=options.task_ids, num_tasks=num_tasks)
 
-    output = options.output or Path(f"final/out/put_generation/cohort_{options.datatype}.json")
+    output = options.output or Path(f"src/results/runs/put_generation/cohort_{options.datatype}.json")
     model_name = options.model_name
     if model_name is None and options.model_backend == "vertex":
         model_name = "gemini-3.1-flash-lite"

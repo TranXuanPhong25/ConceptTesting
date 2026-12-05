@@ -65,7 +65,7 @@ def prepare(output, dataset, *, model_backend, model_name, source_cohort=None):
     (runtime / 'cohort.json').write_bytes(raw)
     (runtime / 'cohort.json').chmod(0o444)
     plan = {'runtime': str(runtime), 'workspace': str(ROOT),
-            'native_lock': str(ROOT / 'final/out/.boundary_native.lock'),
+            'native_lock': str(ROOT / 'src/results/runs/.boundary_native.lock'),
             'endpoint_env_file': None}
     save(output / 'launch_plan.json', plan)
     save(output / 'status.json', {'state': 'prepared', 'phase': 'vf3'})
@@ -187,6 +187,7 @@ def generate_stage(output, stage, tasks, metadata, cohort, config, settings, mod
 @contextmanager
 def native_stage(output, stage, step, count, lock_path):
     progress(output, 'waiting_native_lock', stage, step=step, tasks_done=0, total_tasks=count)
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
     with lock_path.open('a+') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         progress(output, 'running', stage, step=step, tasks_done=0, total_tasks=count)

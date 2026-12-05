@@ -1,7 +1,7 @@
 """Hardcoded runner for v2 (EP/BVA v2, DT v2) + Control Flow generation, evaluation, and union table.
 
 Run from repo root:
-    PYTHONPATH=. final/.venv/bin/python -m src.scripts.run_v2_cf
+    PYTHONPATH=. .venv/bin/python -m src.scripts.run_v2_cf
 """
 from __future__ import annotations
 
@@ -27,8 +27,8 @@ from src.scripts._formatting import (
 CONFIG = {
     "dataset": "he-py",
     "arms": ("ep_bva_vf3_hybrid", "decision_table_vf3_hybrid", "control_flow"),
-    "cohort": Path("final/out/cohorts/qwen35_27b_humaneval164/cohort.json"),
-    "artifacts": Path("final/out/scripts_v2_cf"),
+    "cohort": Path("src/results/plain-full164/runtime/cohort.json"),
+    "artifacts": Path("src/results/runs/scripts_v2_cf"),
     "model_backend": "vertex",
     "model_name": None,
     "task_ids": None,

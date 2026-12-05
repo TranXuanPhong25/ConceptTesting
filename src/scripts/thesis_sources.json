@@ -1,0 +1,647 @@
+{
+  "cohorts": {
+    "he_qwen": {
+      "path": "src/results/cohort_he-py.json",
+      "benchmark": "HumanEval",
+      "model": "qwen",
+      "tasks": 164
+    },
+    "he_glm": {
+      "path": "final/out/vf3_cf_base_233ea45e-4f9a-47ef-9a99-b0d9476bd56d/cohort_he-py.json",
+      "benchmark": "HumanEval",
+      "model": "glm",
+      "tasks": 164
+    },
+    "mbpp_qwen": {
+      "path": "src/results/cohort_mbpp-py.json",
+      "benchmark": "MBPP+",
+      "model": "qwen",
+      "tasks": 378
+    },
+    "mbpp_glm": {
+      "path": "final/out/vf3_cf_base_ac58a1ad-96ff-4f56-8e82-db82a1a4b2b2/cohort_mbpp-py.json",
+      "benchmark": "MBPP+",
+      "model": "glm",
+      "tasks": 378
+    },
+    "he_deepseek": {
+      "path": "final/out/deepseek_v4_flash_iid_he_20261203/cohort_he-py.json",
+      "benchmark": "HumanEval",
+      "model": "deepseek",
+      "tasks": 164
+    },
+    "mbpp_deepseek": {
+      "path": "final/out/deepseek_v4_flash_iid_mbpp_20261203/cohort_mbpp-py.json",
+      "benchmark": "MBPP+",
+      "model": "deepseek",
+      "tasks": 378
+    }
+  },
+  "suites": {
+    "he_qwen_ct": {
+      "cohort": "he_qwen",
+      "runs": [
+        {
+          "directory": "src/results/4x4Strat/vf3_control_flow_he-py_35ce674c-29f1-4187-ac63-5321fbd7561e/vf3",
+          "arms": [
+            "ep_bva_vf3_hybrid",
+            "decision_table_vf3_hybrid"
+          ]
+        },
+        {
+          "directory": "src/results/4x4Strat/vf3_control_flow_he-py_35ce674c-29f1-4187-ac63-5321fbd7561e/control_flow",
+          "arms": [
+            "control_flow_obligation_v1_repair"
+          ]
+        }
+      ]
+    },
+    "he_qwen_ep_bva": {
+      "cohort": "he_qwen",
+      "runs": [
+        {
+          "directory": "src/results/4x4Strat/vf3_control_flow_he-py_35ce674c-29f1-4187-ac63-5321fbd7561e/vf3",
+          "arms": [
+            "ep_bva_vf3_hybrid"
+          ]
+        }
+      ]
+    },
+    "he_qwen_dt": {
+      "cohort": "he_qwen",
+      "runs": [
+        {
+          "directory": "src/results/4x4Strat/vf3_control_flow_he-py_35ce674c-29f1-4187-ac63-5321fbd7561e/vf3",
+          "arms": [
+            "decision_table_vf3_hybrid"
+          ]
+        }
+      ]
+    },
+    "he_qwen_cf": {
+      "cohort": "he_qwen",
+      "runs": [
+        {
+          "directory": "src/results/4x4Strat/vf3_control_flow_he-py_35ce674c-29f1-4187-ac63-5321fbd7561e/control_flow",
+          "arms": [
+            "control_flow_obligation_v1_repair"
+          ]
+        }
+      ]
+    },
+    "he_glm_ct": {
+      "cohort": "he_glm",
+      "runs": [
+        {
+          "directory": "src/results/4x4Strat/vf3_control_flow_he-py_233ea45e-4f9a-47ef-9a99-b0d9476bd56d/vf3",
+          "arms": [
+            "ep_bva_vf3_hybrid",
+            "decision_table_vf3_hybrid"
+          ]
+        },
+        {
+          "directory": "src/results/4x4Strat/vf3_control_flow_he-py_233ea45e-4f9a-47ef-9a99-b0d9476bd56d/control_flow",
+          "arms": [
+            "control_flow_obligation_v1_repair"
+          ]
+        }
+      ]
+    },
+    "he_glm_ep_bva": {
+      "cohort": "he_glm",
+      "runs": [
+        {
+          "directory": "src/results/4x4Strat/vf3_control_flow_he-py_233ea45e-4f9a-47ef-9a99-b0d9476bd56d/vf3",
+          "arms": [
+            "ep_bva_vf3_hybrid"
+          ]
+        }
+      ]
+    },
+    "he_glm_dt": {
+      "cohort": "he_glm",
+      "runs": [
+        {
+          "directory": "src/results/4x4Strat/vf3_control_flow_he-py_233ea45e-4f9a-47ef-9a99-b0d9476bd56d/vf3",
+          "arms": [
+            "decision_table_vf3_hybrid"
+          ]
+        }
+      ]
+    },
+    "he_glm_cf": {
+      "cohort": "he_glm",
+      "runs": [
+        {
+          "directory": "src/results/4x4Strat/vf3_control_flow_he-py_233ea45e-4f9a-47ef-9a99-b0d9476bd56d/control_flow",
+          "arms": [
+            "control_flow_obligation_v1_repair"
+          ]
+        }
+      ]
+    },
+    "mbpp_qwen_ct": {
+      "cohort": "mbpp_qwen",
+      "runs": [
+        {
+          "directory": "src/results/4x4Strat/vf3_control_flow_mbpp-py_6dce567e-5a0e-4e0d-8d33-906c2461eb2c/vf3",
+          "arms": [
+            "ep_bva_vf3_hybrid",
+            "decision_table_vf3_hybrid"
+          ]
+        },
+        {
+          "directory": "src/results/4x4Strat/vf3_control_flow_mbpp-py_6dce567e-5a0e-4e0d-8d33-906c2461eb2c/control_flow",
+          "arms": [
+            "control_flow_obligation_v1_repair"
+          ]
+        }
+      ]
+    },
+    "mbpp_qwen_ep_bva": {
+      "cohort": "mbpp_qwen",
+      "runs": [
+        {
+          "directory": "src/results/4x4Strat/vf3_control_flow_mbpp-py_6dce567e-5a0e-4e0d-8d33-906c2461eb2c/vf3",
+          "arms": [
+            "ep_bva_vf3_hybrid"
+          ]
+        }
+      ]
+    },
+    "mbpp_qwen_dt": {
+      "cohort": "mbpp_qwen",
+      "runs": [
+        {
+          "directory": "src/results/4x4Strat/vf3_control_flow_mbpp-py_6dce567e-5a0e-4e0d-8d33-906c2461eb2c/vf3",
+          "arms": [
+            "decision_table_vf3_hybrid"
+          ]
+        }
+      ]
+    },
+    "mbpp_qwen_cf": {
+      "cohort": "mbpp_qwen",
+      "runs": [
+        {
+          "directory": "src/results/4x4Strat/vf3_control_flow_mbpp-py_6dce567e-5a0e-4e0d-8d33-906c2461eb2c/control_flow",
+          "arms": [
+            "control_flow_obligation_v1_repair"
+          ]
+        }
+      ]
+    },
+    "mbpp_glm_ct": {
+      "cohort": "mbpp_glm",
+      "runs": [
+        {
+          "directory": "src/results/4x4Strat/vf3_control_flow_mbpp-py_ac58a1ad-96ff-4f56-8e82-db82a1a4b2b2/vf3",
+          "arms": [
+            "ep_bva_vf3_hybrid",
+            "decision_table_vf3_hybrid"
+          ]
+        },
+        {
+          "directory": "src/results/4x4Strat/vf3_control_flow_mbpp-py_ac58a1ad-96ff-4f56-8e82-db82a1a4b2b2/control_flow",
+          "arms": [
+            "control_flow_obligation_v1_repair"
+          ]
+        }
+      ]
+    },
+    "mbpp_glm_ep_bva": {
+      "cohort": "mbpp_glm",
+      "runs": [
+        {
+          "directory": "src/results/4x4Strat/vf3_control_flow_mbpp-py_ac58a1ad-96ff-4f56-8e82-db82a1a4b2b2/vf3",
+          "arms": [
+            "ep_bva_vf3_hybrid"
+          ]
+        }
+      ]
+    },
+    "mbpp_glm_dt": {
+      "cohort": "mbpp_glm",
+      "runs": [
+        {
+          "directory": "src/results/4x4Strat/vf3_control_flow_mbpp-py_ac58a1ad-96ff-4f56-8e82-db82a1a4b2b2/vf3",
+          "arms": [
+            "decision_table_vf3_hybrid"
+          ]
+        }
+      ]
+    },
+    "mbpp_glm_cf": {
+      "cohort": "mbpp_glm",
+      "runs": [
+        {
+          "directory": "src/results/4x4Strat/vf3_control_flow_mbpp-py_ac58a1ad-96ff-4f56-8e82-db82a1a4b2b2/control_flow",
+          "arms": [
+            "control_flow_obligation_v1_repair"
+          ]
+        }
+      ]
+    },
+    "he_qwen_naive": {
+      "cohort": "he_qwen",
+      "runs": [
+        {
+          "directory": "final/out/plain_4x4_ae60d6d8-a4ac-49b7-9881-ffe8cf673b54",
+          "arms": [
+            "plain"
+          ]
+        }
+      ]
+    },
+    "he_glm_naive": {
+      "cohort": "he_glm",
+      "runs": [
+        {
+          "directory": "src/results/4x4Strat/plain_he-py_8c348def-4fbc-4ccd-a2d8-5523ff839805_recovered",
+          "arms": [
+            "plain"
+          ]
+        }
+      ]
+    },
+    "mbpp_qwen_naive": {
+      "cohort": "mbpp_qwen",
+      "runs": [
+        {
+          "directory": "src/results/naive_mbpp_parser_recovered_20261205/qwen",
+          "arms": [
+            "plain"
+          ]
+        }
+      ]
+    },
+    "mbpp_glm_naive": {
+      "cohort": "mbpp_glm",
+      "runs": [
+        {
+          "directory": "src/results/naive_mbpp_parser_recovered_20261205/glm",
+          "arms": [
+            "plain"
+          ]
+        }
+      ]
+    },
+    "he_qwen_quota": {
+      "cohort": "he_qwen",
+      "runs": [
+        {
+          "directory": "src/results/naive_qwen_he_fill_quota_recovered_20261204",
+          "arms": [
+            "plain"
+          ]
+        }
+      ]
+    },
+    "he_glm_quota": {
+      "cohort": "he_glm",
+      "runs": [
+        {
+          "directory": "src/results/naive_glm_he_fill_quota_prepared_20261204",
+          "arms": [
+            "plain"
+          ]
+        }
+      ]
+    },
+    "he_qwen_crosshair": {
+      "cohort": "he_qwen",
+      "runs": [
+        {
+          "directory": "final/out/two_tools_qwen_4x4_he_prepared_20261204/qwen_4x4_he",
+          "arms": [
+            "crosshair"
+          ]
+        }
+      ]
+    },
+    "he_qwen_pynguin": {
+      "cohort": "he_qwen",
+      "runs": [
+        {
+          "directory": "final/out/two_tools_qwen_4x4_he_prepared_20261204/qwen_4x4_he",
+          "arms": [
+            "pynguin"
+          ]
+        }
+      ]
+    },
+    "mbpp_qwen_crosshair": {
+      "cohort": "mbpp_qwen",
+      "runs": [
+        {
+          "directory": "final/out/two_tools_qwen_4x4_mbpp_20261204/qwen_4x4_mbpp",
+          "arms": [
+            "crosshair"
+          ]
+        }
+      ]
+    },
+    "mbpp_qwen_pynguin": {
+      "cohort": "mbpp_qwen",
+      "runs": [
+        {
+          "directory": "final/out/two_tools_qwen_4x4_mbpp_20261204/qwen_4x4_mbpp",
+          "arms": [
+            "pynguin"
+          ]
+        }
+      ]
+    },
+    "he_qwen_ct_deepseek": {
+      "cohort": "he_deepseek",
+      "runs": [
+        {
+          "directory": "final/out/cross_eval_all_on_deepseek_he_20261203",
+          "arms": [
+            "qwen_ep_bva",
+            "qwen_dt",
+            "qwen_cf"
+          ]
+        }
+      ]
+    },
+    "he_qwen_naive_deepseek": {
+      "cohort": "he_deepseek",
+      "runs": [
+        {
+          "directory": "final/out/cross_eval_all_on_deepseek_he_20261203",
+          "arms": [
+            "qwen_naive"
+          ]
+        }
+      ]
+    },
+    "he_glm_ct_deepseek": {
+      "cohort": "he_deepseek",
+      "runs": [
+        {
+          "directory": "final/out/cross_eval_all_on_deepseek_he_20261203",
+          "arms": [
+            "glm_ep_bva",
+            "glm_dt",
+            "glm_cf"
+          ]
+        }
+      ]
+    },
+    "he_glm_naive_deepseek": {
+      "cohort": "he_deepseek",
+      "runs": [
+        {
+          "directory": "final/out/cross_eval_all_on_deepseek_he_20261203",
+          "arms": [
+            "glm_naive"
+          ]
+        }
+      ]
+    },
+    "he_qwen_crosshair_deepseek": {
+      "cohort": "he_deepseek",
+      "runs": [
+        {
+          "directory": "src/results/cross_eval_qwen_tools_on_deepseek_he_20261204",
+          "arms": [
+            "crosshair"
+          ]
+        }
+      ]
+    },
+    "he_qwen_pynguin_deepseek": {
+      "cohort": "he_deepseek",
+      "runs": [
+        {
+          "directory": "src/results/cross_eval_qwen_tools_on_deepseek_he_20261204",
+          "arms": [
+            "pynguin"
+          ]
+        }
+      ]
+    },
+    "mbpp_qwen_ct_deepseek": {
+      "cohort": "mbpp_deepseek",
+      "runs": [
+        {
+          "directory": "final/out/cross_eval_ct_on_deepseek_mbpp_20261203",
+          "arms": [
+            "qwen_ep_bva",
+            "qwen_dt",
+            "qwen_cf"
+          ]
+        }
+      ]
+    },
+    "mbpp_qwen_naive_deepseek": {
+      "cohort": "mbpp_deepseek",
+      "runs": [
+        {
+          "directory": "src/results/naive_mbpp_parser_recovered_20261205/deepseek",
+          "arms": [
+            "qwen_naive"
+          ]
+        }
+      ]
+    },
+    "mbpp_glm_ct_deepseek": {
+      "cohort": "mbpp_deepseek",
+      "runs": [
+        {
+          "directory": "final/out/cross_eval_ct_on_deepseek_mbpp_20261203",
+          "arms": [
+            "glm_ep_bva",
+            "glm_dt",
+            "glm_cf"
+          ]
+        }
+      ]
+    },
+    "mbpp_glm_naive_deepseek": {
+      "cohort": "mbpp_deepseek",
+      "runs": [
+        {
+          "directory": "src/results/naive_mbpp_parser_recovered_20261205/deepseek",
+          "arms": [
+            "glm_naive"
+          ]
+        }
+      ]
+    },
+    "mbpp_qwen_crosshair_deepseek": {
+      "cohort": "mbpp_deepseek",
+      "runs": [
+        {
+          "directory": "src/results/cross_eval_qwen_tools_on_deepseek_mbpp_20261204",
+          "arms": [
+            "crosshair"
+          ]
+        }
+      ]
+    },
+    "mbpp_qwen_pynguin_deepseek": {
+      "cohort": "mbpp_deepseek",
+      "runs": [
+        {
+          "directory": "src/results/cross_eval_qwen_tools_on_deepseek_mbpp_20261204",
+          "arms": [
+            "pynguin"
+          ]
+        }
+      ]
+    },
+    "he_qwen_quota_deepseek": {
+      "cohort": "he_deepseek",
+      "runs": [
+        {
+          "directory": "src/results/cross_eval_fullquota_on_deepseek_he_20261205",
+          "arms": [
+            "qwen_naive_fullquota"
+          ]
+        }
+      ]
+    },
+    "he_glm_quota_deepseek": {
+      "cohort": "he_deepseek",
+      "runs": [
+        {
+          "directory": "src/results/cross_eval_fullquota_on_deepseek_he_20261205",
+          "arms": [
+            "glm_naive_fullquota"
+          ]
+        }
+      ]
+    }
+  },
+  "overall": [
+    {
+      "source": "he_qwen_ct",
+      "target": "he_qwen_ct_deepseek",
+      "method": "ConceptTesting"
+    },
+    {
+      "source": "he_qwen_naive",
+      "target": "he_qwen_naive_deepseek",
+      "method": "Naive LLM"
+    },
+    {
+      "source": "he_qwen_quota",
+      "target": "he_qwen_quota_deepseek",
+      "method": "Naive LLM FullQuota"
+    },
+    {
+      "source": "he_qwen_crosshair",
+      "target": "he_qwen_crosshair_deepseek",
+      "method": "CrossHair"
+    },
+    {
+      "source": "he_qwen_pynguin",
+      "target": "he_qwen_pynguin_deepseek",
+      "method": "Pynguin DYNAMOSA"
+    },
+    {
+      "source": "he_glm_ct",
+      "target": "he_glm_ct_deepseek",
+      "method": "ConceptTesting"
+    },
+    {
+      "source": "he_glm_naive",
+      "target": "he_glm_naive_deepseek",
+      "method": "Naive LLM"
+    },
+    {
+      "source": "he_glm_quota",
+      "target": "he_glm_quota_deepseek",
+      "method": "Naive LLM FullQuota"
+    },
+    {
+      "source": "mbpp_qwen_ct",
+      "target": "mbpp_qwen_ct_deepseek",
+      "method": "ConceptTesting"
+    },
+    {
+      "source": "mbpp_qwen_naive",
+      "target": "mbpp_qwen_naive_deepseek",
+      "method": "Naive LLM"
+    },
+    {
+      "source": "mbpp_qwen_crosshair",
+      "target": "mbpp_qwen_crosshair_deepseek",
+      "method": "CrossHair"
+    },
+    {
+      "source": "mbpp_qwen_pynguin",
+      "target": "mbpp_qwen_pynguin_deepseek",
+      "method": "Pynguin DYNAMOSA"
+    },
+    {
+      "source": "mbpp_glm_ct",
+      "target": "mbpp_glm_ct_deepseek",
+      "method": "ConceptTesting"
+    },
+    {
+      "source": "mbpp_glm_naive",
+      "target": "mbpp_glm_naive_deepseek",
+      "method": "Naive LLM"
+    }
+  ],
+  "phases": {
+    "he_qwen": {
+      "ep_bva": "he_qwen_ep_bva",
+      "dt": "he_qwen_dt",
+      "cf": "he_qwen_cf"
+    },
+    "he_glm": {
+      "ep_bva": "he_glm_ep_bva",
+      "dt": "he_glm_dt",
+      "cf": "he_glm_cf"
+    },
+    "mbpp_qwen": {
+      "ep_bva": "mbpp_qwen_ep_bva",
+      "dt": "mbpp_qwen_dt",
+      "cf": "mbpp_qwen_cf"
+    },
+    "mbpp_glm": {
+      "ep_bva": "mbpp_glm_ep_bva",
+      "dt": "mbpp_glm_dt",
+      "cf": "mbpp_glm_cf"
+    }
+  },
+  "passk_candidates": {
+    "he_deepseek": {
+      "Naive LLM": [
+        "he_qwen_naive_deepseek",
+        "he_glm_naive_deepseek"
+      ],
+      "Công cụ truyền thống": [
+        "he_qwen_crosshair_deepseek",
+        "he_qwen_pynguin_deepseek"
+      ],
+      "ConceptTesting": [
+        "he_qwen_ct_deepseek",
+        "he_glm_ct_deepseek"
+      ]
+    },
+    "mbpp_deepseek": {
+      "Naive LLM": [
+        "mbpp_qwen_naive_deepseek",
+        "mbpp_glm_naive_deepseek"
+      ],
+      "Công cụ truyền thống": [
+        "mbpp_qwen_crosshair_deepseek",
+        "mbpp_qwen_pynguin_deepseek"
+      ],
+      "ConceptTesting": [
+        "mbpp_qwen_ct_deepseek",
+        "mbpp_glm_ct_deepseek"
+      ]
+    }
+  },
+  "evaluation": {
+    "timeout_seconds": 8,
+    "reference_seed": 271828,
+    "scorer": "confirm_first_failures"
+  }
+}

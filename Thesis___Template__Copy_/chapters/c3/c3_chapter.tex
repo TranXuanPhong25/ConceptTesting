@@ -107,12 +107,11 @@ Phản hồi chuyển sang lượt hai gồm các lớp, giá trị biên hoặc
 
 Phép kiểm tra trên chỉ xác định quan hệ giữa đầu vào và điều kiện do mô hình đề xuất; phép kiểm tra này không chứng minh danh mục đã phân hoạch đúng, đủ miền theo đặc tả, cũng không thay thế kiểm tra contract hay oracle. Chẳng hạn, nếu lớp khoảng trắng chỉ được biểu diễn bằng điều kiện \texttt{' ' in txt}, việc có đầu vào thỏa điều kiện vẫn không cho biết lớp đã bao quát ký tự tab hay xuống dòng. Vì vậy, lượt hai vẫn cần tự rà soát danh mục ngay cả khi các điều kiện đã khai báo đều được đáp ứng. Toàn bộ phản hồi này được tạo trước khi gọi chương trình tham chiếu và không chứa đầu ra mong đợi của ca kiểm thử.
 
-Lý do thiết kế hai lượt lai (cấu trúc chặt ở lượt đầu, cấu trúc mở ở lượt hai) gồm ba điểm:
-\begin{itemize}
-    \item \textbf{Thứ nhất}, ràng buộc cấu trúc ở lượt đầu bảo đảm các trường trong danh mục \textit{khái niệm} được ghi lại đầy đủ và có thể trích xuất chính xác làm cơ sở cho bước tự rà soát. Các định nghĩa này còn được dùng để đo đầu vào có đáp ứng các lớp, giá trị biên hoặc quy tắc đã đề xuất hay không, từ đó phản hồi những mục chưa đáp ứng hoặc chưa xác định cho lượt hai.
-    \item \textbf{Thứ hai}, nếu tiếp tục giữ khuôn mẫu cấu trúc chặt ở lượt hai, mô hình dễ tiếp tục duy trì cách phân hoạch miền đầu vào chưa đầy đủ. Chuyển sang định dạng mở ở lượt hai cho phép mô hình tự phản biện danh mục cũ và bổ sung các trường hợp nằm ngoài cách phân hoạch ban đầu (chẳng hạn tự nhận ra từ lớp kiểm tra dấu cách thường rằng cần bổ sung thêm ký tự tab hay xuống dòng). Phản hồi đo được chỉ xét các điều kiện đã khai báo nên vẫn cần bước tự rà soát này để tìm những hành vi nằm ngoài danh mục, kể cả khi mọi mục đã có đầu vào đại diện.
-    \item \textbf{Thứ ba}, định dạng mở ở lượt hai nhằm giảm áp lực tuân thủ cấu trúc danh mục, để mô hình tập trung vào tự rà soát và sinh đầu vào. Danh mục \textit{khái niệm} đã có từ lượt đầu, nên lượt hai chỉ cần ghi gọn các điểm thiếu hoặc cần điều chỉnh và sinh đầu vào bổ sung để hoàn thiện tập đầu vào cuối cùng sau cả hai lượt.
-\end{itemize}
+Thiết kế hai lượt lai nhằm kết hợp khả năng ghi nhận và kiểm tra danh mục \textit{khái niệm} ở lượt đầu với tính linh hoạt trong tự rà soát và sinh đầu vào bổ sung ở lượt hai. Ở lượt đầu, ràng buộc cấu trúc bảo đảm các trường trong danh mục \textit{khái niệm} được ghi lại đầy đủ và có thể trích xuất chính xác làm cơ sở cho bước tự rà soát. Các định nghĩa này còn được dùng để đo đầu vào có đáp ứng các lớp, giá trị biên hoặc quy tắc đã đề xuất hay không, từ đó phản hồi những mục chưa đáp ứng hoặc chưa xác định cho lượt hai.
+
+Ở lượt hai, nếu tiếp tục giữ khuôn mẫu cấu trúc chặt, mô hình dễ duy trì cách phân hoạch miền đầu vào chưa đầy đủ. Chuyển sang định dạng mở cho phép mô hình tự phản biện danh mục cũ và bổ sung các trường hợp nằm ngoài cách phân hoạch ban đầu (chẳng hạn tự nhận ra từ lớp kiểm tra dấu cách thường rằng cần bổ sung thêm ký tự tab hay xuống dòng). Phản hồi đo được chỉ xét các điều kiện đã khai báo nên vẫn cần bước tự rà soát này để tìm những hành vi nằm ngoài danh mục, kể cả khi mọi mục đã có đầu vào đại diện.
+
+Định dạng mở ở lượt hai còn nhằm giảm áp lực tuân thủ cấu trúc danh mục, để mô hình tập trung vào tự rà soát và sinh đầu vào. Danh mục \textit{khái niệm} đã có từ lượt đầu, nên lượt hai chỉ cần ghi gọn các điểm thiếu hoặc cần điều chỉnh và sinh đầu vào bổ sung để hoàn thiện tập đầu vào cuối cùng sau cả hai lượt.
 
 \section{Sinh khái niệm theo tiêu chí kiểm thử hộp trắng}
 \label{sec:control-flow}

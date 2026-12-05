@@ -1,7 +1,7 @@
 """Pure evaluation script: rescore saved inputs against a cohort with 0 LLM calls.
 
 Run from repo root:
-    PYTHONPATH=. final/.venv/bin/python -m src.scripts.evaluate_saved \
+    PYTHONPATH=. .venv/bin/python -m src.scripts.evaluate_saved \
         --source final/out/some_run --cohort final/out/cohorts/.../cohort.json --output final/out/eval_only
 """
 from __future__ import annotations

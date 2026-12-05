@@ -21,7 +21,7 @@ add null optional usage fields. Dependency versions are recorded in new manifest
 Install the tested transport versions into the pipeline environment:
 
 ```bash
-uv pip install --python final/.venv/bin/python -r src/runtime/requirements.txt
+uv pip install --python .venv/bin/python -r src/runtime/requirements.txt
 ```
 
 The sandbox implementation is extracted unchanged from the earlier executor.

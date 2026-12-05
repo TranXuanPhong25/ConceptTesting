@@ -6,7 +6,7 @@ from src.modular.pynguin.adapter import PynguinInputGenerator
 from src.modular.context import TaskContext, PipelineSettings
 from src.modular.artifacts import ArtifactStore
 
-PYTHON = str(Path('final/.venv_pynguin/bin/python').absolute())
+PYTHON = str(Path('.venv_pynguin/bin/python').absolute())
 
 def context(tmp_path, source='def f(x: int):\n    return x + 1\n'):
     return TaskContext(task={'task_id':'Toy/1','prompt':'def f(x: int):\n    pass\n','entry_point':'f'},

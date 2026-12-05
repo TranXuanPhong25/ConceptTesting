@@ -21,6 +21,9 @@ def sandbox(python, workspace, script, wall_seconds):
     command = ['bwrap','--unshare-all','--die-with-parent','--new-session','--cap-drop','ALL',
                '--tmpfs','/tmp']
     roots = ['/usr','/bin','/lib','/lib64', str(python.parent.parent), str(base_python.parent.parent)]
+    if python.is_symlink():
+        # uv may point the interpreter through an installation-directory alias.
+        roots.append(str((python.parent / os.readlink(python)).parent.parent))
     for root in dict.fromkeys(roots):
         if root != '/tmp' and Path(root).exists(): command += ['--ro-bind',root,root]
     command += ['--proc','/proc','--dev','/dev',

@@ -1,7 +1,7 @@
 """Pure union script: aggregate saved evaluation results across arms/runs with 0 LLM & 0 sandbox calls.
 
 Run from repo root:
-    PYTHONPATH=. final/.venv/bin/python -m src.scripts.union_results \
+    PYTHONPATH=. .venv/bin/python -m src.scripts.union_results \
         --sources final/out/run_a final/out/run_b --per-task
 """
 from __future__ import annotations

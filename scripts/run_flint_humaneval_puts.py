@@ -91,7 +91,7 @@ def run_flint(output_root: str, puts_per_task: int):
 
 def main(arguments=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output-root", default="final/out/put_generation")
+    parser.add_argument("--output-root", default="src/results/runs/put_generation")
     parser.add_argument(
         "--puts-per-task", type=int, choices=range(1, MAX_PUTS_PER_TASK + 1), default=MAX_PUTS_PER_TASK,
     )

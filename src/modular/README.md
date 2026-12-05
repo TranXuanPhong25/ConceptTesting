@@ -1,6 +1,6 @@
 # Input-generation benchmark
 
-Từ repo root, chạy `final/.venv/bin/python -m src.modular.run --help` để xem các tùy chọn. Chọn phương pháp bằng `--arms`. Mặc định là `plain`; các lựa chọn khác gồm `ep_bva_vf3_hybrid`, `decision_table_vf3_hybrid`, `control_flow`, `control_flow_4tool` và `control_flow_obligation_v1_repair`.
+Từ repo root, chạy `.venv/bin/python -m src.modular.run --help` để xem các tùy chọn. Chọn phương pháp bằng `--arms`. Mặc định là `plain`; các lựa chọn khác gồm `ep_bva_vf3_hybrid`, `decision_table_vf3_hybrid`, `control_flow`, `control_flow_4tool` và `control_flow_obligation_v1_repair`.
 
 Các arm dùng chung `BenchmarkPipeline`, được chọn bằng `arms`. Runtime hiện chỉ
 đọc `modular_manifest.json` và `modular_summary.json`; không fallback sang
@@ -99,9 +99,9 @@ Mỗi input của reference và PUT chạy trong một sandbox riêng.
 ## Chạy
 
 ```bash
-final/.venv/bin/python -m src.modular.run --mode run \
-  --cohort final/out/cohorts/qwen35_27b_humaneval164/cohort.json \
-  --artifacts final/out/plain_ep_dt_v2 \
+.venv/bin/python -m src.modular.run --mode run \
+  --cohort src/results/plain-full164/runtime/cohort.json \
+  --artifacts src/results/runs/plain_ep_dt_v2 \
   --arms plain ep_bva_vf3_hybrid decision_table_vf3_hybrid --input-budget 20
 ```
 
@@ -235,7 +235,7 @@ metadata, không chứa hidden input arrays. Xem [reference data](../data/humane
 synthetic fixtures. Rescore giữ nguyên các input đã freeze:
 
 ```bash
-final/.venv/bin/python -m src.modular.rescore \
+.venv/bin/python -m src.modular.rescore \
   --source-run <saved-run> --cohort <cohort.json> --artifacts <new-output>
 ```
 
@@ -247,7 +247,7 @@ và PUT. Resume dùng lại checkpoint của run nguồn. Replay đọc kết qu
 ## Kiểm tra
 
 ```bash
-final/.venv/bin/python -m pytest src/modular/tests -q
+.venv/bin/python -m pytest src/modular/tests -q
 ```
 
 Tests bao gồm sandbox execution, plain/BVA integration, corrected references,
@@ -346,7 +346,7 @@ lượt, không còn cùng budget với Naive một lượt.
 Để chuẩn bị output mới từ input/call checkpoint của run một lượt đã chấm:
 
 ```bash
-final/.venv/bin/python -m src.scripts.run_matched_plain \
+.venv/bin/python -m src.scripts.run_matched_plain \
   src/results/naive_glm_he_fill_quota_prepared_20261204 --prepare \
   --source src/results/4x4Strat/vf3_control_flow_he-py_233ea45e-4f9a-47ef-9a99-b0d9476bd56d \
   --baseline src/results/4x4Strat/plain_he-py_8c348def-4fbc-4ccd-a2d8-5523ff839805_recovered \
@@ -360,7 +360,7 @@ input lượt đầu, không nhập kết quả oracle/evaluation cũ. Run lịc
 continuation tách phần kế thừa và phần token mới.
 
 Khi người dùng cho phép chấm phần đã sinh dù còn thiếu quota, dùng
-`final/.venv/bin/python -m src.scripts.run_matched_plain <output> --evaluate-only`.
+`.venv/bin/python -m src.scripts.run_matched_plain <output> --evaluate-only`.
 Chế độ này chỉ đọc round/input checkpoint, không tạo model hoặc nạp API key;
 giữ cả task rỗng trong mẫu số, ghi phần thiếu và authorization trong
 `evaluation_scope.json`. `complete` lúc này là đủ evaluation task, không xác

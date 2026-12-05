@@ -152,7 +152,7 @@ def run(output):
                     for task in tasks]
         try:
             _, rows = evaluate_stage(output, 'saved_response_recovery', store, contexts,
-                                     dataset.load_reference_programs(), ROOT / 'final/out/.boundary_native.lock',
+                                     dataset.load_reference_programs(), ROOT / 'src/results/runs/.boundary_native.lock',
                                      workers=config['evaluation_workers'])
             summary = Reporter.result_counts(rows)
             assert summary['scored_tasks'] == len(tasks)

@@ -27,7 +27,7 @@ from src.runtime.artifacts import save
 from src.runtime.execution import ExecutionError, execute
 
 ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_SOURCE = ROOT / "final/out/cohorts/qwen35_27b_humaneval164/cohort.json"
+DEFAULT_SOURCE = ROOT / "src/results/plain-full164/runtime/cohort.json"
 
 
 def _frozen(value):
@@ -187,7 +187,7 @@ def main():
     parser.add_argument("--workers", type=int, default=8)
     args = parser.parse_args()
     for variant in args.variants:
-        out = ROOT / f"final/out/cohorts/qwen35_27b_humaneval_plus_{variant}/cohort.json"
+        out = ROOT / f"src/results/runs/cohorts/qwen35_27b_humaneval_plus_{variant}/cohort.json"
         build_cohort(args.source, out, mini=(variant == "mini"), workers=args.workers)
 
 

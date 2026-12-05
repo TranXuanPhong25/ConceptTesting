@@ -138,7 +138,7 @@ def run(output):
             contexts = [TaskContext(t, metadata[t['task_id']], store, settings, cohort_task=by_task[t['task_id']],
                                     inputs=store.read(f"tasks/{t['task_id'].split('/')[-1]}/inputs.json")) for t in tasks]
             _, rows = evaluate_stage(output, 'frozen_suites', store, contexts, dataset.load_reference_programs(),
-                                     ROOT / 'final/out/.boundary_native.lock', workers=config['evaluation_workers'])
+                                     ROOT / 'src/results/runs/.boundary_native.lock', workers=config['evaluation_workers'])
             summary = Reporter.result_counts(rows)
             assert summary['scored_tasks'] == config['task_count'] and summary['evaluated_base_pass'] == config['base_pass_put_count']
             rejections = Counter()

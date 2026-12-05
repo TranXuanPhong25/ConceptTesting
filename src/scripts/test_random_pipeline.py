@@ -2,8 +2,8 @@
 on random task(s), printing every stage and its intermediate data to the terminal.
 
 Run from repo root:
-    PYTHONPATH=. final/.venv/bin/python -m src.scripts.test_random_pipeline --dataset he-py --seed 42
-    PYTHONPATH=. final/.venv/bin/python -m src.scripts.test_random_pipeline --cohort final/out/cohorts/.../cohort.json
+    PYTHONPATH=. .venv/bin/python -m src.scripts.test_random_pipeline --dataset he-py --seed 42
+    PYTHONPATH=. .venv/bin/python -m src.scripts.test_random_pipeline --cohort final/out/cohorts/.../cohort.json
 """
 from __future__ import annotations
 
@@ -173,7 +173,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--output",
         type=Path,
-        default=Path("final/out/random_pipeline_test"),
+        default=Path("src/results/runs/random_pipeline_test"),
         help="Output directory for this run's artifacts",
     )
     return parser

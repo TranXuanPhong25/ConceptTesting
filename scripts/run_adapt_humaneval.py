@@ -18,7 +18,7 @@ from src.runtime.artifacts import save
 from src.runtime.snapshot import copy_runtime
 
 
-def run(output_root: str = "final/out", dataset: str = 'he-py',
+def run(output_root: str = "src/results/runs", dataset: str = 'he-py',
               dataset_path: str | None = None, task_numbers: list[int] | None = None):
     run_id = str(uuid4())
     directory = ROOT / output_root / f"adaptHumanEval_{run_id}"

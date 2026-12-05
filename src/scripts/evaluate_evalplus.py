@@ -183,7 +183,9 @@ def run(output):
         if read(output / 'status.json')['state'] == 'complete':
             return
         try:
-            with (ROOT / 'final/out/.boundary_native.lock').open('a+') as native:
+            native_path = ROOT / 'src/results/runs/.boundary_native.lock'
+            native_path.parent.mkdir(parents=True, exist_ok=True)
+            with native_path.open('a+') as native:
                 fcntl.flock(native, fcntl.LOCK_EX)
                 for dataset, definition in config['cohorts'].items():
                     directory = output / dataset

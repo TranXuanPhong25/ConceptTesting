@@ -193,7 +193,7 @@ def main(arguments=None):
             parser.error("Resume cohort contains duplicate or unknown task IDs")
         completed = {record["task_id"] for record in task_records if record["programs"]}
         tasks = [task for task in tasks if task["task_id"] not in completed]
-    output = options.output or Path(f"final/out/put_generation/cohort_{options.dataset_type}.json")
+    output = options.output or Path(f"src/results/runs/put_generation/cohort_{options.dataset_type}.json")
     if not tasks:
         save_cohort(task_records, output)
         return

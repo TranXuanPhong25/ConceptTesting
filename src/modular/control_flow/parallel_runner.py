@@ -25,8 +25,8 @@ from src.modular.pipeline import BenchmarkPipeline, generate_task_inputs
 from src.runtime.artifacts import save
 
 ROOT = Path(__file__).resolve().parents[3]
-NATIVE_LOCK = ROOT / "final/out/.boundary_native.lock"
-DEFAULT_HE_COHORT = ROOT / "final/out/cohorts/qwen35_27b_humaneval164/cohort.json"
+NATIVE_LOCK = ROOT / "src/results/runs/.boundary_native.lock"
+DEFAULT_HE_COHORT = ROOT / "src/results/plain-full164/runtime/cohort.json"
 DEFAULT_MBPP_CANDIDATES = ROOT / "final/out/gemini_mbppplus_20261117_081625/candidates.jsonl"
 
 
@@ -443,7 +443,7 @@ def main(arguments=None) -> int:
             else (
                 Path(str(options.output_dir) + "_humaneval")
                 if options.output_dir
-                else ROOT / f"final/out/cf_4tool_qwen_{stamp}_humaneval"
+                else ROOT / f"src/results/runs/cf_4tool_qwen_{stamp}_humaneval"
             )
         )
         results["humaneval"] = run_humaneval(options, he_out)
@@ -454,7 +454,7 @@ def main(arguments=None) -> int:
             else (
                 Path(str(options.output_dir) + "_mbpp")
                 if options.output_dir
-                else ROOT / f"final/out/cf_4tool_qwen_{stamp}_mbpp"
+                else ROOT / f"src/results/runs/cf_4tool_qwen_{stamp}_mbpp"
             )
         )
         results["mbpp"] = run_mbpp(options, mbpp_out)

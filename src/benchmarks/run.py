@@ -87,7 +87,7 @@ def execute(directory, *, replay=False):
                 context=config['context_tokens'],
             )
             calls = RecordedModelCalls(model, store)
-            native_lock = Path(plan['workspace']) / 'final/out/.boundary_native.lock'
+            native_lock = Path(plan['workspace']) / 'src/results/runs/.boundary_native.lock'
             native_lock.parent.mkdir(parents=True, exist_ok=True)
             result = run_benchmark(
                 tasks,

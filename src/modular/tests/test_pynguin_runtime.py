@@ -44,6 +44,20 @@ assert 'OPENAI_API_KEY' not in os.environ
     assert sandbox(python, workspace, 'check.py', 5)['status'] == 'complete'
 
 
+def test_sandbox_resolves_an_interpreter_installation_alias(tmp_path):
+    base_python = Path(sys.executable).resolve()
+    installation = tmp_path / 'installation-alias'
+    installation.symlink_to(base_python.parent.parent, target_is_directory=True)
+    python = tmp_path / 'venv/bin/python'
+    python.parent.mkdir(parents=True)
+    python.symlink_to(installation / 'bin' / base_python.name)
+    workspace = tmp_path / 'work'
+    workspace.mkdir()
+    (workspace / 'check.py').write_text('print("interpreter alias resolved")')
+    result = sandbox(python, workspace, 'check.py', 5)
+    assert result['status'] == 'complete', (workspace / 'stderr.log').read_text()
+
+
 def test_parent_timeout_kills_namespace(tmp_path):
     (tmp_path/'hang.py').write_text('import subprocess, time\nsubprocess.Popen(["/bin/sleep","45"])\ntime.sleep(45)\n')
     result=sandbox(PYTHON,tmp_path,'hang.py',1)
