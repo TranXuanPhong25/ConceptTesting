@@ -186,6 +186,16 @@ này và chạy lại cùng lệnh để chấm. Nếu bị ngắt, dùng lại 
 script giữ checkpoint, snapshot code/data và cấu hình đã ghim, không tải lại bundle.
 Thay suite, dataset hoặc số worker cần một output mới.
 
+Nếu đã có đủ checkpoint nhưng guard expected dừng do Python 3.12 cộng float khác
+Python 3.11, dùng `--check-expected` của `cross_evaluate_saved` để xem giá trị lệch.
+Thêm `--finalize-saved` vào lệnh Drive cũ để chỉ tổng hợp checkpoint: kiểm hash
+runtime/input/config như khi resume, kiểm đủ kết quả và quan sát PUT, chấp nhận
+hai giá trị float hữu hạn liền nhau (1 ULP). Mismatch khác vẫn bị chặn. Không chạy
+lại oracle/PUT hoặc sửa snapshot; report ghi số mismatch, quy tắc và hash code
+tổng hợp trong `saved_finalization.json`. Verdict giữ expected tính lại trên máy
+evaluation, cùng scorer đã đóng băng. Để tái hiện cùng môi trường nguồn, dùng
+Python 3.11 cho run mới.
+
 Kết quả nằm ở `OUTPUT/REPORT.md` và `OUTPUT/result_digest.json`: raw và AST phát hiện
 trên số PUT vượt base, input qua oracle, pass@1/5/10 giữ đủ 10 mẫu gốc mỗi bài, cùng
 số input bị loại. `OUTPUT/evaluation/status.json` ghi tiến độ. Runtime hiện hành được

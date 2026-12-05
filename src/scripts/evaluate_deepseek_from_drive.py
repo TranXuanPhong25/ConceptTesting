@@ -151,6 +151,9 @@ def summarize(output):
                      f"{ast_counts[arm]}/{result['ast_base_pass']} | " +
                      ' | '.join(f'{100*scores[k]:.2f}' for k in ('pass@1','pass@5','pass@10')) + ' |')
     lines += ['', f"Input bị loại: {result['oracle_rejections']}. Expected mismatch nguồn: {result['expected_mismatches']}.",
+              f"Chấp nhận roundoff float: {result.get('accepted_float_roundoff', 0)}; "
+              f"quy tắc: {result.get('expected_consistency_policy', 'exact text')}. "
+              'Verdict dùng expected tính lại trên máy evaluation; giữ nguyên scorer và checkpoint.',
               f'Artifact: {output}. Không sửa hoặc lấy lại verdict đích từ bundle; evaluation dùng checkpoint mới ở evaluation/.']
     (output / 'REPORT.md').write_text('\n\n'.join(lines) + '\n')
     save(output / 'status.json', {'state': 'complete', 'phase': 'evaluation',
@@ -168,7 +171,10 @@ def main(arguments=None):
     parser.add_argument('--data-root', type=Path, default=Path('restored'))
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--workers', type=int, default=4)
-    parser.add_argument('--prepare-only', action='store_true', help='Download and freeze; do not execute any oracle or PUT')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--prepare-only', action='store_true', help='Download and freeze; do not execute any oracle or PUT')
+    mode.add_argument('--finalize-saved', action='store_true',
+                      help='Aggregate complete checkpoints only; allow one-ULP finite scalar expected drift, no execution')
     args = parser.parse_args(arguments)
     if not 1 <= args.workers <= 32:
         parser.error('--workers must be between1and32')
@@ -185,6 +191,8 @@ def main(arguments=None):
                     args.dataset, args.suites, args.workers, index['sha256']):
                 raise ValueError('Resume arguments differ from the frozen plan; use a new output')
         else:
+            if args.finalize_saved:
+                raise ValueError('--finalize-saved requires an existing frozen plan and complete checkpoints')
             url = args.url
             if not url:
                 try:
@@ -206,6 +214,17 @@ def main(arguments=None):
                 raise ValueError('Frozen runtime changed; refusing checkpoint reuse')
         if args.prepare_only:
             print(f'Đã chuẩn bị {output}; chưa chạy oracle/PUT, metric pending.')
+            return 0
+        if args.finalize_saved:
+            cross.finalize_saved(output / 'evaluation')
+            save(output / 'saved_finalization.json', {
+                'mode': 'aggregate_saved_checkpoints', 'new_native_calls': 0, 'new_model_calls': 0,
+                'aggregation_sources_sha256': {str(p.relative_to(ROOT)): sha256(p) for p in
+                                              (Path(__file__).resolve(), Path(cross.__file__).resolve())},
+                'frozen_runtime_changed': False,
+            })
+            summarize(output)
+            print(f'Đã tổng hợp checkpoint; không chạy lại oracle/PUT. Report: {output / "REPORT.md"}')
             return 0
         if sys.platform != 'linux':
             raise RuntimeError('Native evaluation requires Linux with working bubblewrap namespaces')

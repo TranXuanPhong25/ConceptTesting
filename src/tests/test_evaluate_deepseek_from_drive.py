@@ -91,6 +91,13 @@ def test_download_freeze_execute_and_resume_without_reusing_target_verdicts(tmp_
     assert checkpoint.stat().st_mtime_ns == before
     assert original == {str(p): p.read_bytes() for p in (tmp_path / 'restored').rglob('*.json')}
     assert read(out / 'status.json')['state'] == 'complete'
+    protected = {str(p): p.read_bytes() for root in ('runtime', 'evaluation/tasks')
+                 for p in (out / root).rglob('*') if p.is_file()}
+    monkeypatch.setattr(entry.subprocess, 'run', lambda *a, **k: pytest.fail('finalizer launched worker'))
+    assert entry.main(args + ['--finalize-saved']) == 0
+    assert read(out / 'saved_finalization.json')['new_native_calls'] == 0
+    assert protected == {str(p): p.read_bytes() for root in ('runtime', 'evaluation/tasks')
+                         for p in (out / root).rglob('*') if p.is_file()}
 
 
 def test_resume_rejects_changed_config_and_runtime_before_execution(tmp_path, monkeypatch):
@@ -106,6 +113,8 @@ def test_resume_rejects_changed_config_and_runtime_before_execution(tmp_path, mo
     module.write_text(module.read_text() + '\n# changed\n')
     with pytest.raises(ValueError, match='Frozen runtime changed'):
         entry.main(args + ['--prepare-only'])
+    with pytest.raises(ValueError, match='Frozen runtime changed'):
+        entry.main(args + ['--finalize-saved'])
 
 
 def test_client_can_paste_drive_link_at_prompt(tmp_path, monkeypatch):
@@ -130,6 +139,15 @@ def test_resume_refuses_changed_expected_or_target_cohort(tmp_path, monkeypatch)
     path.write_text('{}')
     with pytest.raises(ValueError, match='Frozen cohort, config or inputs changed'):
         entry.main(args + ['--prepare-only'])
+    with pytest.raises(ValueError, match='Frozen cohort, config or inputs changed'):
+        entry.main(args + ['--finalize-saved'])
+
+
+def test_finalize_saved_refuses_missing_plan_without_download(tmp_path, monkeypatch):
+    bundle, index, sources = bundle_fixture(tmp_path)
+    monkeypatch.setattr(download_results, 'download', lambda *a: pytest.fail('finalizer downloaded bundle'))
+    with pytest.raises(ValueError, match='existing frozen plan'):
+        entry.main(arguments(tmp_path, index, sources) + ['--finalize-saved'])
 
 
 def test_worker_failure_prints_underlying_log_and_preserves_plan(tmp_path, monkeypatch, capsys):

@@ -4,6 +4,7 @@ import ast
 from collections import Counter
 import fcntl
 import hashlib
+import math
 from pathlib import Path
 import shutil
 
@@ -12,7 +13,7 @@ from src.benchmarks.datasets import DatasetLoader
 from src.benchmarks.vf3_control_flow import evaluate_stage, progress
 from src.modular.artifacts import ArtifactStore
 from src.modular.context import PipelineSettings, TaskContext
-from src.modular.detection_kinds import classify_arm, kind_counts
+from src.modular.detection_kinds import classify_arm, kind_counts, evaluation_observations
 from src.modular.input_contract import validate_generated_inputs
 from src.modular.reporting import Reporter
 from src.runtime.artifacts import read, save, digest
@@ -146,9 +147,97 @@ def report(output, config, result=None):
                          f"{100*row['detected']/config['base_pass_put_count']:.2f} | {row['tasks_detected']}/{config['task_count']} | " +
                          ' | '.join(f'{100*values[k]:.2f}%' for k in ('pass@1','pass@5','pass@10')) + ' |')
         lines += [f"Loại sai khác: {result['detection_kinds']}.",
-                  f"Oracle rejection: {result['oracle_rejections']}; expected mismatch nguồn:0."]
+                  f"Oracle rejection: {result['oracle_rejections']}; expected mismatch nguồn:{result['expected_mismatches']}; "
+                  f"chấp nhận roundoff float:{result['accepted_float_roundoff']}."]
     lines.append(f'Artifact: {output}')
     (output / 'REPORT.md').write_text('\n\n'.join(lines) + '\n')
+
+
+def adjacent_float_expected(row):
+    if row['reason'] != 'expected_text_differs':
+        return False
+    try:
+        old, new = ast.literal_eval(row['source_expected']), ast.literal_eval(row['recomputed_expected'])
+    except (ValueError, SyntaxError, TypeError, RecursionError, MemoryError):
+        return False
+    # Python 3.12 changed sum(float); accept only one representable step, not scorer tolerance.
+    return (type(old) is float and type(new) is float and math.isfinite(old) and math.isfinite(new)
+            and old != new and math.nextafter(old, new) == new)
+
+
+def finish(output, config, cohort, rows, *, allow_float_roundoff=False):
+    summary = Reporter.result_counts(rows)
+    assert summary['scored_tasks'] == config['task_count'] and summary['evaluated_base_pass'] == config['base_pass_put_count']
+    diagnostic = inspect_expected(output)
+    rejected = [row for row in diagnostic['mismatches']
+                if not (allow_float_roundoff and adjacent_float_expected(row))]
+    if rejected:
+        first = rejected[0]
+        raise ValueError(f"Source expected mismatch: {diagnostic['mismatch_count']} inputs; "
+                         f"first {first['task_id']} input {first['input_index']} "
+                         f"({first['reason']}). See {output / 'expected_diagnostics.json'}")
+    rejections = Counter()
+    for task in cohort['tasks']:
+        oracle = read(output / 'tasks' / task['task_id'].split('/')[-1] / 'oracle_valid.json')
+        rejections.update(r['reason'] for r in oracle['rejected'])
+    sizes = [t['generated'] for t in cohort['tasks']]
+    base = [t['base_pass'] for t in cohort['tasks']]
+    scores = {'base': {f'pass@{k}': pass_at_k(sizes, base, k) for k in (1,5,10)}}
+    kinds = {}
+    for arm in config['arms']:
+        detected = classify_arm(output, arm)
+        assert len(detected) == summary['arms'][arm]['detected']
+        kinds[arm] = kind_counts(detected)
+        by_task_count = Counter(t for t, _ in detected)
+        remaining = [t['base_pass'] - by_task_count[t['task_id']] for t in cohort['tasks']]
+        scores[arm] = {f'pass@{k}': pass_at_k(sizes, remaining, k) for k in (1,5,10)}
+    result = {'summary': summary, 'pass_at_k': scores, 'detection_kinds': kinds,
+              'oracle_rejections': dict(rejections), 'expected_mismatches': diagnostic['mismatch_count'],
+              'accepted_float_roundoff': diagnostic['mismatch_count'] if allow_float_roundoff else 0,
+              'expected_consistency_policy': 'exact text or adjacent finite scalar floats'
+                                             if allow_float_roundoff else 'exact text',
+              'new_model_calls': 0, 'new_tool_generation_calls': 0}
+    save(output / 'modular_summary.json', summary)
+    save(output / 'result_digest.json', result)
+    progress(output, 'complete', 'evaluation', tasks_done=len(rows), new_model_calls=0, new_tool_generation_calls=0)
+    report(output, config, result)
+
+
+def finalize_saved(output):
+    """Aggregate complete checkpoints; permit recorded one-ULP scalar reference drift only."""
+    output = Path(output).resolve()
+    with (output / '.run.lock').open('a+') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        config = read(output / 'config_snapshot.json')
+        cohort = check(output, config)
+        rows = []
+        for task in cohort['tasks']:
+            folder = output / 'tasks' / task['task_id'].split('/')[-1]
+            row = read(folder / 'result.json')
+            oracle = read(folder / 'oracle_valid.json')
+            if row['task_id'] != task['task_id'] or row.get('base_pass', 0) != task['base_pass']:
+                raise ValueError('Saved result identity or base-pass count mismatch')
+            if not row.get('skip'):
+                if (set(row['arms']) != set(config['arms']) or row['arm_indices'] != oracle['arm_indices']
+                        or row['valid_union'] != len(oracle['tests'])
+                        or any(v['valid_inputs'] != len(oracle['arm_indices'][a]) for a, v in row['arms'].items())):
+                    raise ValueError('Saved result does not match oracle inputs')
+                passing = {str(p['id']) for p in task['programs'] if p['base']['status'] == 'pass'}
+                if set(row['outcomes']) != passing:
+                    raise ValueError('Missing saved PUT outcomes')
+                for pid, outcome in row['outcomes'].items():
+                    observations = evaluation_observations(folder, pid, outcome)
+                    failing = [i for i, repeats in enumerate(observations) if len(repeats) == 2
+                               and all(r['status'] in ('fail', 'error', 'timeout') for r in repeats)]
+                    if len(observations) != len(oracle['tests']) or failing != outcome['failing']:
+                        raise ValueError('Saved PUT verdict differs from execution checkpoints')
+                for arm, values in row['arms'].items():
+                    detected = {pid for pid, outcome in row['outcomes'].items()
+                                if set(oracle['arm_indices'][arm]).intersection(outcome['failing'])}
+                    if set(values['detected_put_ids']) != detected:
+                        raise ValueError('Saved arm detections differ from PUT outcomes')
+            rows.append(row)
+        finish(output, config, cohort, rows, allow_float_roundoff=True)
 
 
 def run(output):
@@ -170,36 +259,7 @@ def run(output):
                                     inputs=store.read(f"tasks/{t['task_id'].split('/')[-1]}/inputs.json")) for t in tasks]
             _, rows = evaluate_stage(output, 'frozen_suites', store, contexts, dataset.load_reference_programs(),
                                      ROOT / 'src/results/runs/.boundary_native.lock', workers=config['evaluation_workers'])
-            summary = Reporter.result_counts(rows)
-            assert summary['scored_tasks'] == config['task_count'] and summary['evaluated_base_pass'] == config['base_pass_put_count']
-            diagnostic = inspect_expected(output)
-            if diagnostic['mismatch_count']:
-                first = diagnostic['mismatches'][0]
-                raise ValueError(f"Source expected mismatch: {diagnostic['mismatch_count']} inputs; "
-                                 f"first {first['task_id']} input {first['input_index']} "
-                                 f"({first['reason']}). See {output / 'expected_diagnostics.json'}")
-            rejections = Counter()
-            for context in contexts:
-                oracle = store.read(context.task_directory + '/oracle_valid.json')
-                rejections.update(r['reason'] for r in oracle['rejected'])
-            sizes = [t['generated'] for t in cohort['tasks']]
-            base = [t['base_pass'] for t in cohort['tasks']]
-            scores = {'base': {f'pass@{k}': pass_at_k(sizes, base, k) for k in (1,5,10)}}
-            kinds = {}
-            for arm in config['arms']:
-                detected = classify_arm(output, arm)
-                assert len(detected) == summary['arms'][arm]['detected']
-                kinds[arm] = kind_counts(detected)
-                by_task_count = Counter(t for t, _ in detected)
-                remaining = [t['base_pass'] - by_task_count[t['task_id']] for t in cohort['tasks']]
-                scores[arm] = {f'pass@{k}': pass_at_k(sizes, remaining, k) for k in (1,5,10)}
-            result = {'summary': summary, 'pass_at_k': scores, 'detection_kinds': kinds,
-                      'oracle_rejections': dict(rejections), 'expected_mismatches': 0,
-                      'new_model_calls': 0, 'new_tool_generation_calls': 0}
-            save(output / 'modular_summary.json', summary)
-            save(output / 'result_digest.json', result)
-            progress(output, 'complete', 'evaluation', tasks_done=len(rows), new_model_calls=0, new_tool_generation_calls=0)
-            report(output, config, result)
+            finish(output, config, cohort, rows)
         except BaseException as error:
             prior = read(output / 'status.json')
             progress(output, 'interrupted', 'evaluation', tasks_done=prior.get('tasks_done', 0),

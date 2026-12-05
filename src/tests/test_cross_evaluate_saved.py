@@ -78,3 +78,55 @@ def test_expected_diagnostics_distinguishes_text_value_and_missing_key_without_e
     assert result['mismatches'][2]['reason'] == 'input_key_missing'
     assert result['new_native_calls'] == result['new_model_calls'] == 0
     assert (directory / 'oracle_valid.json').read_bytes() == before
+
+
+@pytest.mark.parametrize('old,new,accepted', [
+    ('-0.6000000000000001', '-0.6', True), ('0.6000000000000001', '0.6', True),
+    ('0.6000001', '0.6', False), ('1', '1.0000000000000002', False),
+    ('[0.6000000000000001]', '[0.6]', False), ('1e309', '1.7976931348623157e308', False),
+])
+def test_roundoff_is_limited_to_adjacent_finite_scalar_floats(old, new, accepted):
+    assert cross.adjacent_float_expected({'reason': 'expected_text_differs',
+                                         'source_expected': old, 'recomputed_expected': new}) is accepted
+
+
+def test_finalize_saved_preserves_checkpoints_and_rejects_real_drift_or_missing_evidence(tmp_path, monkeypatch):
+    source, cohort_path, sources = prepare_fixture(tmp_path, monkeypatch)
+    source_oracle = read(source / 'tasks/0/oracle_valid.json')
+    source_oracle['tests'][0]['expected'] = '0.6000000000000001'
+    save(source / 'tasks/0/oracle_valid.json', source_oracle)
+    output = tmp_path / 'evaluation'
+    config = cross.prepare(output, sources=sources, cohort_path=cohort_path, dataset='he-py')
+    cohort = read(cohort_path)
+    rows = []
+    for task in cohort['tasks']:
+        folder = output / 'tasks' / task['task_id'].split('/')[-1]
+        tests = [{**source_oracle['tests'][0], 'expected': '0.6'}] if task['task_id'].endswith('/0') else []
+        indices = list(range(len(tests)))
+        save(folder / 'oracle_valid.json', {'tests': tests, 'arm_indices': {'qwen_naive': indices}, 'rejected': []})
+        row = {'task_id': task['task_id'], 'base_pass': 10, 'valid_union': len(tests),
+               'arm_indices': {'qwen_naive': indices},
+               'arms': {'qwen_naive': {'valid_inputs': len(tests), 'detected_put_ids': []}},
+               'outcomes': {str(i): {'failing': [], 'retested': []} for i in range(10)}}
+        save(folder / 'result.json', row)
+        rows.append(row)
+        for i in range(10):
+            save(folder / f'evaluation/{i}_0.json', {'tests': [{'status': 'pass'} for t in tests]})
+    monkeypatch.setattr(cross, 'evaluate_stage', lambda *a, **k: pytest.fail('finalizer executed programs'))
+    with pytest.raises(ValueError, match='Source expected mismatch'):
+        cross.finish(output, config, cohort, rows)
+    before = {str(p): p.read_bytes() for p in output.glob('tasks/**/*.json')}
+    cross.finalize_saved(output)
+    result = read(output / 'result_digest.json')
+    assert result['expected_mismatches'] == result['accepted_float_roundoff'] == 1
+    assert read(output / 'status.json')['state'] == 'complete'
+    assert before == {str(p): p.read_bytes() for p in output.glob('tasks/**/*.json')}
+    oracle_path = output / 'tasks/0/oracle_valid.json'
+    oracle = read(oracle_path)
+    oracle['tests'][0]['expected'] = '0.7'
+    save(oracle_path, oracle)
+    with pytest.raises(ValueError, match='Source expected mismatch'):
+        cross.finalize_saved(output)
+    (output / 'tasks/0/evaluation/0_0.json').unlink()
+    with pytest.raises(FileNotFoundError):
+        cross.finalize_saved(output)
