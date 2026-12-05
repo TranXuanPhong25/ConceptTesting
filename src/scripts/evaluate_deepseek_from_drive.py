@@ -173,6 +173,8 @@ def main(arguments=None):
     parser.add_argument('--data-root', type=Path, default=Path('restored'))
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--workers', type=int, default=4)
+    parser.add_argument('--native-lock', type=Path,
+                        help='Use a separate native-execution lock when evaluation targets are isolated')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--prepare-only', action='store_true', help='Download and freeze; do not execute any oracle or PUT')
     mode.add_argument('--finalize-saved', action='store_true',
@@ -242,8 +244,11 @@ def main(arguments=None):
         save(output / 'status.json', {'state': 'running', 'phase': 'evaluation', 'metrics': 'pending'})
         try:
             with (output / 'worker.log').open('ab') as log:
-                subprocess.run([sys.executable, '-P', '-B', '-m', 'src.scripts.cross_evaluate_saved',
-                                str(output / 'evaluation')], cwd=runtime,
+                command = [sys.executable, '-P', '-B', '-m', 'src.scripts.cross_evaluate_saved',
+                           str(output / 'evaluation')]
+                if args.native_lock:
+                    command += ['--native-lock', str(args.native_lock.resolve())]
+                subprocess.run(command, cwd=runtime,
                                env={**os.environ, 'PYTHONPATH': str(runtime)}, stdout=log, stderr=log, check=True)
             summarize(output)
         except BaseException as error:

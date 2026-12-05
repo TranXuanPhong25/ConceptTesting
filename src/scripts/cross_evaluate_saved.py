@@ -240,7 +240,7 @@ def finalize_saved(output):
         finish(output, config, cohort, rows, allow_float_roundoff=True)
 
 
-def run(output):
+def run(output, native_lock=None):
     output = Path(output).resolve()
     with (output / '.run.lock').open('a+') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -258,7 +258,8 @@ def run(output):
             contexts = [TaskContext(t, metadata[t['task_id']], store, settings, cohort_task=by_task[t['task_id']],
                                     inputs=store.read(f"tasks/{t['task_id'].split('/')[-1]}/inputs.json")) for t in tasks]
             _, rows = evaluate_stage(output, 'frozen_suites', store, contexts, dataset.load_reference_programs(),
-                                     ROOT / 'src/results/runs/.boundary_native.lock', workers=config['evaluation_workers'])
+                                     Path(native_lock) if native_lock else ROOT / 'src/results/runs/.boundary_native.lock',
+                                     workers=config['evaluation_workers'])
             finish(output, config, cohort, rows)
         except BaseException as error:
             prior = read(output / 'status.json')
@@ -273,6 +274,7 @@ def main():
     parser.add_argument('output', type=Path)
     parser.add_argument('--check', action='store_true')
     parser.add_argument('--check-expected', action='store_true', help='Read saved oracle mismatch details; never execute programs')
+    parser.add_argument('--native-lock', type=Path, help='Optional lock path for isolated parallel evaluations')
     args = parser.parse_args()
     if args.check_expected:
         import json
@@ -284,7 +286,7 @@ def main():
         check(args.output, read(args.output / 'config_snapshot.json'))
         print('Frozen-suite self-check PASS; no model/tool/native execution.')
     else:
-        run(args.output)
+        run(args.output, native_lock=args.native_lock)
 
 
 if __name__ == '__main__':
