@@ -7,12 +7,15 @@ Arm dùng proposal, tối đa một lần retry parse và một lượt construc
 LLM và input lấy mẫu Hypothesis được ghi riêng. Chọn bằng `--arms control_flow_obligation_v1_repair` trên CLI.
 Static def-use của bản repaired dùng `python-graphs==1.2.3` từ dependency
 `control-flow`.
-Lượt construct nhận predicate, seed inputs trong `draft_inputs` và feedback
-C1/C2 để model tự rà soát, trả nhận xét trong `predicate_review` cùng input
-đã sửa. Report ghi lỗi khi thiếu nhận xét cho obligation đã cấp trong prompt.
-Candidate selection dùng native coverage C1/C2.
-Hypothesis sinh từ strategies với predicate witness tắt. Oracle và scorer vẫn
-kiểm input theo policy của benchmark.
+Ngày 03/12/2026, phần prompt/feedback/hit đã được khôi phục từ runtime của run
+GLM HumanEval `233ea45e` dùng trong khóa luận. Predicate được kiểm tra cú pháp,
+đo cùng native site reach để ghi base/new membership (`hit`, `miss`, `unknown`).
+Lượt construct nhận các nghĩa vụ được chọn và phản hồi C1/C2 theo prompt cũ;
+không yêu cầu `predicate_review`. Candidate selection ưu tiên cả target hits
+và obligation hits. Hypothesis vẫn sinh theo strategies; predicate chỉ ghi
+witness, không lọc các mẫu. Oracle và scorer kiểm input theo policy benchmark.
+Các bản vá I/O (JSON có lời giải thích phía sau, strategies null, args/kwargs
+JSON) được giữ và ghi riêng khỏi core snapshot trong manifest rollback.
 Các mục bên dưới mô tả những arm cũ và protocol lịch sử.
 
 ## 17/11/2026 — Gỡ combined arm và evidence v5

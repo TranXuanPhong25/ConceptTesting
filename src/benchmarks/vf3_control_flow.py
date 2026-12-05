@@ -169,11 +169,18 @@ def generate_stage(output, stage, tasks, metadata, cohort, config, settings, mod
         generate_task_inputs(context, generator)
 
     progress(output, 'running', stage, step='generation', tasks_done=0, total_tasks=len(tasks))
+    errors = []
     with ThreadPoolExecutor(max_workers=config['generation_workers']) as pool:
         futures = [pool.submit(generate, context) for context in contexts]
         for done, future in enumerate(as_completed(futures), 1):
-            future.result()
-            progress(output, 'running', stage, step='generation', tasks_done=done, total_tasks=len(tasks))
+            try:
+                future.result()
+            except Exception as error:
+                errors.append(error)
+            progress(output, 'running', stage, step='generation', tasks_done=done,
+                     total_tasks=len(tasks), failed_tasks=len(errors))
+    if errors:
+        raise errors[0]
     return store, contexts
 
 
@@ -186,20 +193,31 @@ def native_stage(output, stage, step, count, lock_path):
         yield
 
 
-def evaluate_stage(output, stage, store, contexts, references, lock_path):
+def evaluate_stage(output, stage, store, contexts, references, lock_path, *, workers=1):
     results = []
+
+    def evaluate(context):
+        result_path = f'{context.task_directory}/result.json'
+        if store.exists(result_path):
+            return store.read(result_path)
+        run_reference_oracle(context, reference_programs=references)
+        if stage == 'vf3':
+            measure_task_catalogues(context, VF3_HYBRID_ARM_NAMES)
+        return evaluate_puts(context)
+
     with native_stage(output, stage, 'evaluation', len(contexts), lock_path):
-        for done, context in enumerate(contexts, 1):
-            result_path = f'{context.task_directory}/result.json'
-            if store.exists(result_path):
-                result = store.read(result_path)
-            else:
-                run_reference_oracle(context, reference_programs=references)
-                if stage == 'vf3':
-                    measure_task_catalogues(context, VF3_HYBRID_ARM_NAMES)
-                result = evaluate_puts(context)
-            results.append(result)
-            progress(output, 'running', stage, step='evaluation', tasks_done=done, total_tasks=len(contexts))
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            futures = [pool.submit(evaluate, context) for context in contexts]
+            errors = []
+            for done, future in enumerate(as_completed(futures), 1):
+                try:
+                    results.append(future.result())
+                except Exception as error:
+                    errors.append(error)
+                progress(output, 'running', stage, step='evaluation', tasks_done=done,
+                         total_tasks=len(contexts), failed_tasks=len(errors))
+        if errors:
+            raise errors[0]
     return store, results
 
 

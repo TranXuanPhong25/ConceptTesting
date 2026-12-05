@@ -63,7 +63,7 @@ def test_all_164_humaneval_tasks_compile_valid_vf3_hybrid_schemas_with_xgrammar_
                 assert list(defs[ref]["properties"].keys())[0] == "status"
         # Check every EP+BVA boundary anyOf branch aligns leading keys id -> parameter -> transform -> numeric_kind.
         ep_defs = ep_schema.get("$defs", {})
-        app_cat = ep_defs["ApplicableBoundaryCatalogue"]
+        app_cat = ep_defs["ApplicableHybridCatalogue"]
         b_items = app_cat["properties"]["boundaries"]["items"]
         b_branches = b_items.get("anyOf") or [b_items]
         for b_branch in b_branches:
@@ -203,10 +203,6 @@ def test_lean_dt_schema_drops_infeasible_prose_and_normalizes_cleanly():
 
 @pytest.mark.parametrize("configured_budget", [4, 20])
 def test_hybrid_round2_uses_free_json_and_the_fixed_budget(tmp_path, configured_budget, monkeypatch):
-    def unexpected_measurement(*args, **kwargs):
-        raise AssertionError("Generation must not measure catalogue membership")
-
-    monkeypatch.setattr('src.modular.black_box.catalogue._measure_observations', unexpected_measurement)
     task_data = _str_task()
     contract = 'assert isinstance(txt, str)'
     base_key = bound_call_key({"txt": "a b"})
@@ -285,16 +281,17 @@ def test_hybrid_round2_uses_free_json_and_the_fixed_budget(tmp_path, configured_
     assert response_format["json_schema"]["schema"]["properties"]["inputs"]["maxItems"] == 20
     assert calls.requests[1][2]["response_format"] is None
 
-    # Round 2 audits the original catalogue and retained inputs without membership measurements.
+    # Round 2 receives measured misses from the original catalogue before oracle.
     r2_payload = json.loads(calls.requests[1][1][-1]["content"])
     assert "Generate up to 20 new distinct concrete inputs" in r2_payload["instruction"]
     assert "new_input_budget" not in r2_payload
     assert [c["id"] for c in r2_payload["existing_classes"]] == ["E1", "E2"]
     assert r2_payload["existing_boundaries"][0]["id"] == "B1"
     assert r2_payload["retained_inputs"] == [{"args": "('hello world',)", "kwargs": "{}"}]
-    assert {"feedback", "missed_targets", "unknown_targets"}.isdisjoint(r2_payload)
-    assert "missed_targets" not in r2_payload["instruction"]
-    assert "unknown_targets" not in r2_payload["instruction"]
+    assert r2_payload['feedback']['phase'] == 'pre_freeze_no_oracle'
+    assert r2_payload['feedback']['missed_targets']
+    assert "missed_targets" in r2_payload["instruction"]
+    assert "unknown_targets" in r2_payload["instruction"]
 
     # Round 1 strict catalogue stayed intact; Round 2 free reasoning catalogue preserved separately.
     assert batch["catalogue_status"] == "applicable"
@@ -313,7 +310,7 @@ def test_hybrid_round2_uses_free_json_and_the_fixed_budget(tmp_path, configured_
     assert "('a b',)" not in args_list
     assert len(args_list) == 20  # One retained from R1 and one duplicate removed from R2.
     for round_number in (0, 1):
-        assert not ctx.artifacts.exists(f'{ctx.task_directory}/{EpBvaArm.name}/round_{round_number}_feedback.json')
+        assert ctx.artifacts.exists(f'{ctx.task_directory}/{EpBvaArm.name}/round_{round_number}_feedback.json')
 
 
 def test_registry_and_pipeline_replay_for_vf3_hybrid(tmp_path, monkeypatch):
@@ -368,7 +365,7 @@ def test_registry_and_pipeline_replay_for_vf3_hybrid(tmp_path, monkeypatch):
         model.messages.append((messages, response_format))
         if response_format is None:
             text = r2_free
-        elif "OriginalDecisionTable1" in json.dumps(response_format):
+        elif "HybridOriginalTable1" in json.dumps(response_format):
             text = dt_r1
         else:
             text = ep_r1
@@ -399,7 +396,7 @@ def test_registry_and_pipeline_replay_for_vf3_hybrid(tmp_path, monkeypatch):
     assert audits[1]['existing_conditions'] == {'C1': 'x > 5'}
     assert audits[1]['feasible_rule_ids'] == ['R0', 'R1']
     for payload in audits:
-        assert 'feedback' not in payload
+        assert payload['feedback']['phase'] == 'pre_freeze_no_oracle'
         assert payload['retained_inputs']
     task_cat = pipeline.artifacts.read('tasks/7/catalogue_measurements.json')
     assert task_cat["ep_bva_vf3_hybrid"]["status"] == "applicable"
@@ -429,8 +426,8 @@ def test_vf3_hybrid_review_edge_cases_json_safe_r2_40_inputs_14_classes_and_sche
     }
     schema = EpBvaArm().response_type(typed_task).model_json_schema()
     defs = schema["$defs"]
-    assert {"NumericBoundary", "CountBoundary", "DiscreteBoundary"} <= set(defs)
-    assert set(defs["NumericBoundary"]["properties"]["parameter"]["enum"]) == {"xs", "n", "flag", "sep"}
+    assert {"HybridNumericBoundary", "HybridCountBoundary", "HybridDiscreteBoundary"} <= set(defs)
+    assert set(defs["HybridNumericBoundary"]["properties"]["parameter"]["enum"]) == {"xs", "n", "flag", "sep"}
 
     # 2. Full 20 + 20 = 40 retained inputs, 14 EP classes (>512 checks), default param in nominal,
     #    and Round 2 Python-literal set inside free reasoning catalogue (must stay strict JSON-serializable).

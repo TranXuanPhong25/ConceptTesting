@@ -1,14 +1,17 @@
 """Source-bound CFG/DFG, recorded base inventory and bounded native witnesses."""
 import ast
 import copy
+import time
 
 from coverage.parser import PythonParser
 
 from ..call_builder import entry_function
 from ..cohort import recorded_base_calls
+from ..common.membership import membership_row
 from ..control_flow.analysis import analyze, control_flow_trace_job
 from ..control_flow.arm import ControlFlowArm
 from ..control_flow.tool_inputs import compact_prompt_prior_inputs
+from ..tool_sampling.ledger import predicate_status
 from src.runtime.artifacts import digest
 from src.runtime.execution import execute
 
@@ -64,6 +67,8 @@ class Evidence:
         self.base_keys.update(self.key(call) for call in self.prior_calls)
         self.prior_reminder, self.prior_summary = compact_prompt_prior_inputs(list(prior))
         self.base_observations = 0
+        self.predicate_checks, self.predicate_seconds = 0, 0
+        self.predicate_results = {}
         # Controller dedup uses every recorded base call; prompt visibility remains separate.
         for record in recorded_base_calls(context.cohort_task['programs']):
             try:
@@ -110,7 +115,7 @@ class Evidence:
             analysis['executable_lines'] = sorted(line for line in parser.statements
                                                   if function.lineno < line <= function.end_lineno)
             coverage = base.get('coverage')
-            analysis['baseline_scope'] = ('recorded_base_and_prior_calls' if self.prior_calls else
+            analysis['baseline_scope'] = ('recorded_base_and_vf3_calls' if self.prior_calls else
                                           'recorded_calls_only; cached aggregate may lack per-input reach')
             analysis['base_inventory_complete'] = self.base_complete[identifier]
             analysis['line_coverage'] = [{'line': line, 'status': 'unknown' if coverage is None else
@@ -147,10 +152,15 @@ class Evidence:
             raise ValueError('call_object_required')
         if 'arguments' in record:
             return self.builder.build(record['arguments'])
-        if any(not isinstance(record.get(field, '{}'), str) or len(record.get(field, '{}')) > 16000
-               for field in ('args', 'kwargs')):
-            raise ValueError('bounded_literal_required')
-        args, kwargs = ast.literal_eval(record['args']), ast.literal_eval(record.get('kwargs', '{}'))
+        literals = {}
+        for field, default in (('args', None), ('kwargs', '{}')):
+            value = record.get(field, default)
+            if isinstance(value, (list, dict)):
+                value = repr(value)
+            if not isinstance(value, str) or len(value) > 16000:
+                raise ValueError('bounded_literal_required')
+            literals[field] = ast.literal_eval(value)
+        args, kwargs = literals['args'], literals['kwargs']
         if not isinstance(args, (tuple, list)) or not isinstance(kwargs, dict):
             raise ValueError('invalid_args_kwargs')
         bound = self.builder.signature.bind(*args, **kwargs)
@@ -199,6 +209,39 @@ class Evidence:
             self.base_observations += 1
             self.base_receipts.append({'program_id': program['id'], 'call': call, **result})
         return result
+
+    def scenario(self, obligation, call, observation=None, *, base=False):
+        if obligation['predicate_status'] != 'supported':
+            return None, obligation.get('predicate_error', 'unsupported_predicate')
+        predicate_key = (obligation['predicate'], self.key(call))
+        if predicate_key not in self.predicate_results:
+            if self.predicate_checks >= 512 or self.predicate_seconds >= 5:
+                return None, 'predicate_budget_exhausted'
+            self.predicate_checks += 1
+            started = time.monotonic()
+            self.predicate_results[predicate_key] = predicate_status(obligation['predicate'], self.arguments(call))
+            self.predicate_seconds += time.monotonic() - started
+        status, detail = self.predicate_results[predicate_key]
+        if status == 'false':
+            return False, None
+        if status != 'true':
+            return None, detail or status
+        if observation is None and base:
+            observation = self.observe(self.by_id[obligation['program_id']], call, base=True)
+        if observation is None or observation.get('domain') != 'valid' or 'coverage' not in observation:
+            return None, 'missing_valid_site_trace'
+        if obligation['line'] in observation['coverage'].get('lines', []):
+            return True, None
+        if observation.get('status') != 'executed':
+            return None, 'partial_trace_cannot_prove_miss'
+        return False, None
+
+    def base_membership(self, obligation):
+        identifier = obligation['program_id']
+        rows = self.base_records[identifier]
+        outcomes = [self.scenario(obligation, row['call'], base=True) for row in rows]
+        return membership_row(obligation['id'], outcomes, [row['index'] for row in rows],
+                              checkable=self.base_complete[identifier])
 
     def targets(self):
         selected = []

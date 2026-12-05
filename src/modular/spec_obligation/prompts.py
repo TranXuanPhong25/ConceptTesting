@@ -27,15 +27,10 @@ Every semantic obligation binds an EXACT program_id and executable original line
 verbatim from the specification; explain the operation's possible mismatch, activation relation,
 construction instruction and a correct-use counterexample. A hypothesis is not a confirmed bug.
 Return data only; no expected outputs, assertions, executable Python, st.* calls or imports.
-Optional predicate is a Python boolean expression over the function parameters.
-Review it yourself against the specification, scenario and supplied source. Before returning an input
-bound to an obligation, check that its arguments satisfy the predicate and scenario. Use the recorded
-base inputs and prior inputs to judge which scenarios still need distinct controls or contrasts.
-In the construct response, give predicate_review feedback for each supplied obligation and explain
-how the returned inputs address any issue in its predicate or draft inputs.
-Native feedback reports code coverage and domain validity.
-Use an empty predicate when the scenario is best expressed by its description and construction instruction.
+Optional predicate is a Python boolean expression over the function parameters. Use comparisons, and/or/not, len/sum/min/max/abs, distinct_count, and guarded indexing. Use an empty predicate when unsupported.
 Predicates describe input scenarios, never claim transformed local state from inputs alone.
+An unsupported predicate still permits direct construction from the scenario/instruction; its
+semantic membership remains unknown. Do not drop useful direct attempts because metadata is uncertain.
 Optional strategies maps ALL signature parameters in signature order to JSON descriptors:
 {kind:"int",min:0,max:5}, {kind:"bool"}, {kind:"float",min:0,max:1},
 {kind:"str",alphabet:"ab",min_size:0,max_size:5},
@@ -71,25 +66,15 @@ def saved_messages(context, evidence, phase, input_budget):
         raise ValueError('frozen_request_task_mismatch')
     for row in payload['programs']:
         program = evidence.by_id.get(row['program_id'])
-        if (program is None
-                or row.get('source_sha256') not in (None, evidence.analyses[row['program_id']]['source_sha256'])
+        if (program is None or row['source_sha256'] != evidence.analyses[row['program_id']]['source_sha256']
                 or row['numbered_source'] != '\n'.join(f'{i}: {line}' for i, line in enumerate(program['code'].splitlines(), 1))):
             raise ValueError('frozen_request_source_mismatch')
     return request
 
 
-PREDICATE_REVIEW = (
-    'For each supplied obligation, return one predicate_review record with its obligation_id and concise feedback. '
-    'Check the predicate against the specification and draft_inputs. Explain any issue and the correction '
-    'reflected in the returned inputs, or explain why the draft already satisfies the intended scenario.'
-)
-
 CONSTRUCT_CONTRACT = ('Return JSON {"inputs":[{"arguments":{"EXACT parameter name":"JSON value"},'
-                      '"obligation_id":"O1 or null"}],'
-                      '"predicate_review":[{"obligation_id":"supplied ID","feedback":"review and correction"}]}. '
-                      'Generate inputs up to input_budget. '
-                      'Exercise selected structural targets AND missing semantic obligations when both are supplied. '
-                      + PREDICATE_REVIEW)
+                      '"obligation_id":"O1 or null"}]}. Inputs only, up to input_budget. '
+                      'Exercise selected structural targets AND missing semantic obligations when both are supplied.')
 
 TARGET_PROPOSE = (
     'Return one JSON object with "inputs" FIRST, then "obligations". Start with concrete inputs '
@@ -116,8 +101,7 @@ IMPLEMENTATION_RISK_NOTE = (
 
 TARGET_CONSTRUCT = (
     'Return only {"inputs":[{"arguments":{"EXACT parameter name":"JSON value"},'
-    '"target_id":"supplied ID or null","obligation_id":"supplied ID or null"}],'
-    '"predicate_review":[{"obligation_id":"supplied ID","feedback":"review and correction"}]}. '
+    '"target_id":"supplied ID or null","obligation_id":"supplied ID or null"}]}. '
     'First construct a novel input for each feasible missed or untried target. Keep earlier guards '
     'satisfied while changing the condition at the missing edge. Check the requested destination '
     'against the numbered source. Treat an unknown trace as inconclusive. Then spend remaining slots '
@@ -127,7 +111,7 @@ TARGET_CONSTRUCT = (
     'Vary one requirement while satisfying the others so a difference can reach the return. '
     'A case a validator should reject may still be inside the trusted input contract. '
     'Bind only to IDs in this request, using JSON null for an unbound label. Keep inputs distinct, within input_budget '
-    'and within the trusted contract. ' + PREDICATE_REVIEW)
+    'and within the trusted contract.')
 
 
 OBLIGATION_LIMIT = 6
@@ -154,8 +138,9 @@ def compact_analysis(payload):
         if row['program_id'] not in owners:
             payload['analysis'].remove(row)
             return True
-    if any(row.keys() - {'program_id'} for row in payload['analysis']):
-        payload['analysis'] = [{'program_id': row['program_id']} for row in payload['analysis']]
+    if any(row.keys() - {'program_id', 'source_sha256'} for row in payload['analysis']):
+        payload['analysis'] = [{'program_id': row['program_id'], 'source_sha256': row['source_sha256']}
+                               for row in payload['analysis']]
         return True
     return False
 
@@ -166,10 +151,6 @@ def trim_feedback_inputs(payload):
         if 'input' in row:
             del row['input']
             return True
-    drafts = payload.get('draft_inputs', [])
-    if drafts:
-        payload['draft_inputs'] = drafts[:len(drafts) // 2]
-        return True
     return False
 
 
@@ -216,19 +197,18 @@ def propose_retry_messages(context, proposal_request, error):
     return fit_request(context, payload, protect_owners=True, system=proposal_request[0]['content'])
 
 
-def repair_construct(context, proposal_request, draft, error, seed_feedback=None, draft_inputs=()):
+def repair_construct(context, proposal_request, draft, error, seed_feedback=None):
     if error == 'response_size_limit' or not draft.strip():
         return None
     payload = json.loads(proposal_request[-1]['content'])
     payload['phase'] = 'construct'
-    payload['draft_inputs'] = list(draft_inputs)
     contract = CONSTRUCT_CONTRACT
     if seed_feedback is not None and payload['coverage_targets']:
         payload['seed_feedback'] = [row.copy() for row in seed_feedback]
         contract = TARGET_CONSTRUCT
     payload['response_contract'] = contract + (
         f' The previous proposal failed to parse ({error}). Convert useful construction ideas into concrete'
-        ' arguments and check them against the given specification, signature and contract.')
+        ' arguments and check them against the given specification, signature and contract. Return inputs only.')
     history = [{'role': 'user', 'content':
         'Revise this previous input-generation proposal using the current task and feedback supplied next.'},
         {'role': 'assistant', 'content': draft}]
@@ -245,13 +225,12 @@ def messages(
     input_budget=20,
     failed_proposal=None,
     seed_feedback=None,
-    draft_inputs=(),
 ):
     replay = saved_messages(context, evidence, phase, input_budget)
     if replay is not None:
         return replay
     if failed_proposal is not None:
-        repaired = repair_construct(context, *failed_proposal, seed_feedback=seed_feedback, draft_inputs=draft_inputs)
+        repaired = repair_construct(context, *failed_proposal, seed_feedback=seed_feedback)
         if repaired is not None:
             return repaired
     programs = []
@@ -259,9 +238,9 @@ def messages(
     for program in evidence.programs:
         identifier = program['id']
         analysis = evidence.analyses[identifier]
-        programs.append({'program_id': identifier,
+        programs.append({'program_id': identifier, 'source_sha256': analysis['source_sha256'],
             'numbered_source': '\n'.join(f'{i}: {line}' for i, line in enumerate(program['code'].splitlines(), 1))})
-        analyses.append({key: value for key, value in analysis.items() if key not in ('targets', 'source_sha256')})
+        analyses.append({key: value for key, value in analysis.items() if key != 'targets'})
     if phase == 'propose':
         response_contract = ('Return JSON {"obligations":[{program_id,line,requirement,pattern,scenario,instruction,'
                              'counterexample,predicate,strategies}],"inputs":[]}. '
@@ -279,38 +258,31 @@ def messages(
         if phase == 'construct'
         else list(obligations)
     )
-    prompt_targets = [{key: value for key, value in row.items() if key != 'source_sha256'} for row in targets]
     contract = context.metadata.get('contract')
     payload = {'phase': phase, 'mode': 'coverage_and_spec',
         'response_contract': response_contract, 'specification': context.task['prompt'],
         'contract': contract,
         'parameter_names': list(evidence.builder.signature.parameters), 'input_budget': input_budget,
-        'programs': programs.copy(), 'analysis': analyses.copy(), 'coverage_targets': list(prompt_targets),
+        'programs': programs.copy(), 'analysis': analyses.copy(), 'coverage_targets': list(targets),
         'obligations': prompt_obligations, 'soft_examples': SOFT_EXAMPLES}
     if not contract or not contract.strip():
         del payload['contract']
     if seed_feedback is not None:
         payload['seed_feedback'] = [row.copy() for row in seed_feedback]
-    if phase == 'construct':
-        payload['draft_inputs'] = list(draft_inputs)
-    payload['base_inputs_do_not_repeat'] = [
-        {key: row[key] for key in ('args', 'kwargs')} for row in evidence.base_reminder()
-    ]
+    payload['base_inputs_do_not_repeat'] = evidence.base_reminder()
     if evidence.prior_summary['total_prior_inputs']:
-        payload['prior_stage_summary'] = {
-            key: count for key, count in evidence.prior_summary.items() if key != 'by_source_stage'
-        }
-        payload['response_contract'] += (' The baseline coverage includes the prior inputs. Use the remaining gaps '
-                                         'and choose scenarios beyond the prior calls.')
+        payload['prior_stage_summary'] = evidence.prior_summary
+        payload['response_contract'] += (' The baseline coverage includes VF3 inputs. Use the remaining gaps and '
+                                         'choose scenarios beyond the earlier VF3 calls.')
     request = fit_request(context, payload, protect_owners=phase == 'construct')
-    if not prompt_targets or phase != 'propose':
+    if not targets or phase != 'propose':
         return request
     # Keep the original v1 proposal scope before budgeting the seed instructions.
     if not request or not payload['coverage_targets']:
-        owners = {t['program_id'] for t in prompt_targets}
+        owners = {t['program_id'] for t in targets}
         payload['programs'] = [p for p in programs if p['program_id'] in owners]
         payload['analysis'] = [a for a in analyses if a['program_id'] in owners]
-        payload['coverage_targets'] = list(prompt_targets)
+        payload['coverage_targets'] = list(targets)
     payload['response_contract'] = TARGET_PROPOSE_CONTRACT
     payload['coverage_targets'] = [
         {**t, 'base_trace_gap': unobserved_step(t, evidence.by_id[t['program_id']]['base'].get('coverage'))}

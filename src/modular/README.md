@@ -106,7 +106,9 @@ final/.venv/bin/python -m src.modular.run --mode run \
 ```
 
 Transport đọc configuration từ environment hoặc private env file hiện có.
-`--mode replay` là default và chỉ đọc artifacts của một run khớp source/settings.
+`--mode replay` là default và tổng hợp verdict từ `tasks/*/result.json` đã lưu.
+Không cần runtime snapshot, request, model, API key hoặc source/settings của run cũ.
+Thiếu result của task được yêu cầu thì báo thiếu artifact, không chạy bù.
 CLI không còn các option concept/V11 hoặc legacy adapter.
 
 ## Testing arms EP/BVA/DT
@@ -161,13 +163,14 @@ không sửa notebook hoặc cài decoder. Mỗi lượt có budget cố định
 tự audit bổ sung input mới, đưa trần tổng lên 40 input mỗi task mỗi arm.
 Input xác định trùng cohort base_input_keys hoặc input đã retained bị loại trước coverage/quota.
 Plain vẫn20inputs. VF4 đã retired15/11/2026; implementation không còn trong active source.
-Từ 30/11/2026, generation không đo hoặc gửi feedback membership vào model.
-Lượt hai nhận catalogue lượt đầu, input đã giữ và context ban đầu để tự tìm
-blind spot; catalogue lượt đầu được giữ nguyên cho reporting. Không tạo mới
-`round_0_feedback.json` hoặc `round_1_feedback.json`. Tên call `_feedback` vẫn
-giữ để đọc checkpoint cũ. Coverage catalogue tiếp tục đo sau oracle trên input
-đã được reference chấp nhận; predicate lỗi hoặc unsupported vẫn ghi `unknown`.
-Runtime và artifact của các run lịch sử giữ nguyên.
+Theo yêu cầu rollback ngày 03/12/2026, generation đã khôi phục feedback/hit từ
+runtime của run GLM HumanEval `233ea45e` được dùng trong khóa luận. Sau lượt đầu,
+EP/BVA và DT đo membership trước oracle, ghi `round_0_feedback.json` và gửi
+`missed_targets`, `unknown_targets`, lỗi metadata sang lượt hai. Sau lượt hai
+ghi `round_1_feedback.json`. Catalogue lượt đầu được giữ nguyên; reporting sau
+oracle vẫn đo trên input được reference chấp nhận. Predicate lỗi hoặc không hỗ
+trợ ghi `unknown`. Snapshot nguồn và artifact lịch sử không bị sửa; provenance
+và các khác biệt I/O nằm trong `final/review/hit_rollback_20261203/manifest.json`.
 
 VF3 argument schema dùng annotation hiện có: integer±2^32, list<=30items,
 string<=1000characters; kiểu chưa hỗ trợ dùng generic JSON và validation sau decode.
@@ -324,3 +327,41 @@ workspace hiện có thể có reference mới, nên comparison tiếp cần pin
 Catalogue reflection (`ep_bva_reflection`, `decision_table_reflection`) dùng2calls/task và cùng final input budget: catalogue + public rationale + initial inputs ở lượt1; exact history + checklist bắt buộc theo slides ở lượt2,chỉ output final inputs. Không tool/oraclefeedback trước freeze;metadata thiếu/sai không block validinputs. Semantic compliance chưa được kiểm chứng độc lập. [Nguồn và giới hạn](../../../research/catalogue-reflection-2026-11-17/README.md). `scripts/prepare_catalogue_reflection.py` chỉ prepare full157snapshot; chỉ launch khi user yêu cầu. Recovery giữ calls/attempts cũ và không import parsedinputs sai.
 
 `ep_bva_catalogue_then_inputs` và `decision_table_catalogue_then_inputs` tách design và instantiation: lượt1 chỉ catalogue + public rationale; lượt2 nhận nguyên history để sinh final inputs theo weak EP + normal BVA hoặc DT cơ bản. Không V2 fault hypotheses/soft examples hay tự review suite cũ. Accidental inputs ở lượt1 bị bỏ, chỉ lượt2 đi qua decoder/CallBuilder/domain/oracle hiện có. Hai calls/task/arm, final budget không tăng; catalogue sai chỉ diagnostic, semantic compliance chưa được kiểm chứng.
+
+## Naive HumanEval GLM sinh đủ quota input — 04Dec2026
+
+`src.scripts.run_matched_plain` ở các run chuẩn bị mới sinh bổ sung tới khi mỗi
+task đủ quota input duy nhất trước oracle. Mỗi request giữ full spec, mã PUT,
+contract, base tests và danh sách input đã giữ; yêu cầu **exactly** số còn thiếu.
+Chỉ đếm input hợp lệ theo chữ ký, khác base tests và không trùng input đã có.
+Oracle vẫn chạy sau khi toàn bộ generation đã freeze, nên số input qua oracle
+có thể thấp hơn quota. Không dùng kết quả oracle/PUT để quyết định sinh bù.
+
+Mỗi lượt có checkpoint riêng; resume không gọi lại lượt đã có response. Ba lượt
+liên tiếp không thêm input mới làm task dừng `quota_not_reached`, run chưa hoàn
+tất và chưa evaluation. Nếu full prompt kèm input đã giữ vượt context budget,
+runner dừng, không tự cắt spec/PUT/contract. Số call và tổng token tăng theo số
+lượt, không còn cùng budget với Naive một lượt.
+
+Để chuẩn bị output mới từ input/call checkpoint của run một lượt đã chấm:
+
+```bash
+final/.venv/bin/python -m src.scripts.run_matched_plain \
+  src/results/naive_glm_he_fill_quota_prepared_20261204 --prepare \
+  --source src/results/4x4Strat/vf3_control_flow_he-py_233ea45e-4f9a-47ef-9a99-b0d9476bd56d \
+  --baseline src/results/4x4Strat/plain_he-py_8c348def-4fbc-4ccd-a2d8-5523ff839805_recovered \
+  --continue-from src/results/naive_glm_he_matched_llm_inputs_20261203_220706
+```
+
+Lệnh `--prepare` không gọi model hoặc chấm PUT. Output mới chỉ kế thừa call và
+input lượt đầu, không nhập kết quả oracle/evaluation cũ. Run lịch sử không có
+`generation_policy` vẫn giữ hành vi một call/task. Xem `config_snapshot.json`,
+`input_quotas.json`, `tasks/*/quota_progress.json` và `REPORT.md`; usage của
+continuation tách phần kế thừa và phần token mới.
+
+Khi người dùng cho phép chấm phần đã sinh dù còn thiếu quota, dùng
+`final/.venv/bin/python -m src.scripts.run_matched_plain <output> --evaluate-only`.
+Chế độ này chỉ đọc round/input checkpoint, không tạo model hoặc nạp API key;
+giữ cả task rỗng trong mẫu số, ghi phần thiếu và authorization trong
+`evaluation_scope.json`. `complete` lúc này là đủ evaluation task, không xác
+nhận đủ quota generation. Không sửa round và không gọi sinh bù theo oracle.

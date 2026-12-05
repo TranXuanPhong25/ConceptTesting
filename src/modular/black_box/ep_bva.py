@@ -49,7 +49,7 @@ class EmptyObject(Schema):
     """Strict empty object used when no other parameters exist."""
 
 
-class MeasuredEquivalenceClass(Schema):
+class HybridMeasuredClass(Schema):
     """Minimal measurable equivalence class without redundant description prose."""
 
     id: str = Field(min_length=2, max_length=16, pattern=r"^E[0-9]+$")
@@ -83,14 +83,14 @@ def _build_boundary_type(parameter_names, annotations, type_map):
             name: (type_map.get(annotations.get(name), JsonValue) | None, None)
             for name in parameter_names
         }
-        context_model = create_model("BoundaryContext", __base__=Schema, **context_fields)
+        context_model = create_model("HybridBoundaryContext", __base__=Schema, **context_fields)
         param_type = Literal[parameter_names]
     else:
         context_model = EmptyObject
         param_type = str
 
     numeric_branch = create_model(
-        "NumericBoundary",
+        "HybridNumericBoundary",
         __base__=Schema,
         id=(str, Field(min_length=2, max_length=16, pattern=r"^B[0-9]+$")),
         parameter=(param_type, ...),
@@ -102,7 +102,7 @@ def _build_boundary_type(parameter_names, annotations, type_map):
         context=(context_model, ...),
     )
     count_branch = create_model(
-        "CountBoundary",
+        "HybridCountBoundary",
         __base__=Schema,
         id=(str, Field(min_length=2, max_length=16, pattern=r"^B[0-9]+$")),
         parameter=(param_type, ...),
@@ -114,7 +114,7 @@ def _build_boundary_type(parameter_names, annotations, type_map):
         context=(context_model, ...),
     )
     discrete_branch = create_model(
-        "DiscreteBoundary",
+        "HybridDiscreteBoundary",
         __base__=Schema,
         id=(str, Field(min_length=2, max_length=16, pattern=r"^B[0-9]+$")),
         parameter=(param_type, ...),
@@ -159,16 +159,16 @@ class EpBvaArm(StructuredCatalogueArm):
         applicable_fields = {
             "status": (Literal["applicable"], ...),
             "nominal": (arguments_model, ...),
-            "classes": (list[MeasuredEquivalenceClass], Field(min_length=1)),
+            "classes": (list[HybridMeasuredClass], Field(min_length=1)),
             "boundaries": (list[boundary_type], Field(min_length=1)),
         }
         non_applicable = create_model(
-            "NonApplicableBoundaryCatalogue",
+            "NonApplicableHybridCatalogue",
             __base__=Schema,
             status=(Literal["not_applicable", "unresolved"], ...),
             reason=(str, Field(min_length=1, max_length=400)),
         )
-        applicable = create_model("ApplicableBoundaryCatalogue", __base__=Schema, **applicable_fields)
+        applicable = create_model("ApplicableHybridCatalogue", __base__=Schema, **applicable_fields)
         return Union[applicable, non_applicable]
 
     def normalize_catalogue(
@@ -215,3 +215,6 @@ class EpBvaArm(StructuredCatalogueArm):
                 for row in catalogue.get("boundaries", []) if isinstance(row, dict) and "id" in row
             ],
         }
+
+
+MeasuredEquivalenceClass = HybridMeasuredClass
