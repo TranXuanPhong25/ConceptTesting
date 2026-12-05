@@ -41,7 +41,7 @@ def test_source_budget_excludes_hypothesis_tail_and_validates_counts():
         llm_inputs(vf3, cf)
 
 
-@pytest.mark.parametrize('filling', [False, True])
+@pytest.mark.parametrize('filling', [False, True, 'stalled'])
 def test_run_uses_frozen_prompt_and_resumes_without_new_calls(tmp_path, monkeypatch, filling):
     task = {'task_id': 'HumanEval/0', 'entry_point': 'f', 'prompt': 'def f(x):\n    pass\n'}
     request = quota_request({'messages': [
@@ -72,7 +72,7 @@ def test_run_uses_frozen_prompt_and_resumes_without_new_calls(tmp_path, monkeypa
 
         def complete(self, task_number, name, **kwargs):
             requests.append(kwargs)
-            inputs = [{'arguments': {'x': x}} for x in (range(1, 4) if filling else [1])]
+            inputs = [{'arguments': {'x': x}} for x in (range(1, 4) if filling is True else [1])]
             return ModelResponse(text=json.dumps({'inputs': inputs}), finish_reason='stop', usage={})
 
     class Model:
@@ -97,12 +97,14 @@ def test_run_uses_frozen_prompt_and_resumes_without_new_calls(tmp_path, monkeypa
     monkeypatch.setattr(runner.DatasetLoader, 'load_reference_programs', lambda _: None)
     monkeypatch.setattr(runner, 'evaluate_stage', evaluate)
     runner.run(tmp_path)
-    expected = runner.fill_request(request, 3, [], 0) if filling else request
-    assert requests == [expected]
-    assert read(tmp_path / 'result_digest.json')['diagnostics']['unique_input_shortfall'] == (0 if filling else 2)
+    expected = [runner.fill_request(request, 3, [], 0)] if filling else [request]
+    if filling == 'stalled':
+        expected += [runner.fill_request(request, 2, [{'args': '(1,)', 'kwargs': '{}'}], i) for i in (1, 2, 3)]
+    assert requests == expected
+    assert read(tmp_path / 'result_digest.json')['diagnostics']['unique_input_shortfall'] == (0 if filling is True else 2)
     assert read(tmp_path / 'status.json')['state'] == 'complete'
     runner.run(tmp_path)
-    assert requests == [expected]
+    assert requests == expected
 
 
 def fill_context(tmp_path, calls, quota=3):
@@ -169,14 +171,14 @@ def test_fill_resumes_after_error_without_repeating_completed_round(tmp_path):
 
 def test_fill_stops_without_false_completion_after_three_stalled_rounds(tmp_path):
     context = fill_context(tmp_path, SequenceCalls([[1], [1], [1], [1]]))
-    with pytest.raises(RuntimeError, match='3 consecutive rounds'):
-        runner.FillQuotaGenerator().generate(context)
+    result = runner.FillQuotaGenerator().generate(context)
+    assert result['arms']['plain']['status'] == 'quota_not_reached'
+    assert [row['args'] for row in result['arms']['plain']['inputs']] == ['(1,)']
     assert read(tmp_path / 'tasks/0/quota_progress.json')['status'] == 'quota_not_reached'
     assert not (tmp_path / 'tasks/0/inputs.json').exists()
     assert len(context.calls.requests) == 4
     context.calls = SequenceCalls([])
-    with pytest.raises(RuntimeError, match='3 consecutive rounds'):
-        runner.FillQuotaGenerator().generate(context)
+    assert runner.FillQuotaGenerator().generate(context) == result
     assert context.calls.requests == []
 
 

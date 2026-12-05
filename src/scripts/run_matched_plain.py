@@ -134,10 +134,8 @@ class FillQuotaGenerator:
                 return {'task_id': context.task['task_id'], 'arms': {
                     'plain': {'inputs': inputs, 'rejected': rejected, 'rounds': rounds, 'status': 'quota_reached'}}}
             if no_progress == NO_PROGRESS_LIMIT:
-                if self.saved_only:
-                    break
-                raise RuntimeError(f"{context.task['task_id']}: quota {len(inputs)}/{quota}; "
-                                   f'{NO_PROGRESS_LIMIT} consecutive rounds without new inputs')
+                return {'task_id': context.task['task_id'], 'arms': {
+                    'plain': {'inputs': inputs, 'rejected': rejected, 'rounds': rounds, 'status': 'quota_not_reached'}}}
         if self.saved_only:
             if not rounds:
                 raise FileNotFoundError(f"No saved generation rounds for {context.task['task_id']}")
@@ -146,11 +144,11 @@ class FillQuotaGenerator:
         raise RuntimeError('Input quota not reached within bounded rounds')
 
 
-def saved_detections(directory, representatives):
+def saved_detections(directory, representatives, task_count=164):
     found = set()
     paths = list(directory.glob('tasks/*/result.json'))
-    if len(paths) != 164:
-        raise ValueError('Comparison source requires all 164 saved task results')
+    if len(paths) != task_count:
+        raise ValueError(f'Comparison source requires all {task_count} saved task results')
     for path in paths:
         row = read(path)
         found.update((row['task_id'], str(pid)) for arm in row.get('arms', {}).values()
@@ -167,7 +165,7 @@ def recover_saved(source, output):
         raise ValueError('Recovery requires a saved fill-quota run')
     config.update(output_directory=str(output), continued_from=str(source), recovered_from=str(source),
                   inherited_usage=call_usage(source))
-    tasks, metadata = DatasetLoader('he-py').load_pipeline_inputs()
+    tasks, metadata = DatasetLoader(config.get('dataset', 'he-py')).load_pipeline_inputs()
     cohort = {t['task_id']: t for t in read(source / 'cohort.json')['tasks']}
     quotas = read(source / 'input_quotas.json')
     settings = PipelineSettings.from_snapshot(config['settings'])
@@ -228,18 +226,27 @@ def prepare(source, baseline, output, *, continue_from=None):
     if any(output == path or path in output.parents for path in sources):
         raise ValueError('Use a new output outside source runs')
     original = read(source / 'config_snapshot.json')
-    if original['dataset'] != 'he-py' or original['model_name'] not in ('z-ai/glm-5.3-flash', 'qwen3.5-27b-awq'):
-        raise ValueError('This experiment is scoped to HumanEval GLM/Qwen')
+    dataset_name = original['dataset']
+    if dataset_name not in ('he-py', 'mbpp-py') or original['model_name'] not in ('z-ai/glm-5.3-flash', 'qwen3.5-27b-awq'):
+        raise ValueError('Expected HumanEval or MBPP+ with GLM/Qwen')
     backend = 'qwen' if original['model_name'] == 'qwen3.5-27b-awq' else 'openrouter'
-    settings = PipelineSettings.from_snapshot(read(baseline / 'modular_manifest.json')['settings'])
+    baseline_settings = PipelineSettings.from_snapshot(read(baseline / 'modular_manifest.json')['settings'])
+    settings = baseline_settings
     raw = read(Path(original['source_cohort']))
     cleaned, mapping = deduplicate_cohort(raw)
     representatives = {(t['task_id'], str(p['id'])) for t in cleaned['tasks']
                        for p in t['programs'] if p['base']['status'] == 'pass'}
     cohort = {t['task_id']: t for t in raw['tasks']}
-    tasks, metadata = DatasetLoader('he-py').load_pipeline_inputs()
+    tasks, metadata = DatasetLoader(dataset_name).load_pipeline_inputs()
+    contract_sha256 = None
+    if dataset_name == 'mbpp-py':
+        contract_path = ROOT / 'src/data/benchmarks/mbppplus_v0.2.0_contracts.json'
+        if not all(metadata[t['task_id']]['contract'].strip() for t in tasks):
+            raise ValueError('FullQuota MBPP+ requires the pinned contract for every task')
+        import hashlib
+        contract_sha256 = hashlib.sha256(contract_path.read_bytes()).hexdigest()
     if set(cohort) != {t['task_id'] for t in tasks}:
-        raise ValueError('Source cohort does not cover HumanEval')
+        raise ValueError(f'Source cohort does not cover {dataset_name}')
     plans, quotas = {}, {}
 
     class OfflineCalls:
@@ -249,7 +256,7 @@ def prepare(source, baseline, output, *, continue_from=None):
     for task in tasks:
         task_id = task['task_id']
         context = TaskContext(task, metadata[task_id], ArtifactStore(baseline, read_only=True),
-                              settings, calls=OfflineCalls(), cohort_task=cohort[task_id])
+                              baseline_settings, calls=OfflineCalls(), cohort_task=cohort[task_id])
         vf3 = read(source / f'vf3/{context.task_directory}/inputs.json')
         cf = read(source / f'control_flow/{context.task_directory}/inputs.json')
         if not cohort[task_id]['base_pass']:
@@ -273,19 +280,26 @@ def prepare(source, baseline, output, *, continue_from=None):
         quotas[task_id] = {'input_budget': quota, 'llm_records': len(rows),
                            'hypothesis_records_excluded': cf['arms'][REPAIRED_OBLIGATION_ARM_NAME]['hypothesis_input_count'],
                            'visible_put_ids': packet['visible_put_ids']}
-    ct = saved_detections(source / 'vf3', representatives) | saved_detections(source / 'control_flow', representatives)
-    naive = saved_detections(baseline, representatives)
-    if backend == 'qwen':
+    task_count = len(tasks)
+    if dataset_name == 'mbpp-py':
+        ct = saved_detections(source / 'evaluation', representatives, task_count)
+    else:
+        ct = saved_detections(source / 'vf3', representatives, task_count) | saved_detections(
+            source / 'control_flow', representatives, task_count)
+    naive = saved_detections(baseline, representatives, task_count)
+    if 'settings' in original:
+        settings = PipelineSettings.from_snapshot(original['settings'])
+    elif backend == 'qwen':
         settings = PipelineSettings(
             input_budget=original['inputs_per_task'], input_tokens=original['completion_tokens'],
             context_tokens=original['context_tokens'], input_temperature=original['temperature'],
             input_seed=original['seed'], reference_seed=original['reference_seed'],
             timeout_seconds=original['timeout_seconds'], scorer=original['scorer'])
-        for request in plans.values():
-            request['max_tokens'] = settings.input_tokens
-            request['temperature'] = settings.input_temperature
+    for request in plans.values():
+        request['max_tokens'] = settings.input_tokens
+        request['temperature'] = settings.input_temperature
     config = {
-        'dataset': 'he-py', 'model_backend': backend, 'model_name': original['model_name'],
+        'dataset': dataset_name, 'model_backend': backend, 'model_name': original['model_name'],
         'provider': 'vllm_local' if backend == 'qwen' else 'relace',
         'reasoning_effort': None if backend == 'qwen' else 'high', 'source_run': str(source),
         'baseline_run': str(baseline), 'source_cohort': original['source_cohort'],
@@ -304,6 +318,14 @@ def prepare(source, baseline, output, *, continue_from=None):
         'naive_20_detected': len(naive), 'concepttesting_detected': len(ct),
         'comparison_limitation': 'Unique novel typed inputs matched before oracle; calls/tokens and Hypothesis support are not matched.',
     }
+    if contract_sha256:
+        config.update(contract_sha256=contract_sha256,
+                      contract_policy='Pinned MBPP+ v0.2.0 contract in generation prompt, input validation and oracle')
+    if dataset_name == 'mbpp-py':
+        import hashlib
+        config.update(source_cohort_sha256=hashlib.sha256(Path(original['source_cohort']).read_bytes()).hexdigest(),
+                      runner_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+                      authorization='User: run Naive LLM FullQuota Qwen and GLM on MBPP+ with pinned contract, using HumanEval FullQuota quota policy')
     if continue_from:
         previous = read(continue_from / 'config_snapshot.json')
         if (previous['source_run'] != str(source) or previous['baseline_run'] != str(baseline) or
@@ -358,7 +380,7 @@ def write_report(output):
          if result else f"Kết quả PUT pending; trạng thái {status['state']}, pha {status['phase']}."),
         'Chỉ cân bằng quota input LLM trước oracle theo từng task; số input thực tế, input qua oracle, '
         'calls và tokens có thể khác. ConceptTesting toàn bộ còn có Hypothesis; chưa cô lập hiệu ứng concept.',
-        f"HumanEval {config['model_name']}: {config['task_count']} task, {config['source_put_count']} PUT phân biệt AST, {count} PUT base-pass. "
+        f"{config['dataset']} {config['model_name']}: {config['task_count']} task, {config['source_put_count']} PUT phân biệt AST, {count} PUT base-pass. "
         f"Prompt giữ đủ {config['prompt_base_pass_put_count']} PUT base-pass raw như Naive cũ.",
         f"Quota {config['target_input_count']} input duy nhất trước oracle; mỗi task "
         f"{min(q['input_budget'] for q in quotas.values())}–{max(q['input_budget'] for q in quotas.values())} input. "
@@ -431,7 +453,12 @@ def run(output, *, evaluate_only=False):
                 model = create_model(backend=backend, model_name=config['model_name'], context=settings.context_tokens)
                 save(output / 'endpoint_readiness.json', model.check_endpoint())
                 calls = RecordedModelCalls(model, store)
-            dataset = DatasetLoader('he-py')
+            dataset = DatasetLoader(config.get('dataset', 'he-py'))
+            if config.get('contract_sha256'):
+                import hashlib
+                contract_path = ROOT / 'src/data/benchmarks/mbppplus_v0.2.0_contracts.json'
+                if hashlib.sha256(contract_path.read_bytes()).hexdigest() != config['contract_sha256']:
+                    raise ValueError('Pinned MBPP+ contract changed after FullQuota preparation')
             tasks, metadata = dataset.load_pipeline_inputs()
             cohort = {t['task_id']: t for t in read(output / 'cohort.json')['tasks']}
             contexts = [TaskContext(t, metadata[t['task_id']], store,
@@ -470,7 +497,8 @@ def run(output, *, evaluate_only=False):
                     keys = {bound_call_key(context.call_builder.validate_call(r)) for r in records}
                     base_keys = base_call_keys(context.cohort_task, context.call_builder.signature)
                     if (len(records) > context.settings.input_budget or len(keys) != len(records) or keys & base_keys or
-                            (not evaluate_only and len(records) != context.settings.input_budget)):
+                            (not evaluate_only and len(records) != context.settings.input_budget
+                             and context.inputs['arms']['plain'].get('status') != 'quota_not_reached')):
                         raise ValueError('Evaluation input batch does not satisfy quota/uniqueness policy')
             _, rows = evaluate_stage(output, 'plain', store, contexts, dataset.load_reference_programs(),
                                      output / '.native.lock', workers=config['evaluation_workers'])
