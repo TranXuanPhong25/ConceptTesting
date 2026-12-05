@@ -1,0 +1,27 @@
+% Nguồn: final/out/two_tools_deepseek_iid_20261204/*/result_digest.json và cross_eval_*_on_deepseek_*.
+\begin{table}[!htbp]
+\centering
+\caption{Đối sánh phát hiện PUT có lỗi trên tập DeepSeek V4 Flash độc lập, giữ nguyên mọi mẫu. Mẫu số là số PUT vượt qua bộ kiểm thử cơ sở.}
+\label{tab:deepseek-tools-overall}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrr@{}}
+\toprule
+Benchmark & Phương pháp sinh ca kiểm thử & Phát hiện / Tổng & Tỷ lệ (\%) \\
+\midrule
+HumanEval & ConceptTesting (Qwen) & 110/1.598 & 6,88 \\
+HumanEval & Naive LLM (Qwen) & 62/1.598 & 3,88 \\
+HumanEval & ConceptTesting (GLM) & 149/1.598 & 9,32 \\
+HumanEval & Naive LLM (GLM) & 124/1.598 & 7,76 \\
+HumanEval & CrossHair & 53/1.598 & 3,32 \\
+HumanEval & Pynguin DYNAMOSA & 54/1.598 & 3,38 \\
+\midrule
+MBPP+ & ConceptTesting (Qwen) & 1.064/3.151 & 33,77 \\
+MBPP+ & ConceptTesting (GLM) & 1.104/3.151 & 35,04 \\
+MBPP+ & CrossHair & 606/3.151 & 19,23 \\
+MBPP+ & Pynguin DYNAMOSA & 847/3.151 & 26,88 \\
+\bottomrule
+\end{tabular*}
+\smallskip
+\parbox{\linewidth}{\footnotesize \textit{Ghi chú.} ConceptTesting và Naive LLM áp dụng các ca đã sinh trên Qwen/GLM sang DeepSeek; Naive LLM sinh một lượt tối đa 20 đầu vào mỗi bài. CrossHair và Pynguin DYNAMOSA sinh trực tiếp từ mã DeepSeek. Cùng oracle và giới hạn 8 giây mỗi ca, nhưng ngân sách sinh và số đầu vào khác nhau.}
+\end{table}
