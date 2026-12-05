@@ -1,14 +1,14 @@
 \chapter{Thực nghiệm và đánh giá}
 \label{chap:experiment}
 
-Chương này đánh giá khả năng phát hiện PUT có sai khác của ConceptTesting trên các lời giải đã vượt qua bộ kiểm thử cơ sở. Hai câu hỏi nghiên cứu định hướng toàn bộ quá trình phân tích:
+Chương này đánh giá hiệu quả của bộ kiểm thử do ConceptTesting sinh ra trên các lời giải đã vượt qua bộ kiểm thử cơ sở. Hai câu hỏi nghiên cứu định hướng toàn bộ quá trình phân tích:
 
 \begin{description}
     \item[RQ1.] ConceptTesting cải thiện khả năng phát hiện PUT có sai khác ở mức nào so với bộ kiểm thử cơ sở và các giải pháp đối sánh, đồng thời chỉ số pass@\(k\) thay đổi như thế nào?
-    \item[RQ2.] Từng tiêu chí kiểm thử đóng góp như thế nào tới khả năng phát hiện sai khác của ConceptTesting?
+    \item[RQ2.] Từng tiêu chí kiểm thử ảnh hưởng như thế nào đến hiệu quả của bộ kiểm thử do ConceptTesting sinh ra?
 \end{description}
 
-Câu hỏi RQ1 đánh giá hiệu quả ở mức toàn bộ bộ kiểm thử được tăng cường khi đối chiếu với bộ kiểm thử cơ sở, Naive LLM và các công cụ sinh ca kiểm thử truyền thống Pynguin và CrossHair. Câu hỏi RQ2 đánh giá đóng góp của các tiêu chí kiểm thử được triển khai qua ba pha EP/BVA, DT và ControlFlow về số PUT phát hiện, loại sai khác và phần đóng góp không trùng lặp, đồng thời thực hiện thực nghiệm cắt giảm đầy đủ bảy cấu hình trên benchmark chính HumanEval với GLM.
+Câu hỏi RQ1 đánh giá hiệu quả ở mức toàn bộ bộ kiểm thử được tăng cường khi đối chiếu với bộ kiểm thử cơ sở, Naive LLM và các công cụ sinh ca kiểm thử truyền thống Pynguin và CrossHair. Với RQ2, hiệu quả của bộ kiểm thử được xem xét qua số đầu vào được oracle chấp nhận, số PUT có sai khác được phát hiện, loại sai khác và phần phát hiện không trùng lặp của các tiêu chí được triển khai qua ba pha EP/BVA, DT và ControlFlow. Thực nghiệm cắt giảm đầy đủ bảy cấu hình trên benchmark chính HumanEval với GLM giúp đánh giá ảnh hưởng của việc phối hợp hoặc loại bỏ các pha này.
 
 \section{Thiết kế thực nghiệm}
 \label{sec:experiment-data}
@@ -108,11 +108,13 @@ Công cụ truyền thống & CrossHair và Pynguin DYNAMOSA trên tập Qwen v�
 Các phương pháp tham gia thực nghiệm gồm \textit{ConceptTesting}, \textit{Naive LLM} và hai công cụ truyền thống \textit{CrossHair}, \textit{Pynguin}. Pynguin sử dụng thuật toán \mbox{DYNAMOSA} để tìm kiếm ca kiểm thử trên cả HumanEval và MBPP+.
 \end{sloppypar}
 
-\textbf{ConceptTesting} phối hợp ba pha EP/BVA, DT và ControlFlow theo quy trình Chương~\ref{chap:method}; mỗi mô hình sinh ca kiểm thử trên tập PUT của chính nó.
+\textbf{ConceptTesting} phối hợp ba pha EP/BVA, DT và ControlFlow theo quy trình Chương~\ref{chap:method}.
 
 \textbf{Naive LLM} nhận cùng đặc tả, contract đầu vào \(C_i\), bộ kiểm thử cơ sở và mã PUT như ConceptTesting để yêu cầu mô hình sinh trực tiếp tối đa 20 đầu vào mỗi bài trong một lượt. Phép đối sánh trực tiếp được thực hiện trên cả hai mô hình (Qwen và GLM) ở cả HumanEval và MBPP+, trên cùng tập PUT, cùng oracle và cùng quy tắc đánh giá; ngoài ra thực nghiệm đối chiếu thêm GLM sinh trực tiếp trên tập PUT HumanEval cố định của Qwen để tách ảnh hưởng của mô hình khỏi tập PUT. Với các phản hồi Naive LLM trên MBPP+ sinh sai định dạng, các đầu vào đã sinh được lấy lại thủ công trước khi chuẩn hóa và chạy oracle. Bước này giữ hạn mức tối đa 20 đầu vào mỗi bài và không phát sinh lượt gọi mô hình mới.
 
-\textbf{Naive LLM FullQuota} là cấu hình bổ sung trên HumanEval của cả Qwen và GLM, giữ cách sinh trực tiếp cùng đặc tả, contract, bộ kiểm thử cơ sở và mã PUT, không cung cấp danh mục khái niệm hay dấu vết thực thi. Quota mục tiêu của từng bài bằng số đầu vào LLM phân biệt được giữ trong hợp ba pha ConceptTesting trước oracle, không tính mẫu chỉ do Hypothesis sinh. Mỗi lượt nhận lại các đầu vào đã giữ và được yêu cầu sinh đúng số còn thiếu; các đầu vào sai kiểu, trùng nhau hoặc trùng bộ kiểm thử cơ sở không được cộng vào quota. Quy trình dừng khi đủ quota hoặc sau ba lượt liên tiếp không thêm được đầu vào mới; oracle chỉ chạy sau khi kết thúc sinh, không dùng kết quả oracle hay PUT để yêu cầu sinh bù. Vì vậy, tên FullQuota chỉ hạn mức mục tiêu, không bảo đảm số đầu vào được oracle chấp nhận bằng ConceptTesting. Các hàng Naive LLM không kèm FullQuota tiếp tục chỉ cấu hình một lượt tối đa 20 đầu vào.
+\begin{samepage}
+\textbf{Naive LLM FullQuota} là cấu hình bổ sung trên HumanEval của cả Qwen và GLM, giữ cách sinh trực tiếp cùng đặc tả, contract, bộ kiểm thử cơ sở và mã PUT, không cung cấp danh mục khái niệm hay dấu vết thực thi. Quota mục tiêu của từng bài bằng số đầu vào LLM phân biệt được giữ trong hợp ba pha ConceptTesting trước oracle, không tính mẫu chỉ do Hypothesis sinh. Mỗi lượt nhận lại các đầu vào đã giữ và được yêu cầu sinh đúng số còn thiếu; các đầu vào sai kiểu, trùng nhau hoặc trùng bộ kiểm thử cơ sở không được cộng vào quota. Quy trình dừng khi đủ quota hoặc sau ba lượt liên tiếp không thêm được đầu vào mới; oracle chỉ chạy sau khi kết thúc sinh, không dùng kết quả oracle hay PUT để yêu cầu sinh bù. Vì vậy, tên FullQuota chỉ hạn mức mục tiêu, không bảo đảm số đầu vào được oracle chấp nhận bằng ConceptTesting. Các hàng Naive LLM không kèm FullQuota tiếp tục chỉ cấu hình một lượt tối đa 20 đầu vào.\par
+\end{samepage}
 
 FullQuota của Qwen dùng giới hạn 10.000 token đầu ra và cửa sổ ngữ cảnh 40.128 token mỗi lượt, còn GLM dùng 65.536 và 95.664 token tương ứng; giữ nhiệt độ 0,7, seed sinh 314159, seed oracle 271828, giới hạn 8 giây mỗi ca kiểm thử và quy tắc xác nhận thất bại như các cấu hình đối sánh. Phản hồi đã lưu được giữ khi tiếp tục sinh; các đầu vào hoàn chỉnh trong phản hồi sai định dạng được lấy lại thủ công và không phát sinh lượt gọi mô hình mới.
 
@@ -155,7 +157,7 @@ Cấu hình sinh đặt nhiệt độ lấy mẫu 0,7 và seed 314159 khi nhà c
 
 Trước khi tạo tập ca kiểm thử bổ sung, bước tiền xử lý kiểm tra chữ ký hàm, tiền điều kiện đầu vào (contract) và loại bỏ các lời gọi trùng bộ kiểm thử cơ sở; sau đó, bước oracle chạy chương trình tham chiếu một lượt để xác định đầu ra mong đợi tương ứng cho từng đầu vào hợp lệ. Các ca kiểm thử sau bước oracle được thực thi trên từng PUT trong môi trường cô lập trên Linux với giới hạn 8 giây mỗi ca kiểm thử. Khi lượt thực thi đầu trả sai lệch giá trị đầu ra, phát sinh ngoại lệ hoặc quá thời gian thực thi, bộ thực thi kiểm thử chạy lại đúng ca kiểm thử đó với cùng seed để xác nhận. Một PUT được ghi nhận là có sai khác nếu có ít nhất một ca kiểm thử làm nó thất bại ở cả hai lượt.
 
-Ba loại sai khác gồm \textit{sai lệch giá trị đầu ra} (PUT kết thúc bình thường nhưng trả đầu ra thực tế khác đầu ra mong đợi của chương trình tham chiếu theo quy tắc so sánh từng bài, có xét dung sai số thực khi áp dụng), \textit{ngoại lệ} (PUT dừng do lỗi thực thi trên đầu vào mà chương trình tham chiếu chạy hợp lệ) và \textit{quá thời gian thực thi} (\textit{timeout}) (PUT không hoàn tất trong giới hạn 8 giây của ca kiểm thử). Để phân loại sai khác của từng PUT, bước tổng hợp đọc cặp trạng thái giữa lượt thực thi đầu và lượt xác nhận. Khi nhiều ca kiểm thử cùng phát hiện thất bại trên một PUT, thứ tự ưu tiên lần lượt là hai lượt cùng sai lệch giá trị đầu ra, hai lượt cùng phát sinh ngoại lệ, rồi hai lượt cùng quá thời gian thực thi; trường hợp chỉ có cặp thất bại khác loại được ghi riêng. Các nhóm kết quả trên tập PUT phân biệt của Qwen và GLM đều có ít nhất một cặp cùng loại. Khi một PUT bị cả hai bộ kiểm thử đối sánh phát hiện, bảng giao dùng loại sai khác ghi nhận từ ConceptTesting.
+Ba loại sai khác gồm \textit{sai lệch giá trị đầu ra} (PUT kết thúc bình thường nhưng trả đầu ra thực tế khác đầu ra mong đợi của chương trình tham chiếu theo quy tắc so sánh từng bài, có xét dung sai số thực khi áp dụng), \textit{ngoại lệ} (PUT dừng do lỗi thực thi trên đầu vào mà chương trình tham chiếu chạy hợp lệ) và \textit{quá thời gian thực thi} (\textit{timeout}) (PUT không hoàn tất trong giới hạn 8 giây của ca kiểm thử). Để phân loại sai khác của từng PUT, bước tổng hợp đọc cặp trạng thái giữa lượt thực thi đầu và lượt xác nhận. Khi nhiều ca kiểm thử cùng phát hiện thất bại trên một PUT, thứ tự ưu tiên lần lượt là hai lượt cùng sai lệch giá trị đầu ra, hai lượt cùng phát sinh ngoại lệ, rồi hai lượt cùng quá thời gian thực thi; trường hợp chỉ có cặp thất bại khác loại được ghi riêng. Các nhóm kết quả trên tập PUT phân biệt của Qwen và GLM đều có ít nhất một cặp cùng loại.
 
 Riêng đối sánh CrossHair và Pynguin DYNAMOSA trên DeepSeek, nhóm quá thời gian thực thi hoặc lỗi tài nguyên gộp cả timeout, \texttt{RecursionError} và \texttt{MemoryError}. Mỗi đầu vào chỉ được tính khi cả hai lượt cùng thất bại, kể cả khi loại thất bại khác nhau; mỗi PUT được phân loại theo ca kiểm thử xác nhận có mức ưu tiên cao nhất: sai lệch giá trị đầu ra, ngoại lệ không thuộc lỗi tài nguyên, rồi quá thời gian thực thi hoặc lỗi tài nguyên. Quy tắc này giữ nguyên tổng số PUT phát hiện và tách các trường hợp phụ thuộc giới hạn thực thi khỏi hai nhóm còn lại.
 
@@ -341,7 +343,7 @@ Phân tích các phát hiện riêng cho thấy ưu thế của ConceptTesting k
 
 Mặc dù đạt số phát hiện thấp hơn, CrossHair và Pynguin vẫn phát hiện được một số PUT nằm ngoài tập phát hiện của ConceptTesting. Do đó, ưu thế về số lượng phát hiện không đồng nghĩa với việc ConceptTesting bao hàm toàn bộ khả năng phát hiện của các công cụ đối sánh.
 
-Kết quả trên khẳng định ưu thế của ConceptTesting về khả năng phát hiện sai khác trong phạm vi thực nghiệm. Tuy nhiên, do chưa đối sánh dưới cùng ngân sách tính toán, chưa thể kết luận về hiệu quả sử dụng tài nguyên của các phương pháp. Riêng trên MBPP+, các sai khác phát hiện được vẫn cần được xem xét trong phạm vi miền đầu vào của đặc tả.
+Kết quả trên khẳng định ưu thế của ConceptTesting về khả năng phát hiện sai khác trong phạm vi thực nghiệm. Tuy nhiên, do chưa đối sánh dưới cùng ngân sách tính toán, chưa thể kết luận về hiệu quả sử dụng tài nguyên của các phương pháp.
 
 \input{chapters/c4/benchmark_scores}
 
