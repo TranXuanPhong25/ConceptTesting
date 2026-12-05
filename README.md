@@ -153,6 +153,46 @@ python3 -m src.scripts.prepare_results_upload --output src/results/runs/results-
 
 Đã thử tải file thật từ Drive và xác nhận SHA-256 khớp. Bản gốc trên máy thực nghiệm nằm ở `final/out/results_drive_20261205/concepttesting-results-20261205.zip`. Artifact bổ sung được chép sau khi giải nén các ZIP lịch sử để các verdict mới nhất của đúng run được dùng khi tổng hợp. Bản gốc của các ZIP được giữ nguyên trong bundle.
 
+### Tải từ Drive rồi chấm lại trên DeepSeek ở máy khác
+
+[evaluate_deepseek_from_drive.py](src/scripts/evaluate_deepseek_from_drive.py) tải bundle,
+kiểm kích thước/SHA-256, lấy các bộ input đã được oracle nguồn chấp nhận rồi thực thi
+trên cohort DeepSeek trong bundle. Không gọi model hoặc sinh PUT/input mới. Máy chạy
+cần Linux, Python 3.11, các dependency ở mục cài đặt và `bwrap` tạo được namespace;
+container Vast chặn namespace không chạy được bước chấm này.
+
+```bash
+python -m src.scripts.evaluate_deepseek_from_drive \
+  --dataset mbpp-py --suites mbpp_glm_naive mbpp_glm_ct \
+  --data-root restored --output src/results/deepseek-mbpp-evaluation \
+  --workers 4
+```
+
+Script sẽ hỏi client dán link Google Drive của **file bundle**; có thể truyền thẳng
+`--url 'https://drive.google.com/file/d/FILE_ID/view'`. Đây phải là bundle theo format
+`prepare_results_upload.py`, không phải link folder hoặc một ZIP tùy ý. Index mặc định
+`src/scripts/results_download.json` chỉ khớp bundle lịch sử hiện có. Bundle mới phải
+đi kèm index checksum của nó (`--index /path/results_download.json`) và source map
+tương ứng nếu đường dẫn run thay đổi (`--source-map /path/thesis_sources.json`).
+Các run MBPP+ có contract mới mở ngày 05/12 chưa được tự thêm vào bundle lịch sử.
+
+Chọn `--dataset he-py` với các suite như `he_glm_naive`, `he_glm_ct` để chấm HumanEval.
+Các tên `mbpp_qwen_naive`, `mbpp_qwen_ct`, `mbpp_qwen_crosshair`, `mbpp_qwen_pynguin`
+cũng có trong [source map](src/scripts/thesis_sources.json). ConceptTesting gộp input
+các pha của chính nó; mỗi suite và mỗi tool được báo riêng.
+
+Thêm `--prepare-only` nếu chỉ muốn tải và freeze, chưa chạy oracle/PUT. Sau đó bỏ cờ
+này và chạy lại cùng lệnh để chấm. Nếu bị ngắt, dùng lại đúng lệnh và output để resume;
+script giữ checkpoint, snapshot code/data và cấu hình đã ghim, không tải lại bundle.
+Thay suite, dataset hoặc số worker cần một output mới.
+
+Kết quả nằm ở `OUTPUT/REPORT.md` và `OUTPUT/result_digest.json`: raw và AST phát hiện
+trên số PUT vượt base, input qua oracle, pass@1/5/10 giữ đủ 10 mẫu gốc mỗi bài, cùng
+số input bị loại. `OUTPUT/evaluation/status.json` ghi tiến độ. Runtime hiện hành được
+đóng băng khi chuẩn bị, gồm contract MBPP+ mới; do đó đây là **đánh giá lại bộ input**,
+không phải replay verdict lịch sử. `atol` và special comparator MBPP hiện chưa khớp
+hoàn toàn EvalPlus; script ghi rõ policy này trong report và không sửa artifact nguồn.
+
 ### File nào tạo ra từng kết quả
 
 [thesis_sources.json](src/scripts/thesis_sources.json) ghi đường dẫn cụ thể, arm và cohort cho từng bộ kiểm thử. Field `cohorts` chọn tập PUT, `suites` chọn `directory` và `arms` của các run, `overall` ghép phép đối sánh nguồn–đích, còn `passk_candidates` xác định các bộ tham gia chọn đại diện cho bảng pass@k. In toàn bộ ánh xạ bằng lệnh sau.
