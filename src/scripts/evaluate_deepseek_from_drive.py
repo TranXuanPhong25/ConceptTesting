@@ -226,6 +226,12 @@ def main(arguments=None):
             with (output / 'REPORT.md').open('a') as report:
                 report.write('\nEvaluation bị ngắt; metric cuối pending. Giữ checkpoint; '
                              'xem evaluation/status.json và worker.log, resume bằng cùng lệnh.\n')
+            if isinstance(error, subprocess.CalledProcessError):
+                log_path = output / 'worker.log'
+                print(f'Worker evaluation thoát mã {error.returncode}. Cuối log {log_path}:', file=sys.stderr)
+                with log_path.open('rb') as log:
+                    log.seek(max(0, log_path.stat().st_size - 8192))
+                    print(log.read().decode('utf-8', errors='replace'), file=sys.stderr)
             raise
     print(f'Đã chấm xong; report: {output / "REPORT.md"}')
     return 0

@@ -2,6 +2,7 @@
 import io
 import json
 from pathlib import Path
+import subprocess
 import zipfile
 
 import pytest
@@ -129,6 +130,24 @@ def test_resume_refuses_changed_expected_or_target_cohort(tmp_path, monkeypatch)
     path.write_text('{}')
     with pytest.raises(ValueError, match='Frozen cohort, config or inputs changed'):
         entry.main(args + ['--prepare-only'])
+
+
+def test_worker_failure_prints_underlying_log_and_preserves_plan(tmp_path, monkeypatch, capsys):
+    bundle, index, sources = bundle_fixture(tmp_path)
+    monkeypatch.setattr(download_results, 'urlopen', lambda *a, **k: io.BytesIO(bundle.read_bytes()))
+    args = arguments(tmp_path, index, sources)
+    entry.main(args + ['--prepare-only'])
+    out = tmp_path / 'out'
+    plan = (out / 'plan.json').read_bytes()
+    def failed(command, **kwargs):
+        kwargs['stderr'].write(b'ModuleNotFoundError: diagnostic_fixture_dependency\n')
+        raise subprocess.CalledProcessError(1, command)
+    monkeypatch.setattr(entry.subprocess, 'run', failed)
+    with pytest.raises(subprocess.CalledProcessError):
+        entry.main(args)
+    assert 'diagnostic_fixture_dependency' in capsys.readouterr().err
+    assert read(out / 'status.json')['state'] == 'interrupted'
+    assert (out / 'plan.json').read_bytes() == plan
 
 
 @pytest.mark.parametrize('relative', ['../escape', '/tmp/outside'])

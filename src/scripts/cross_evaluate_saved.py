@@ -1,5 +1,6 @@
 """Freeze oracle-approved source suites and cross-evaluate without model/tool generation."""
 import argparse
+import ast
 from collections import Counter
 import fcntl
 import hashlib
@@ -17,6 +18,36 @@ from src.modular.reporting import Reporter
 from src.runtime.artifacts import read, save, digest
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+def inspect_expected(output):
+    """Diagnose saved oracle drift without running a reference, PUT or model."""
+    output = Path(output)
+    mismatches, checked, tasks = [], 0, 0
+    for path in sorted(output.glob('tasks/*/oracle_valid.json')):
+        expected = read(path.parent / 'source_expected.json')
+        tasks += 1
+        for index, test in enumerate(read(path)['tests']):
+            checked += 1
+            key = test['input_key']
+            if key in expected and expected[key] == test['expected']:
+                continue
+            row = {'task_id': read(path.parent / 'inputs.json')['task_id'], 'input_index': index,
+                   'reason': 'input_key_missing' if key not in expected else 'expected_text_differs',
+                   'args': test['args'], 'kwargs': test['kwargs'], 'input_key': key,
+                   'source_expected': expected.get(key), 'recomputed_expected': test['expected']}
+            if key in expected:
+                try:
+                    old, new = ast.literal_eval(expected[key]), ast.literal_eval(test['expected'])
+                    row['same_literal_value'] = type(old) is type(new) and old == new
+                except (ValueError, SyntaxError, TypeError, RecursionError, MemoryError):
+                    row['same_literal_value'] = None
+            mismatches.append(row)
+    result = {'oracle_tasks': tasks, 'evaluated_tasks': len(list(output.glob('tasks/*/result.json'))),
+              'inputs_checked': checked, 'mismatch_count': len(mismatches), 'mismatches': mismatches,
+              'new_model_calls': 0, 'new_native_calls': 0}
+    save(output / 'expected_diagnostics.json', result)
+    return result
 
 
 def prepare(output, *, sources, cohort_path, dataset):
@@ -141,11 +172,15 @@ def run(output):
                                      ROOT / 'src/results/runs/.boundary_native.lock', workers=config['evaluation_workers'])
             summary = Reporter.result_counts(rows)
             assert summary['scored_tasks'] == config['task_count'] and summary['evaluated_base_pass'] == config['base_pass_put_count']
+            diagnostic = inspect_expected(output)
+            if diagnostic['mismatch_count']:
+                first = diagnostic['mismatches'][0]
+                raise ValueError(f"Source expected mismatch: {diagnostic['mismatch_count']} inputs; "
+                                 f"first {first['task_id']} input {first['input_index']} "
+                                 f"({first['reason']}). See {output / 'expected_diagnostics.json'}")
             rejections = Counter()
             for context in contexts:
                 oracle = store.read(context.task_directory + '/oracle_valid.json')
-                expected = store.read(context.task_directory + '/source_expected.json')
-                assert all(t['input_key'] in expected and expected[t['input_key']] == t['expected'] for t in oracle['tests'])
                 rejections.update(r['reason'] for r in oracle['rejected'])
             sizes = [t['generated'] for t in cohort['tasks']]
             base = [t['base_pass'] for t in cohort['tasks']]
@@ -177,8 +212,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('output', type=Path)
     parser.add_argument('--check', action='store_true')
+    parser.add_argument('--check-expected', action='store_true', help='Read saved oracle mismatch details; never execute programs')
     args = parser.parse_args()
-    if args.check:
+    if args.check_expected:
+        import json
+        result = inspect_expected(args.output)
+        print(json.dumps({**{k:v for k,v in result.items() if k != 'mismatches'},
+                          'first_mismatches': result['mismatches'][:5],
+                          'report': str(args.output / 'expected_diagnostics.json')}, ensure_ascii=False, indent=2))
+    elif args.check:
         check(args.output, read(args.output / 'config_snapshot.json'))
         print('Frozen-suite self-check PASS; no model/tool/native execution.')
     else:

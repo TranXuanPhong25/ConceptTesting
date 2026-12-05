@@ -60,3 +60,21 @@ def test_freeze_cannot_overwrite_source(tmp_path, monkeypatch):
     source, cohort, sources = prepare_fixture(tmp_path, monkeypatch)
     with pytest.raises(ValueError, match='outside source'):
         cross.prepare(source / 'nested', sources=sources, cohort_path=cohort, dataset='he-py')
+
+
+def test_expected_diagnostics_distinguishes_text_value_and_missing_key_without_execution(tmp_path, monkeypatch):
+    directory = tmp_path / 'tasks/0'
+    save(directory / 'inputs.json', {'task_id': 'MBPP/2'})
+    save(directory / 'source_expected.json', {'same': '1', 'order': "{'a': 1, 'b': 2}", 'wrong': '3'})
+    tests = [{'args': '(1,)', 'kwargs': '{}', 'input_key': key, 'expected': value}
+             for key, value in [('same', '1'), ('order', "{'b': 2, 'a': 1}"), ('wrong', '4'), ('missing', '0')]]
+    save(directory / 'oracle_valid.json', {'tests': tests})
+    before = (directory / 'oracle_valid.json').read_bytes()
+    monkeypatch.setattr(cross, 'evaluate_stage', lambda *a, **k: pytest.fail('diagnostic executed programs'))
+    result = cross.inspect_expected(tmp_path)
+    assert result['inputs_checked'] == 4 and result['mismatch_count'] == 3
+    assert result['mismatches'][0]['same_literal_value'] is True
+    assert result['mismatches'][1]['same_literal_value'] is False
+    assert result['mismatches'][2]['reason'] == 'input_key_missing'
+    assert result['new_native_calls'] == result['new_model_calls'] == 0
+    assert (directory / 'oracle_valid.json').read_bytes() == before
