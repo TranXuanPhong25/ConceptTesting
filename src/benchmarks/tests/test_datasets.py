@@ -1,3 +1,4 @@
+import ast
 import gzip
 import json
 
@@ -66,3 +67,59 @@ def test_loader_rejects_unavailable_datasets(config):
 def test_loader_loads_humaneval_metadata():
     loader = DatasetLoader('HE-py')
     assert set(loader.load_metadata()) == {task['task_id'] for task in loader.load_tasks()}
+
+
+def test_mbpp_contract_metadata_covers_pinned_tasks_and_compiles():
+    loader = DatasetLoader('mbpp-py')
+    tasks, metadata = loader.load_pipeline_inputs()
+    assert set(metadata) == {task['task_id'] for task in tasks}
+    assert len(metadata) == 378
+    for task in tasks:
+        record = metadata[task['task_id']]
+        assert record['contract'].strip()
+        assert record['entry_point'] == task['entry_point']
+        assert record['atol'] == 0  # This change preserves the existing comparison policy.
+        assert set(record) == {'contract', 'atol', 'entry_point'}
+        ast.parse(task['prompt'] + record['contract'] + '\n    return True\n')
+
+
+def test_mbpp_metadata_refuses_a_different_dataset(tmp_path, monkeypatch):
+    from src.benchmarks import datasets
+    other = tmp_path / 'changed.jsonl.gz'
+    other.write_bytes(b'not the pinned dataset')
+    monkeypatch.setattr(datasets, 'MBPP_PATH', other)
+    with pytest.raises(ValueError, match='does not match the pinned dataset'):
+        DatasetLoader('mbpp-py').load_metadata()
+
+
+def test_mbpp_contract_refuses_mismatched_entry_point():
+    loader = DatasetLoader('mbpp-py')
+    task = next(t for t in loader.load_tasks() if t['task_id'] == 'MBPP/11')
+    task.update(entry_point='unrelated', canonical_solution='def unrelated(x): return x')
+    with pytest.raises(ValueError, match='entry point does not match'):
+        loader.load_pipeline_inputs([task])
+
+
+@pytest.mark.parametrize('number,valid,invalid', [
+    (11, "('hello', 'l')", "('a', '')"),
+    (427, "('2026-01-02',)", "('not-a-date',)"),
+    (65, '([[1, 2], [3]],)', "([['bad']],)"),
+])
+def test_mbpp_loaded_contract_filters_inputs_before_reference(number, valid, invalid, tmp_path):
+    from src.modular.artifacts import ArtifactStore
+    from src.modular.context import PipelineSettings, TaskContext
+    from src.modular.reference_oracle import run_reference_oracle
+
+    loader = DatasetLoader('mbpp-py')
+    task = next(t for t in loader.load_tasks() if t['task_id'] == f'MBPP/{number}')
+    tasks, metadata = loader.load_pipeline_inputs([task])
+    context = TaskContext(tasks[0], metadata[task['task_id']], ArtifactStore(tmp_path),
+                          PipelineSettings(), cohort_task={'programs': [], 'base_input_keys': []})
+    context.inputs = {'task_id': task['task_id'], 'arms': {'plain': {'inputs': [
+        {'args': valid, 'kwargs': '{}'}, {'args': invalid, 'kwargs': '{}'},
+    ]}}}
+    result = run_reference_oracle(context, reference_programs=loader.load_reference_programs())
+    assert [test['args'] for test in result['tests']] == [valid]
+    assert result['arm_indices']['plain'] == [0]
+    assert result['rejected'][0]['index'] == 1
+    assert result['rejected'][0]['outcomes'][0]['status'] == 'invalid_domain'

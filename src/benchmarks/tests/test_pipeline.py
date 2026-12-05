@@ -10,6 +10,14 @@ from src.modular.artifacts import ArtifactStore
 from src.modular.input_prompts import input_prompt_blocks
 
 
+@pytest.fixture(autouse=True)
+def synthetic_mbpp_metadata(monkeypatch):
+    # These tests use synthetic functions under real task IDs, not benchmark tasks.
+    monkeypatch.setattr(DatasetLoader, 'load_metadata', lambda _: {
+        f'MBPP/{number}': {'contract': '', 'atol': 0} for number in (2, 11, 12, 13)
+    })
+
+
 def fixture_task():
     return adapter_task({
         'task_id': 'MBPP/11',
@@ -23,20 +31,25 @@ def fixture_task():
     })
 
 
-def test_mbpp_pipeline_inputs_are_idempotent_and_omit_reference_and_contract():
+def test_mbpp_pipeline_inputs_are_idempotent_and_pass_contract_without_reference(monkeypatch):
     task = fixture_task()
     task['reference_source'] += '# reference-only-marker\n'
+    contract = '\n    assert x >= 0\n'
+    monkeypatch.setattr(DatasetLoader, 'load_metadata', lambda _: {
+        'MBPP/11': {'contract': contract, 'atol': 0}
+    })
     loader = DatasetLoader('mbpp-py')
     first, meta = loader.load_pipeline_inputs([task])
     second, _ = loader.load_pipeline_inputs(first)
     assert first == second
     assert first[0]['prompt'] == 'def f(x):\n    """Add one."""\n'
-    assert meta['MBPP/11'] == {'contract': '', 'atol': 0}
+    assert meta['MBPP/11'] == {'contract': contract, 'atol': 0}
 
-    blocks = input_prompt_blocks(first[0], [{'id': 'p', 'code': 'def f(x): return 2'}], '', 20)
+    blocks = input_prompt_blocks(first[0], [{'id': 'p', 'code': 'def f(x): return 2'}], contract, 20)
     assert 'reference-only-marker' not in blocks['task_context']
     assert 'Add one.' in blocks['task_context']
-    assert '\nCONTRACT:\n' not in blocks['task_context']
+    assert '\nCONTRACT:\n' in blocks['task_context']
+    assert 'assert x >= 0' in blocks['task_context']
 
 
 def test_candidate_import_rejects_unknown_and_duplicate_ids(tmp_path):

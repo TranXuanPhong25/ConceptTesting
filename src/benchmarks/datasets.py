@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 METADATA_PATH = ROOT / 'data/contracts.json'
 DATA = ROOT / 'data' / 'benchmarks'
 MBPP_PATH = DATA / "mbppplus_v0.2.0.jsonl.gz"
+MBPP_CONTRACTS_PATH = DATA / "mbppplus_v0.2.0_contracts.json"
 
 
 class DatasetLoader:
@@ -28,9 +29,12 @@ class DatasetLoader:
         return load_mbpp()
 
     def load_metadata(self):
-        if self.config != 'he-py':
-            raise ValueError(f'No domain metadata bundled for {self.config}')
-        return load_metadata()
+        if self.config == 'he-py':
+            return load_metadata()
+        package = json.loads(MBPP_CONTRACTS_PATH.read_text())
+        if package['originfmt_sha256'] != dataset_sha256(MBPP_PATH):
+            raise ValueError('MBPP contract metadata does not match the pinned dataset')
+        return package['tasks']
 
     def load_pipeline_inputs(self, tasks=None):
         """Supply the shared Python pipeline with a public callable signature."""
@@ -40,11 +44,15 @@ class DatasetLoader:
             return tasks, self.load_metadata()
         from .pipeline import _mbpp_prompt, adapter_task
 
+        metadata = self.load_metadata()
         normalized = []
         for task in tasks:
             adapted = task if 'declaration' in task and 'reference_source' in task else adapter_task(task)
+            record = metadata[task['task_id']]
+            if record.get('entry_point', adapted['entry_point']) != adapted['entry_point']:
+                raise ValueError('MBPP contract entry point does not match the task')
             normalized.append({**adapted, 'prompt': _mbpp_prompt(adapted)})
-        return normalized, {task['task_id']: {'contract': '', 'atol': 0} for task in normalized}
+        return normalized, {task['task_id']: metadata[task['task_id']] for task in normalized}
 
     def load_reference_programs(self):
         if self.config == 'he-py':

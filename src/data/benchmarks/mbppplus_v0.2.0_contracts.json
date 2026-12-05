@@ -1,0 +1,1901 @@
+{
+  "schema": "mbppplus-contracts-1",
+  "version": "v0.2.0",
+  "source": "https://github.com/evalplus/mbppplus_release/releases/download/v0.2.0/MbppPlus.jsonl.gz",
+  "source_jsonl_sha256": "b54e762755248ca411b523c917fa9f93c07b5ff2966bf60b3917b853926a3dad",
+  "originfmt_sha256": "7a5aec547b134fa297ee6c45f829298aa3f58de02547b8d8a5c3d85d9cb10efc",
+  "scope": "contracts-only-no-hidden-inputs-or-expected-outputs",
+  "normalization": "dedent contract body and indent with four spaces; prepend local import re for MBPP/427. Keep existing atol=0 policy; official float tolerances and special comparators are outside this change.",
+  "tasks": {
+    "MBPP/2": {
+      "contract": "\n    assert isinstance(test_tup1, tuple), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(test_tup2, tuple), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "similar_elements"
+    },
+    "MBPP/3": {
+      "contract": "\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n    assert n > 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "is_not_prime"
+    },
+    "MBPP/4": {
+      "contract": "\n    assert isinstance(nums, list), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n    assert n > 0, \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(i, int) for i in nums), \"invalid inputs\" # $_CONTRACT_$\n    assert len(nums) > n, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "heap_queue_largest"
+    },
+    "MBPP/6": {
+      "contract": "\n    assert isinstance(a, int), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(b, int), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "differ_At_One_Bit_Pos"
+    },
+    "MBPP/7": {
+      "contract": "\n    assert isinstance(text, str), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "find_char_long"
+    },
+    "MBPP/8": {
+      "contract": "\n    assert isinstance(nums, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(i, (int, float)) for i in nums), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "square_nums"
+    },
+    "MBPP/9": {
+      "contract": "\n    assert isinstance(s, str), \"invalid inputs\" # $_CONTRACT_$\n    assert len(s) > 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "find_Rotations"
+    },
+    "MBPP/11": {
+      "contract": "\n    assert isinstance(s, str), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(ch, str), \"invalid inputs\" # $_CONTRACT_$\n    assert len(s) > 0, \"invalid inputs\" # $_CONTRACT_$\n    assert len(ch) == 1, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "remove_Occ"
+    },
+    "MBPP/12": {
+      "contract": "\n    assert isinstance(M, list), \"invalid inputs\" # $_CONTRACT_$\n    assert len(M) > 0, \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(row, list) for row in M), \"invalid inputs\" # $_CONTRACT_$\n    assert len(M[0]) > 0, \"invalid inputs\" # $_CONTRACT_$\n    assert all(len(row) == len(M[0]) for row in M), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(item, (int, float)) for row in M for item in row), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "sort_matrix"
+    },
+    "MBPP/14": {
+      "contract": "\n    assert isinstance(l, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(b, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(h, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n    assert l > 0, \"invalid inputs\" # $_CONTRACT_$\n    assert b > 0, \"invalid inputs\" # $_CONTRACT_$\n    assert h > 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "find_Volume"
+    },
+    "MBPP/16": {
+      "contract": "\n    assert isinstance(text, str), \"invalid inputs\" # $_CONTRACT_$\n    assert len(text) > 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "text_lowercase_underscore"
+    },
+    "MBPP/17": {
+      "contract": "\n    assert isinstance(a, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n    assert a > 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "square_perimeter"
+    },
+    "MBPP/18": {
+      "contract": "\n    assert isinstance(string, str), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(second_string, str), \"invalid inputs\" # $_CONTRACT_$\n    assert len(string) > 0, \"invalid inputs\" # $_CONTRACT_$\n    assert len(second_string) > 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "remove_dirty_chars"
+    },
+    "MBPP/19": {
+      "contract": "\n    assert isinstance(arraynums, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(item, int) for item in arraynums), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "test_duplicate"
+    },
+    "MBPP/20": {
+      "contract": "\n    assert isinstance(x, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "is_woodall"
+    },
+    "MBPP/56": {
+      "contract": "\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n    assert n >= 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "check"
+    },
+    "MBPP/57": {
+      "contract": "\n    assert isinstance(arr, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(item, int) and 0 <= item <= 9 for item in arr), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "find_Max_Num"
+    },
+    "MBPP/58": {
+      "contract": "\n    assert isinstance(x, int), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(y, int), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "opposite_Signs"
+    },
+    "MBPP/59": {
+      "contract": "\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n    assert n > 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "is_octagonal"
+    },
+    "MBPP/61": {
+      "contract": "\n    assert isinstance(s, str), \"invalid inputs\" # $_CONTRACT_$\n    assert s.isdigit(), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "count_Substrings"
+    },
+    "MBPP/62": {
+      "contract": "\n    assert isinstance(xs, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(item, (int, float)) for item in xs), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "smallest_num"
+    },
+    "MBPP/63": {
+      "contract": "\n    assert isinstance(test_list, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(item, tuple) and len(item) == 2 for item in test_list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(a, (int, float)) and isinstance(b, (int, float)) for a, b in test_list), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "max_difference"
+    },
+    "MBPP/64": {
+      "contract": "\n    assert isinstance(subjectmarks, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(item, tuple) and len(item) >= 2 for item in subjectmarks), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(item[1], (int, float)) for item in subjectmarks), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "subject_marks"
+    },
+    "MBPP/65": {
+      "contract": "\n    def list_check(l): # $_CONTRACT_$\n    \tif not isinstance(l, list): # $_CONTRACT_$\n    \t\treturn isinstance(l, (int, float)) # $_CONTRACT_$\n    \telse: # $_CONTRACT_$\n    \t\treturn all(list_check(item) for item in l) # $_CONTRACT_$\n    assert isinstance(data_list, list), \"invalid inputs\" # $_CONTRACT_$\n    assert list_check(data_list), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "recursive_list_sum"
+    },
+    "MBPP/66": {
+      "contract": "\n    assert isinstance(l, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(item, (int, float)) for item in l), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "pos_count"
+    },
+    "MBPP/67": {
+      "contract": "\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n    assert n >= 0, \"invalid inputs\" # $_CONTRACT_$\n    assert n <= 100, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "bell_number"
+    },
+    "MBPP/68": {
+      "contract": "\n    assert isinstance(A, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(item, (int, float)) for item in A), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "is_Monotonic"
+    },
+    "MBPP/69": {
+      "contract": "\n    assert isinstance(l, list), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(s, list), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "is_sublist"
+    },
+    "MBPP/70": {
+      "contract": "\n    assert isinstance(Input, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(item, tuple) for item in Input), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "get_equal"
+    },
+    "MBPP/71": {
+      "contract": "\n    assert isinstance(nums, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(item, (int, float)) for item in nums), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "comb_sort"
+    },
+    "MBPP/72": {
+      "contract": "\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n    assert n > 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "dif_Square"
+    },
+    "MBPP/74": {
+      "contract": "\n    assert isinstance(colors, list), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(patterns, list), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "is_samepatterns"
+    },
+    "MBPP/75": {
+      "contract": "\n    assert isinstance(test_list, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(item, tuple) for item in test_list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(item, int) for tuple in test_list for item in tuple), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(K, int), \"invalid inputs\" # $_CONTRACT_$\n    assert K > 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "find_tuples"
+    },
+    "MBPP/77": {
+      "contract": "\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "is_Diff"
+    },
+    "MBPP/79": {
+      "contract": "\n    assert isinstance(s, str), \"invalid inputs\" # $_CONTRACT_$\n    assert s.isalpha(), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "word_len"
+    },
+    "MBPP/80": {
+      "contract": "\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n    assert n >= 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "tetrahedral_number"
+    },
+    "MBPP/82": {
+      "contract": "\n    assert isinstance(r, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n    assert r > 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "volume_sphere"
+    },
+    "MBPP/84": {
+      "contract": "\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n    assert n > 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "sequence"
+    },
+    "MBPP/85": {
+      "contract": "\n    assert isinstance(r, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n    assert r > 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "surfacearea_sphere"
+    },
+    "MBPP/86": {
+      "contract": "\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n    assert n > 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "centered_hexagonal_number"
+    },
+    "MBPP/87": {
+      "contract": "\n    assert isinstance(dict1, dict), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(dict2, dict), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(dict3, dict), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "merge_dictionaries_three"
+    },
+    "MBPP/88": {
+      "contract": "\n    assert isinstance(list1, list), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "freq_count"
+    },
+    "MBPP/89": {
+      "contract": "\n    assert isinstance(N, int), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "closest_num"
+    },
+    "MBPP/90": {
+      "contract": "\n    assert isinstance(list1, list), \"invalid inputs\" # $_CONTRACT_$\n    assert len(list1) > 0, \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(item, str) for item in list1), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "len_log"
+    },
+    "MBPP/91": {
+      "contract": "\n    assert isinstance(str1, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(item, str) for item in str1), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(sub_str, str), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "find_substring"
+    },
+    "MBPP/92": {
+      "contract": "\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n    assert n >= 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "is_undulating"
+    },
+    "MBPP/93": {
+      "contract": "\n    assert isinstance(a, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(b, int), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "power"
+    },
+    "MBPP/94": {
+      "contract": "\n    assert isinstance(test_list, list) and len(test_list) > 0, \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(item, tuple) and len(item) >= 2 for item in test_list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(item[1], (int, float)) for item in test_list), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "index_minimum"
+    },
+    "MBPP/95": {
+      "contract": "\n    assert isinstance(lst, list), \"invalid inputs\" # $_CONTRACT_$\n    assert len(lst) > 0, \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(item, list) for item in lst), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "Find_Min_Length"
+    },
+    "MBPP/96": {
+      "contract": "\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n    assert n > 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "divisor"
+    },
+    "MBPP/97": {
+      "contract": "\n    def is_hashable(obj): # $_CONTRACT_$\n        try: # $_CONTRACT_$\n            hash(obj) # $_CONTRACT_$\n            return True # $_CONTRACT_$\n        except TypeError: # $_CONTRACT_$\n            return False # $_CONTRACT_$\n    assert isinstance(list1, list), \"invalid inputs\" # $_CONTRACT_$\n    assert len(list1) > 0, \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(item, list) for item in list1), \"invalid inputs\" # $_CONTRACT_$\n    assert all(is_hashable(item) for sublist in list1 for item in sublist), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "frequency_lists"
+    },
+    "MBPP/98": {
+      "contract": "\n    assert isinstance(numbers, (tuple, list)), \"invalid inputs\" # $_CONTRACT_$\n    assert len(numbers) > 0, \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(item, (int, float)) for item in numbers), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "multiply_num"
+    },
+    "MBPP/99": {
+      "contract": "\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "decimal_to_binary"
+    },
+    "MBPP/100": {
+      "contract": "\n    assert isinstance(num, int), \"invalid inputs\" # $_CONTRACT_$\n    assert num >= 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "next_smallest_palindrome"
+    },
+    "MBPP/101": {
+      "contract": "\n    assert isinstance(arr, list), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(k, int), \"invalid inputs\" # $_CONTRACT_$ \n    assert len(arr) >= k >= 1, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "kth_element"
+    },
+    "MBPP/102": {
+      "contract": "\n    assert isinstance(word, str), \"invalid inputs\" # $_CONTRACT_$\n    assert len(word) > 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "snake_to_camel"
+    },
+    "MBPP/103": {
+      "contract": "\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(m, int), \"invalid inputs\" # $_CONTRACT_$\n    assert n >= 0, \"invalid inputs\" # $_CONTRACT_$\n    assert m >= 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "eulerian_num"
+    },
+    "MBPP/104": {
+      "contract": "\n    assert isinstance(input_list, (list, tuple)), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, list) for x in input_list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(all(isinstance(y, str) for y in x) for x in input_list), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "sort_sublists"
+    },
+    "MBPP/105": {
+      "contract": "\n    assert isinstance(lst, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, bool) for x in lst), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "count"
+    },
+    "MBPP/106": {
+      "contract": "\n    assert isinstance(test_list, list), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(test_tup, tuple), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "add_lists"
+    },
+    "MBPP/108": {
+      "contract": "\n    assert isinstance(num1, list), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(num2, list), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(num3, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, (int, float)) for x in num1), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, (int, float)) for x in num2), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, (int, float)) for x in num3), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "merge_sorted_list"
+    },
+    "MBPP/109": {
+      "contract": "\n    assert isinstance(s, str), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n    assert all([c in '01' for c in s]), \"invalid inputs\" # $_CONTRACT_$\n    assert n >= 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "odd_Equivalent"
+    },
+    "MBPP/111": {
+      "contract": "\n    assert isinstance(nestedlist, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(item, list) for item in nestedlist), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "common_in_nested_lists"
+    },
+    "MBPP/113": {
+      "contract": "\n    assert isinstance(text, str), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "check_integer"
+    },
+    "MBPP/116": {
+      "contract": "\n    assert isinstance(nums, tuple), \"invalid inputs\" # $_CONTRACT_$\n    assert len(nums) > 0, \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, int) for x in nums), \"invalid inputs\" # $_CONTRACT_$\n    assert all(x > 0 for x in nums), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "tuple_to_int"
+    },
+    "MBPP/118": {
+      "contract": "\n    assert isinstance(string, str), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "string_to_list"
+    },
+    "MBPP/119": {
+      "contract": "\n    assert isinstance(arr, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, int) for x in arr), \"invalid inputs\" # $_CONTRACT_$\n    assert all(a <= b for a, b in zip(arr, arr[1:])), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "search"
+    },
+    "MBPP/120": {
+      "contract": "\n    assert isinstance(list1, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, tuple) for x in list1), \"invalid inputs\" # $_CONTRACT_$\n    assert all(len(x) == 2 for x in list1), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x[0], (int, float)) for x in list1), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x[1], (int, float)) for x in list1), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "max_product_tuple"
+    },
+    "MBPP/123": {
+      "contract": "\n    assert isinstance(limit, int), \"invalid inputs\" # $_CONTRACT_$\n    assert limit >= 1, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "amicable_numbers_sum"
+    },
+    "MBPP/124": {
+      "contract": "\n    assert isinstance(a, (int, float)) or isinstance(a, float), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(b, complex) or isinstance(b, float), \"invalid inputs\" # $_CONTRACT_$\n    assert b.real == 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "angle_complex"
+    },
+    "MBPP/125": {
+      "contract": "\n    assert isinstance(string, str), \"invalid inputs\" # $_CONTRACT_$\n    assert all([c in '01' for c in string]), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "find_length"
+    },
+    "MBPP/126": {
+      "contract": "\n    assert isinstance(a, int), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(b, int), \"invalid inputs\" # $_CONTRACT_$\n    assert a > 0, \"invalid inputs\" # $_CONTRACT_$\n    assert b > 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "sum"
+    },
+    "MBPP/127": {
+      "contract": "\n    assert isinstance(x, int), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(y, int), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "multiply_int"
+    },
+    "MBPP/128": {
+      "contract": "\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(s, str), \"invalid inputs\" # $_CONTRACT_$\n    assert n >= 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "long_words"
+    },
+    "MBPP/129": {
+      "contract": "\n    assert isinstance(my_matrix, list), \"invalid inputs\" # $_CONTRACT_$\n    assert len(my_matrix) > 0, \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(row, list) for row in my_matrix), \"invalid inputs\" # $_CONTRACT_$\n    assert len(my_matrix[0]) > 0, \"invalid inputs\" # $_CONTRACT_$\n    assert all(len(row) == len(my_matrix[0]) for row in my_matrix), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(item, (int, float)) for row in my_matrix for item in row), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "magic_square_test"
+    },
+    "MBPP/130": {
+      "contract": "\n    assert isinstance(nums, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(n, (int, float, str)) for n in nums), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "max_occurrences"
+    },
+    "MBPP/131": {
+      "contract": "\n    assert isinstance(str1, str), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "reverse_vowels"
+    },
+    "MBPP/132": {
+      "contract": "\n    assert isinstance(tup1, tuple), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(item, str) for item in tup1), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "tup_string"
+    },
+    "MBPP/133": {
+      "contract": "\n    assert isinstance(nums, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, (int, float)) for x in nums), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "sum_negativenum"
+    },
+    "MBPP/135": {
+      "contract": "\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n    assert n >= 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "hexagonal_num"
+    },
+    "MBPP/137": {
+      "contract": "\n    assert isinstance(nums, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, int) for x in nums), \"invalid inputs\" # $_CONTRACT_$\n    assert len(nums) > 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "zero_count"
+    },
+    "MBPP/138": {
+      "contract": "\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "is_Sum_Of_Powers_Of_Two"
+    },
+    "MBPP/139": {
+      "contract": "\n    assert isinstance(r, int), \"invalid inputs\" # $_CONTRACT_$\n    assert r > 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "circle_circumference"
+    },
+    "MBPP/140": {
+      "contract": "\n    assert isinstance(test_list, (list, tuple)), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, (list, tuple)) for x in test_list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(all(isinstance(y, (int, float)) for y in x) for x in test_list), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "extract_singly"
+    },
+    "MBPP/141": {
+      "contract": "\n    assert isinstance(nums, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, (int, float)) for x in nums), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "pancake_sort"
+    },
+    "MBPP/142": {
+      "contract": "\n    assert isinstance(list1, list), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(list2, list), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(list3, list), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "count_samepair"
+    },
+    "MBPP/145": {
+      "contract": "\n    assert isinstance(arr, (tuple, list)), \"invalid inputs\" # $_CONTRACT_$\n    assert len(arr) > 0, \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, (int, float)) for x in arr), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "max_Abs_Diff"
+    },
+    "MBPP/160": {
+      "contract": "\n    assert isinstance(a, int), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(b, int), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "find_solution"
+    },
+    "MBPP/161": {
+      "contract": "\n    assert isinstance(list1, list), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(list2, list), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "remove_elements"
+    },
+    "MBPP/162": {
+      "contract": "\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "sum_series"
+    },
+    "MBPP/165": {
+      "contract": "\n    assert isinstance(str1, str), \"invalid inputs\" # $_CONTRACT_$\n    assert all(x.isalpha() for x in str1), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "count_char_position"
+    },
+    "MBPP/166": {
+      "contract": "\n    assert isinstance(A, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, int) for x in A), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "find_even_pair"
+    },
+    "MBPP/167": {
+      "contract": "\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n    assert n >= 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "next_power_of_2"
+    },
+    "MBPP/168": {
+      "contract": "\n    assert isinstance(a, list), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(x, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "frequency"
+    },
+    "MBPP/170": {
+      "contract": "\n    assert isinstance(list1, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(item, (int, float)) for item in list1), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(m, int), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n    assert 0 <= m < len(list1), \"invalid inputs\" # $_CONTRACT_$\n    assert 0 <= n < len(list1), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "sum_range_list"
+    },
+    "MBPP/171": {
+      "contract": "\n    assert isinstance(a, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "perimeter_pentagon"
+    },
+    "MBPP/172": {
+      "contract": "\n    assert isinstance(s, str), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "count_occurance"
+    },
+    "MBPP/222": {
+      "contract": "\n    assert isinstance(test_tuple, tuple), \"invalid inputs\" # $_CONTRACT_$\n    assert len(test_tuple) > 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "check_type"
+    },
+    "MBPP/223": {
+      "contract": "\n    assert isinstance(arr, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(item, (int, float)) for item in arr), \"invalid inputs\" # $_CONTRACT_$\n    assert all(a <= b for a, b in zip(arr[:n], arr[1:n])), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(x, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n    assert len(arr) <= n, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "is_majority"
+    },
+    "MBPP/224": {
+      "contract": "\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n    assert n >= 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "count_Set_Bits"
+    },
+    "MBPP/226": {
+      "contract": "\n    assert isinstance(str1, str), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "odd_values_string"
+    },
+    "MBPP/227": {
+      "contract": "\n    assert isinstance(a, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(b, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(c, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "min_of_three"
+    },
+    "MBPP/230": {
+      "contract": "\n    assert isinstance(str1, str), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(char, str), \"invalid inputs\" # $_CONTRACT_$\n    assert len(char) == 1, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "replace_blank"
+    },
+    "MBPP/232": {
+      "contract": "\n    assert isinstance(list1, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, (int, float)) for x in list1), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n    assert 0 <= n <= len(list1), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "larg_nnum"
+    },
+    "MBPP/233": {
+      "contract": "\n    assert isinstance(r, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(h, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n    assert r > 0, \"invalid inputs\" # $_CONTRACT_$\n    assert h > 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "lateralsuface_cylinder"
+    },
+    "MBPP/234": {
+      "contract": "\n    assert isinstance(l, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n    assert l > 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "volume_cube"
+    },
+    "MBPP/235": {
+      "contract": "\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n    assert n >= 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "even_bit_set_number"
+    },
+    "MBPP/237": {
+      "contract": "\n    assert isinstance(test_list, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, tuple) for x in test_list), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "check_occurences"
+    },
+    "MBPP/238": {
+      "contract": "\n    assert isinstance(str1, str), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "number_of_substrings"
+    },
+    "MBPP/239": {
+      "contract": "\n    assert isinstance(m, int) and m > 0, \"invalid inputs\" # $_CONTRACT_$ \n    assert isinstance(n, int) and n > 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "get_total_number_of_sequences"
+    },
+    "MBPP/240": {
+      "contract": "\n    assert isinstance(list1, list), \"invalid inputs\" # $_CONTRACT_$\n    assert len(list1) > 0, \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(list2, list), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "replace_list"
+    },
+    "MBPP/242": {
+      "contract": "\n    assert isinstance(str1, str), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "count_charac"
+    },
+    "MBPP/244": {
+      "contract": "\n    assert isinstance(N, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "next_Perfect_Square"
+    },
+    "MBPP/245": {
+      "contract": "\n    assert isinstance(arr, list), \"invalid inputs\" # $_CONTRACT_$\n    assert len(arr) > 0, \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, (int, float)) for x in arr), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "max_sum"
+    },
+    "MBPP/247": {
+      "contract": "\n    assert isinstance(str1, str), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "lps"
+    },
+    "MBPP/250": {
+      "contract": "\n    assert isinstance(tup, tuple), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "count_X"
+    },
+    "MBPP/251": {
+      "contract": "\n    assert isinstance(list1, list), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "insert_element"
+    },
+    "MBPP/252": {
+      "contract": "\n    assert isinstance(numbers, (int, float, complex)), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "convert"
+    },
+    "MBPP/253": {
+      "contract": "\n    assert isinstance(list1, list), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "count_integer"
+    },
+    "MBPP/255": {
+      "contract": "\n    assert isinstance(l, list), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n    assert n >= 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "combinations_colors"
+    },
+    "MBPP/256": {
+      "contract": "\n    assert isinstance(n, int) and n >= 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "count_Primes_nums"
+    },
+    "MBPP/257": {
+      "contract": "\n    assert isinstance(a, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(b, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "swap_numbers"
+    },
+    "MBPP/259": {
+      "contract": "\n    assert isinstance(test_tup1, tuple), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(test_tup2, tuple), \"invalid inputs\" # $_CONTRACT_$\n    assert len(test_tup1) == len(test_tup2), \"invalid inputs\" # $_CONTRACT_$\n    assert len(test_tup1) > 0, \"invalid inputs\" # $_CONTRACT_$\n    assert len(test_tup2) > 0, \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, tuple) for x in test_tup1), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, tuple) for x in test_tup2), \"invalid inputs\" # $_CONTRACT_$\n    assert all(len(x) == 2 for x in test_tup1), \"invalid inputs\" # $_CONTRACT_$\n    assert all(len(x) == 2 for x in test_tup2), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(a, (int, float)) and isinstance(b, (int, float)) for a, b in test_tup1), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(a, (int, float)) and isinstance(b, (int, float)) for a, b in test_tup2), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "maximize_elements"
+    },
+    "MBPP/260": {
+      "contract": "\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n    assert n >= 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "newman_prime"
+    },
+    "MBPP/261": {
+      "contract": "\n    assert isinstance(test_tup1, tuple), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(test_tup2, tuple), \"invalid inputs\" # $_CONTRACT_$\n    assert len(test_tup1) == len(test_tup2), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(ele, (int, float)) for ele in test_tup1), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(ele, (int, float)) and ele != 0 for ele in test_tup2), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "division_elements"
+    },
+    "MBPP/262": {
+      "contract": "\n    assert isinstance(list1, list), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(L, int), \"invalid inputs\" # $_CONTRACT_$\n    assert 0 <= L <= len(list1), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "split_two_parts"
+    },
+    "MBPP/264": {
+      "contract": "\n    assert isinstance(h_age, int), \"invalid inputs\" # $_CONTRACT_$\n    assert h_age >= 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "dog_age"
+    },
+    "MBPP/265": {
+      "contract": "\n    assert isinstance(S, list), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(step, int), \"invalid inputs\" # $_CONTRACT_$\n    assert step > 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "list_split"
+    },
+    "MBPP/266": {
+      "contract": "\n    assert isinstance(l, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n    assert l > 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "lateralsurface_cube"
+    },
+    "MBPP/267": {
+      "contract": "\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n    assert n > 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "square_Sum"
+    },
+    "MBPP/268": {
+      "contract": "\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n    assert n > 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "find_star_num"
+    },
+    "MBPP/269": {
+      "contract": "\n    assert isinstance(k, str), \"invalid inputs\" # $_CONTRACT_$\n    assert len(k)==1, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "ascii_value"
+    },
+    "MBPP/270": {
+      "contract": "\n    assert isinstance(arr, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, int) for x in arr), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "sum_even_and_even_index"
+    },
+    "MBPP/271": {
+      "contract": "\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n    assert n > 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "even_Power_Sum"
+    },
+    "MBPP/272": {
+      "contract": "\n    assert isinstance(test_list, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, tuple) and len(x) > 0 for x in test_list), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "rear_extract"
+    },
+    "MBPP/273": {
+      "contract": "\n    assert isinstance(test_tup1, tuple), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(test_tup2, tuple), \"invalid inputs\" # $_CONTRACT_$\n    assert len(test_tup1) == len(test_tup2), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, (int, float)) for x in test_tup1), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, (int, float)) for x in test_tup2), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "substract_elements"
+    },
+    "MBPP/274": {
+      "contract": "\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n    assert n > 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "even_binomial_Coeff_Sum"
+    },
+    "MBPP/276": {
+      "contract": "\n    assert isinstance(r, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(h, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n    assert r > 0, \"invalid inputs\" # $_CONTRACT_$\n    assert h > 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "volume_cylinder"
+    },
+    "MBPP/277": {
+      "contract": "\n    assert isinstance(dict1, dict), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, int) for x in dict1.values()), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "dict_filter"
+    },
+    "MBPP/278": {
+      "contract": "\n    assert isinstance(test_tup, tuple), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "count_first_elements"
+    },
+    "MBPP/279": {
+      "contract": "\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n    assert n > 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "is_num_decagonal"
+    },
+    "MBPP/280": {
+      "contract": "\n    assert isinstance(dlist, list), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "sequential_search"
+    },
+    "MBPP/281": {
+      "contract": "\n    assert isinstance(test_list, list), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "all_unique"
+    },
+    "MBPP/282": {
+      "contract": "\n    assert isinstance(nums1, list), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(nums2, list), \"invalid inputs\" # $_CONTRACT_$\n    assert len(nums1) > 0, \"invalid inputs\" # $_CONTRACT_$\n    assert len(nums2) > 0, \"invalid inputs\" # $_CONTRACT_$\n    assert len(nums1) == len(nums2), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(num, (int, float)) for num in nums1), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(num, (int, float)) for num in nums2), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "sub_list"
+    },
+    "MBPP/283": {
+      "contract": "\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n    assert n >= 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "validate"
+    },
+    "MBPP/284": {
+      "contract": "\n    assert isinstance(list1, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, type(element)) for x in list1), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "check_element"
+    },
+    "MBPP/285": {
+      "contract": "\n    assert isinstance(text, str), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "text_match_two_three"
+    },
+    "MBPP/286": {
+      "contract": "\n    assert isinstance(a, list), \"invalid inputs\" # $_CONTRACT_$\n    assert len(a) > 0, \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(item, (int, float)) for item in a), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(n, int) and n == len(a), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(k, int) and k >= 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "max_sub_array_sum_repeated"
+    },
+    "MBPP/287": {
+      "contract": "\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n    assert n >= 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "square_Sum"
+    },
+    "MBPP/290": {
+      "contract": "\n    assert isinstance(list1, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, list) for x in list1), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "max_length"
+    },
+    "MBPP/292": {
+      "contract": "\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(m, int), \"invalid inputs\" # $_CONTRACT_$\n    assert m != 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "find"
+    },
+    "MBPP/293": {
+      "contract": "\n    assert isinstance(w, (int, float)) and w > 0, \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(h, (int, float)) and h > 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "otherside_rightangle"
+    },
+    "MBPP/294": {
+      "contract": "\n    assert isinstance(listval, list), \"invalid inputs\" # $_CONTRACT_$\n    assert len(listval) > 0, \"invalid inputs\" # $_CONTRACT_$\n    assert any(isinstance(i, int) for i in listval), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "max_val"
+    },
+    "MBPP/296": {
+      "contract": "\n    assert isinstance(arr, list), \"invalid inputs\" # $_CONTRACT_$\n    assert len(arr) > 0, \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, (int, float)) for x in arr), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "get_Inv_Count"
+    },
+    "MBPP/297": {
+      "contract": "\n    def list_check(l): # $_CONTRACT_$\n    \tif not isinstance(l, list): # $_CONTRACT_$\n    \t\treturn isinstance(l, (int, float)) # $_CONTRACT_$\n    \telse: # $_CONTRACT_$\n    \t\treturn all(list_check(item) for item in l) # $_CONTRACT_$\n    assert isinstance(list1, list), \"invalid inputs\" # $_CONTRACT_$\n    assert list_check(list1), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "flatten_list"
+    },
+    "MBPP/299": {
+      "contract": "\n    assert isinstance(stdata, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, tuple) for x in stdata), \"invalid inputs\" # $_CONTRACT_$\n    assert all(len(x) == 2 for x in stdata), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x[1], (int, float)) for x in stdata), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "max_aggregate"
+    },
+    "MBPP/300": {
+      "contract": "\n    assert isinstance(n, int) and n > 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "count_binary_seq"
+    },
+    "MBPP/301": {
+      "contract": "\n    assert isinstance(d, dict), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "dict_depth"
+    },
+    "MBPP/305": {
+      "contract": "\n    assert isinstance(words, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, str) for x in words), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "start_withp"
+    },
+    "MBPP/306": {
+      "contract": "\n    assert isinstance(a, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, (int, float)) for x in a), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n    assert n == len(a), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(index, int), \"invalid inputs\" # $_CONTRACT_$\n    assert 0 <= index < n, \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(k, int), \"invalid inputs\" # $_CONTRACT_$\n    assert index < k < n, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "max_sum_increasing_subseq"
+    },
+    "MBPP/308": {
+      "contract": "\n    assert isinstance(nums1, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, (int, float)) for x in nums1), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(nums2, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, (int, float)) for x in nums2), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(N, int), \"invalid inputs\" # $_CONTRACT_$\n    assert 0 <= N <= len(nums1) * len(nums2), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "large_product"
+    },
+    "MBPP/309": {
+      "contract": "\n    assert isinstance(a, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(b, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "maximum"
+    },
+    "MBPP/310": {
+      "contract": "\n    assert isinstance(str1, str), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "string_to_tuple"
+    },
+    "MBPP/311": {
+      "contract": "\n    assert isinstance(n, int) and n >= 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "set_left_most_unset_bit"
+    },
+    "MBPP/312": {
+      "contract": "\n    assert isinstance(r, (int, float)) and r > 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "volume_cone"
+    },
+    "MBPP/388": {
+      "contract": "\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n    assert n > 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "highest_Power_of_2"
+    },
+    "MBPP/389": {
+      "contract": "\n    assert isinstance(n, int) and n >= 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "find_lucas"
+    },
+    "MBPP/390": {
+      "contract": "\n    assert isinstance(list_, list), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(string, str), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "add_string"
+    },
+    "MBPP/391": {
+      "contract": "\n    assert isinstance(l1, list), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(l2, list), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(l3, list), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "convert_list_dictionary"
+    },
+    "MBPP/392": {
+      "contract": "\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n    assert n >= 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "get_max_sum"
+    },
+    "MBPP/394": {
+      "contract": "\n    assert isinstance(test_tup, tuple), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "check_distinct"
+    },
+    "MBPP/395": {
+      "contract": "\n    assert isinstance(str1, str), \"invalid inputs\" # $_CONTRACT_$\n    assert len(str1) > 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "first_non_repeating_character"
+    },
+    "MBPP/397": {
+      "contract": "\n    assert isinstance(a, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(b, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(c, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "median_numbers"
+    },
+    "MBPP/398": {
+      "contract": "\n    assert isinstance(nums, list), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "sum_of_digits"
+    },
+    "MBPP/404": {
+      "contract": "\n    assert isinstance(a, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(b, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "minimum"
+    },
+    "MBPP/405": {
+      "contract": "\n    assert isinstance(tuplex, tuple), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "check_tuplex"
+    },
+    "MBPP/406": {
+      "contract": "\n    assert isinstance(x, int), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "find_Parity"
+    },
+    "MBPP/409": {
+      "contract": "\n    assert isinstance(list1, list), \"invalid inputs\" # $_CONTRACT_$\n    assert len(list1) > 0, \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(ele, tuple) for ele in list1), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(ele, (int, float)) for sub in list1 for ele in sub), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "min_product_tuple"
+    },
+    "MBPP/410": {
+      "contract": "\n    assert isinstance(listval, list), \"invalid inputs\" # $_CONTRACT_$\n    assert len(listval) > 0, \"invalid inputs\" # $_CONTRACT_$\n    assert any(isinstance(i, int) for i in listval), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "min_val"
+    },
+    "MBPP/412": {
+      "contract": "\n    assert isinstance(l, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(i, int) for i in l), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "remove_odd"
+    },
+    "MBPP/413": {
+      "contract": "\n    assert isinstance(list1, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(tup, tuple) for tup in list1), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n    assert all(n < len(tup) for tup in list1), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "extract_nth_element"
+    },
+    "MBPP/414": {
+      "contract": "\n    assert isinstance(list1, list), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(list2, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(i, (int, float)) for i in list1), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(i, (int, float)) for i in list2), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "overlapping"
+    },
+    "MBPP/415": {
+      "contract": "\n    assert isinstance(arr, list), \"invalid inputs\" # $_CONTRACT_$\n    assert len(arr) >= 2, \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(i, int) for i in arr), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "max_Product"
+    },
+    "MBPP/418": {
+      "contract": "\n    assert isinstance(lst, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(i, list) for i in lst), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "Find_Max"
+    },
+    "MBPP/419": {
+      "contract": "\n    assert isinstance(list1, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(i, (int, float)) for i in list1), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "round_and_sum"
+    },
+    "MBPP/420": {
+      "contract": "\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n    assert n >= 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "cube_Sum"
+    },
+    "MBPP/421": {
+      "contract": "\n    assert isinstance(test_tup, tuple), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "concatenate_tuple"
+    },
+    "MBPP/422": {
+      "contract": "\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n    assert n >= 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "find_Average_Of_Cube"
+    },
+    "MBPP/424": {
+      "contract": "\n    assert isinstance(test_tuple, tuple), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(ele, str) for ele in test_tuple), \"invalid inputs\" # $_CONTRACT_$\n    assert all(len(ele) > 0 for ele in test_tuple), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "extract_rear"
+    },
+    "MBPP/425": {
+      "contract": "\n    assert isinstance(list1, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(i, list) for i in list1), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "count_element_in_list"
+    },
+    "MBPP/426": {
+      "contract": "\n    assert isinstance(nums, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(n, int) for n in nums), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "filter_oddnumbers"
+    },
+    "MBPP/427": {
+      "contract": "\n    import re\n    assert isinstance(dt, str), \"invalid inputs\" # $_CONTRACT_$\n    assert re.match(r'\\d{4}-\\d{1,2}-\\d{1,2}', dt), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "change_date_format"
+    },
+    "MBPP/428": {
+      "contract": "\n    assert isinstance(my_list, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(ele, (int, float)) for ele in my_list), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "shell_sort"
+    },
+    "MBPP/429": {
+      "contract": "\n    assert isinstance(test_tup1, tuple), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(test_tup2, tuple), \"invalid inputs\" # $_CONTRACT_$\n    assert len(test_tup1) == len(test_tup2), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "and_tuples"
+    },
+    "MBPP/430": {
+      "contract": "\n    assert isinstance(a, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(b, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(c, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "parabola_directrix"
+    },
+    "MBPP/432": {
+      "contract": "\n    assert isinstance(base1, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(base2, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "median_trapezium"
+    },
+    "MBPP/433": {
+      "contract": "\n    assert isinstance(arr, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(el, (int, float)) for el in arr), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(number, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "check_greater"
+    },
+    "MBPP/435": {
+      "contract": "\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "last_Digit"
+    },
+    "MBPP/436": {
+      "contract": "\n    assert isinstance(list1, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(i, (int, float)) for i in list1), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "neg_nos"
+    },
+    "MBPP/437": {
+      "contract": "\n    assert isinstance(str1, str), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "remove_odd"
+    },
+    "MBPP/439": {
+      "contract": "\n    assert isinstance(L, list), \"invalid inputs\" # $_CONTRACT_$\n    assert len(L) > 0, \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(item, int) for item in L), \"invalid inputs\" # $_CONTRACT_$\n    assert all(item > 0 for item in L[1:]), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "multiple_to_single"
+    },
+    "MBPP/440": {
+      "contract": "\n    assert isinstance(text, str), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "find_adverb_position"
+    },
+    "MBPP/441": {
+      "contract": "\n    assert isinstance(l, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "surfacearea_cube"
+    },
+    "MBPP/445": {
+      "contract": "\n    assert isinstance(test_tup1, tuple), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(test_tup2, tuple), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(ele, tuple) for ele in test_tup1), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(ele, tuple) for ele in test_tup2), \"invalid inputs\" # $_CONTRACT_$\n    assert all(len(ele) == 2 for ele in test_tup1), \"invalid inputs\" # $_CONTRACT_$\n    assert all(len(ele) == 2 for ele in test_tup2), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(ele, (int, float)) for tup in test_tup1 for ele in tup), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(ele, (int, float)) for tup in test_tup2 for ele in tup), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "index_multiplication"
+    },
+    "MBPP/446": {
+      "contract": "\n    assert isinstance(tup, tuple), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(lst, list), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "count_Occurrence"
+    },
+    "MBPP/447": {
+      "contract": "\n    assert isinstance(nums, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(n, (int, float)) for n in nums), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "cube_nums"
+    },
+    "MBPP/448": {
+      "contract": "\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "cal_sum"
+    },
+    "MBPP/450": {
+      "contract": "\n    assert isinstance(str1, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(ele, str) for ele in str1), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(l, int), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "extract_string"
+    },
+    "MBPP/451": {
+      "contract": "\n    assert isinstance(text1, str), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "remove_whitespaces"
+    },
+    "MBPP/453": {
+      "contract": "\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n    assert n >= 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "sumofFactors"
+    },
+    "MBPP/454": {
+      "contract": "\n    assert isinstance(text, str), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "text_match_wordz"
+    },
+    "MBPP/455": {
+      "contract": "\n    assert isinstance(monthnum2, int), \"invalid inputs\" # $_CONTRACT_$\n    assert 1 <= monthnum2 <= 12, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "check_monthnumb_number"
+    },
+    "MBPP/456": {
+      "contract": "\n    assert isinstance(stringlist, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, str) for x in stringlist), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "reverse_string_list"
+    },
+    "MBPP/457": {
+      "contract": "\n    assert isinstance(lst, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, list) for x in lst), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "Find_Min"
+    },
+    "MBPP/458": {
+      "contract": "\n    assert isinstance(l, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(b, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n    assert l > 0, \"invalid inputs\" # $_CONTRACT_$\n    assert b > 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "rectangle_area"
+    },
+    "MBPP/459": {
+      "contract": "\n    assert isinstance(str1, str), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "remove_uppercase"
+    },
+    "MBPP/460": {
+      "contract": "\n    assert isinstance(lst, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(l, list) for l in lst), \"invalid inputs\" # $_CONTRACT_$\n    assert all(len(l) > 0 for l in lst), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "Extract"
+    },
+    "MBPP/462": {
+      "contract": "\n    assert isinstance(list1, list), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "combinations_list"
+    },
+    "MBPP/463": {
+      "contract": "\n    assert isinstance(arr, list), \"invalid inputs\" # $_CONTRACT_$\n    assert len(arr) > 0, \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, (int, float)) for x in arr), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "max_subarray_product"
+    },
+    "MBPP/465": {
+      "contract": "\n    assert isinstance(dict1, dict), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "drop_empty"
+    },
+    "MBPP/468": {
+      "contract": "\n    assert isinstance(arr, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, (int, float)) for x in arr), \"invalid inputs\" # $_CONTRACT_$\n    assert len(arr) > 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "max_product"
+    },
+    "MBPP/470": {
+      "contract": "\n    assert isinstance(test_tup, tuple), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, (int, float)) for x in test_tup), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "add_pairwise"
+    },
+    "MBPP/471": {
+      "contract": "\n    assert isinstance(arr, list), \"invalid inputs\" # $_CONTRACT_$\n    assert len(arr) > 0, \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, (int, float)) for x in arr), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(n, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "find_remainder"
+    },
+    "MBPP/472": {
+      "contract": "\n    assert isinstance(l, list), \"invalid inputs\" # $_CONTRACT_$\n    assert len(l) > 0, \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, int) for x in l), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "check_Consecutive"
+    },
+    "MBPP/473": {
+      "contract": "\n    assert isinstance(test_list1, list), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(test_list2, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(ele, tuple) for ele in test_list1), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(ele, tuple) for ele in test_list2), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "tuple_intersection"
+    },
+    "MBPP/474": {
+      "contract": "\n    assert isinstance(str1, str), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(ch, str), \"invalid inputs\" # $_CONTRACT_$\n    assert len(ch) == 1, \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(newch, str), \"invalid inputs\" # $_CONTRACT_$\n    assert len(newch) == 1, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "replace_char"
+    },
+    "MBPP/475": {
+      "contract": "\n    assert isinstance(dict1, dict), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, (int, float)) for x in dict1.values()), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "sort_counter"
+    },
+    "MBPP/476": {
+      "contract": "\n    assert isinstance(nums, list), \"invalid inputs\" # $_CONTRACT_$\n    assert len(nums) > 0, \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(n, (int, float)) for n in nums), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "big_sum"
+    },
+    "MBPP/477": {
+      "contract": "\n    assert isinstance(string, str), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "is_lower"
+    },
+    "MBPP/478": {
+      "contract": "\n    assert isinstance(str1, str), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "remove_lowercase"
+    },
+    "MBPP/479": {
+      "contract": "\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n    assert n >= 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "first_Digit"
+    },
+    "MBPP/554": {
+      "contract": "\n    assert isinstance(l, list), \"invalid inputs\" # $_CONTRACT_$\n    assert len(l) > 0, \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, int) for x in l), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "Split"
+    },
+    "MBPP/555": {
+      "contract": "\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n    assert n >= 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "difference"
+    },
+    "MBPP/556": {
+      "contract": "\n    assert isinstance(A, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, int) for x in A), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(N, int), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "find_Odd_Pair"
+    },
+    "MBPP/557": {
+      "contract": "\n    assert isinstance(string, str), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "toggle_string"
+    },
+    "MBPP/558": {
+      "contract": "\n    assert isinstance(n1, int), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(n2, int), \"invalid inputs\" # $_CONTRACT_$\n    assert n1 >= 0, \"invalid inputs\" # $_CONTRACT_$\n    assert n2 >= 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "digit_distance_nums"
+    },
+    "MBPP/559": {
+      "contract": "\n    assert isinstance(a, list), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(size, int), \"invalid inputs\" # $_CONTRACT_$\n    assert size <= len(a), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "max_sub_array_sum"
+    },
+    "MBPP/560": {
+      "contract": "\n    assert isinstance(test_tup1, tuple), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(test_tup2, tuple), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, (int, float)) for x in test_tup1), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, (int, float)) for x in test_tup2), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "union_elements"
+    },
+    "MBPP/562": {
+      "contract": "\n    assert isinstance(lst, list), \"invalid inputs\" # $_CONTRACT_$\n    assert len(lst) > 0, \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, list) for x in lst), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "Find_Max_Length"
+    },
+    "MBPP/563": {
+      "contract": "\n    assert isinstance(text, str), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "extract_values"
+    },
+    "MBPP/564": {
+      "contract": "\n    assert isinstance(arr, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, int) for x in arr), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n    assert n <= len(arr), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "count_Pairs"
+    },
+    "MBPP/565": {
+      "contract": "\n    assert isinstance(word, str), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "split"
+    },
+    "MBPP/566": {
+      "contract": "\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n    assert n >= 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "sum_digits"
+    },
+    "MBPP/567": {
+      "contract": "\n    assert isinstance(list1, list), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "issort_list"
+    },
+    "MBPP/568": {
+      "contract": "\n    assert isinstance(length, int), \"invalid inputs\" # $_CONTRACT_$\n    assert length >= 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "empty_list"
+    },
+    "MBPP/569": {
+      "contract": "\n    assert isinstance(list1, list), \"invalid inputs\" # $_CONTRACT_$\n    assert len(list1) > 0, \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, list) for x in list1), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, str) for sublist in list1 for x in sublist), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "sort_sublists"
+    },
+    "MBPP/572": {
+      "contract": "\n    assert isinstance(nums, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, (int, float)) for x in nums), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "two_unique_nums"
+    },
+    "MBPP/573": {
+      "contract": "\n    assert isinstance(list_data, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, (int, float)) for x in list_data), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "unique_product"
+    },
+    "MBPP/576": {
+      "contract": "\n    assert isinstance(A, list), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(B, list), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "is_Sub_Array"
+    },
+    "MBPP/577": {
+      "contract": "\n    assert isinstance(n, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n    assert n >= 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "last_Digit_Factorial"
+    },
+    "MBPP/578": {
+      "contract": "\n    assert isinstance(list1, list), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(list2, list), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(list3, list), \"invalid inputs\" # $_CONTRACT_$\n    assert len(list1) == len(list2) == len(list3), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "interleave_lists"
+    },
+    "MBPP/579": {
+      "contract": "\n    assert isinstance(test_tup1, tuple), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(test_tup2, tuple), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "find_dissimilar"
+    },
+    "MBPP/580": {
+      "contract": "\n    def tuple_check(t): # $_CONTRACT_$\n    \tif not isinstance(t, tuple): # $_CONTRACT_$\n    \t\treturn isinstance(t, (int, float)) # $_CONTRACT_$\n    \telse: # $_CONTRACT_$\n    \t\treturn all(tuple_check(item) for item in t) # $_CONTRACT_$\n    assert isinstance(test_tuple, tuple) # $_CONTRACT_$\n    assert tuple_check(test_tuple) # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "extract_even"
+    },
+    "MBPP/581": {
+      "contract": "\n    assert isinstance(b, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(s, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n    assert b > 0, \"invalid inputs\" # $_CONTRACT_$\n    assert s > 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "surface_Area"
+    },
+    "MBPP/583": {
+      "contract": "\n    assert isinstance(num, int), \"invalid inputs\" # $_CONTRACT_$\n    assert num >= 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "catalan_number"
+    },
+    "MBPP/585": {
+      "contract": "\n    assert isinstance(items, list), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n    assert n > 0, \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, dict) for x in items), \"invalid inputs\" # $_CONTRACT_$\n    assert all('name' in x.keys() for x in items), \"invalid inputs\" # $_CONTRACT_$\n    assert all('price' in x.keys() for x in items), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x['price'], (int, float)) for x in items), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "expensive_items"
+    },
+    "MBPP/586": {
+      "contract": "\n    assert isinstance(l, list), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n    assert 0 <= n <= len(l), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "split_Arr"
+    },
+    "MBPP/587": {
+      "contract": "\n    assert isinstance(listx, list), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "list_tuple"
+    },
+    "MBPP/588": {
+      "contract": "\n    assert isinstance(nums, list), \"invalid inputs\" # $_CONTRACT_$\n    assert len(nums) > 0, \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, (int, float)) for x in nums), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "big_diff"
+    },
+    "MBPP/589": {
+      "contract": "\n    assert isinstance(a, int), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(b, int), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "perfect_squares"
+    },
+    "MBPP/590": {
+      "contract": "\n    assert isinstance(x, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(y, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "polar_rect"
+    },
+    "MBPP/591": {
+      "contract": "\n    assert isinstance(newList, list), \"invalid inputs\" # $_CONTRACT_$\n    assert len(newList) > 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "swap_List"
+    },
+    "MBPP/592": {
+      "contract": "\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n    assert n >= 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "sum_Of_product"
+    },
+    "MBPP/593": {
+      "contract": "\n    assert isinstance(ip, str), \"invalid inputs\" # $_CONTRACT_$\n    assert len(ip) > 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "removezero_ip"
+    },
+    "MBPP/594": {
+      "contract": "\n    assert isinstance(list1, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(i, int) for i in list1), \"invalid inputs\" # $_CONTRACT_$\n    assert any(el%2==0 for el in list1), \"invalid inputs\" # $_CONTRACT_$\n    assert any(el%2!=0 for el in list1), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "diff_even_odd"
+    },
+    "MBPP/596": {
+      "contract": "\n    assert isinstance(tuple_list, tuple), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "tuple_size"
+    },
+    "MBPP/597": {
+      "contract": "\n    assert isinstance(arr1, list), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(arr2, list), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(k, int), \"invalid inputs\" # $_CONTRACT_$\n    assert 0 < k <= len(arr1) + len(arr2), \"invalid inputs\" # $_CONTRACT_$j\n",
+      "atol": 0,
+      "entry_point": "find_kth"
+    },
+    "MBPP/598": {
+      "contract": "\n    assert isinstance(number, int), \"invalid inputs\" # $_CONTRACT_$\n    assert number > 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "armstrong_number"
+    },
+    "MBPP/599": {
+      "contract": "\n    assert isinstance(number, int), \"invalid inputs\" # $_CONTRACT_$\n    assert number > 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "sum_average"
+    },
+    "MBPP/600": {
+      "contract": "\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "is_Even"
+    },
+    "MBPP/602": {
+      "contract": "\n    assert isinstance(str1, str), \"invalid inputs\" # $_CONTRACT_$I\n",
+      "atol": 0,
+      "entry_point": "first_repeated_char"
+    },
+    "MBPP/603": {
+      "contract": "\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n    assert n > 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "get_ludic"
+    },
+    "MBPP/604": {
+      "contract": "\n    assert isinstance(s, str), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "reverse_words"
+    },
+    "MBPP/605": {
+      "contract": "\n    assert isinstance(num, int), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "prime_num"
+    },
+    "MBPP/606": {
+      "contract": "\n    assert isinstance(degree, int), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "radian_degree"
+    },
+    "MBPP/607": {
+      "contract": "\n    assert isinstance(text, str), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(pattern, str), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "find_literals"
+    },
+    "MBPP/608": {
+      "contract": "\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n    assert n >= 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "bell_Number"
+    },
+    "MBPP/610": {
+      "contract": "\n    assert isinstance(list1, list), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(k, int), \"invalid inputs\" # $_CONTRACT_$\n    assert 0 < k <= len(list1), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "remove_kth_element"
+    },
+    "MBPP/611": {
+      "contract": "\n    assert isinstance(test_list, list), \"invalid inputs\" # $_CONTRACT_$\n    assert len(test_list) > 0, \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(row, list) for row in test_list), \"invalid inputs\" # $_CONTRACT_$\n    assert len(test_list[0]) > 0, \"invalid inputs\" # $_CONTRACT_$\n    assert all(len(row) == len(test_list[0]) for row in test_list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(item, (int, float)) for row in test_list for item in row), \"invalid inputs\" # $_CONTRACT_$\n    assert N < len(test_list[0]), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "max_of_nth"
+    },
+    "MBPP/612": {
+      "contract": "\n    assert isinstance(lst, list), \"invalid inputs\" # $_CONTRACT_$\n    assert len(lst) > 0, \"invalid inputs\" # $_CONTRACT_$\n    assert all(len(sublist) == 2 for sublist in lst), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "merge"
+    },
+    "MBPP/614": {
+      "contract": "\n    assert isinstance(test_list, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(el, tuple) for el in test_list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(el, (int, float)) for el in sum(test_list, ())), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "cummulative_sum"
+    },
+    "MBPP/615": {
+      "contract": "\n    assert isinstance(nums, tuple), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, tuple) for x in nums), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, (int, float)) for x in sum(nums, ())), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "average_tuple"
+    },
+    "MBPP/616": {
+      "contract": "\n    assert isinstance(test_tup1, tuple), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(test_tup2, tuple), \"invalid inputs\" # $_CONTRACT_$\n    assert len(test_tup1) == len(test_tup2), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, int) for x in test_tup1 + test_tup2), \"invalid inputs\" # $_CONTRACT_$\n    assert all(x > 0 for x in test_tup2), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "tuple_modulo"
+    },
+    "MBPP/618": {
+      "contract": "\n    assert isinstance(nums1, list), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(nums2, list), \"invalid inputs\" # $_CONTRACT_$\n    assert len(nums1) > 0, \"invalid inputs\" # $_CONTRACT_$\n    assert len(nums2) > 0, \"invalid inputs\" # $_CONTRACT_$\n    assert len(nums1) == len(nums2), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, (int, float)) for x in nums1 + nums2), \"invalid inputs\" # $_CONTRACT_$\n    assert all(x != 0 for x in nums2), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "div_list"
+    },
+    "MBPP/619": {
+      "contract": "\n    assert isinstance(test_str, str), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "move_num"
+    },
+    "MBPP/620": {
+      "contract": "\n    assert isinstance(a, list), \"invalid inputs\" # $_CONTRACT_$\n    assert len(a) >= 2, \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(el, (int, float)) for el in a), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "largest_subset"
+    },
+    "MBPP/622": {
+      "contract": "\n    assert isinstance(arr1, list), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(arr2, list), \"invalid inputs\" # $_CONTRACT_$\n    assert 0 <= n <= min(len(arr1), len(arr2)), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(el, (int, float)) for el in arr1 + arr2), \"invalid inputs\" # $_CONTRACT_$\n    assert all(x <= y for x, y in zip(arr1[0:n], arr1[1:n])), \"invalid inputs\" # $_CONTRACT_$\n    assert all(x <= y for x, y in zip(arr2[0:n], arr2[1:n])), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "get_median"
+    },
+    "MBPP/623": {
+      "contract": "\n    assert isinstance(nums, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(el, (int, float)) for el in nums), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(n, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "nth_nums"
+    },
+    "MBPP/624": {
+      "contract": "\n    assert isinstance(string, str), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "is_upper"
+    },
+    "MBPP/626": {
+      "contract": "\n    assert isinstance(r, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "triangle_area"
+    },
+    "MBPP/628": {
+      "contract": "\n    assert isinstance(string, str), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "replace_spaces"
+    },
+    "MBPP/629": {
+      "contract": "\n    assert isinstance(l, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, int) for x in l), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "Split"
+    },
+    "MBPP/630": {
+      "contract": "\n    assert isinstance(test_tup, tuple), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, int) for x in test_tup), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "get_coordinates"
+    },
+    "MBPP/631": {
+      "contract": "\n    assert isinstance(text, str), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "replace_spaces"
+    },
+    "MBPP/632": {
+      "contract": "\n    assert isinstance(num_list, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, (int, float)) for x in num_list), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "move_zero"
+    },
+    "MBPP/633": {
+      "contract": "\n    assert isinstance(arr, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, (int, float)) for x in arr), \"invalid inputs\" # $_CONTRACT_$\n    assert n <= len(arr), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "pair_xor_Sum"
+    },
+    "MBPP/635": {
+      "contract": "\n    assert isinstance(iterable, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, (int, float)) for x in iterable), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "heap_sort"
+    },
+    "MBPP/637": {
+      "contract": "\n    assert isinstance(actual_cost, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(sale_amount, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "noprofit_noloss"
+    },
+    "MBPP/638": {
+      "contract": "\n    assert isinstance(v, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(t, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "wind_chill"
+    },
+    "MBPP/639": {
+      "contract": "\n    assert isinstance(sample_names, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, str) for x in sample_names), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "sample_nam"
+    },
+    "MBPP/641": {
+      "contract": "\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n    assert n >= 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "is_nonagonal"
+    },
+    "MBPP/643": {
+      "contract": "\n    assert isinstance(text, str), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "text_match_wordz_middle"
+    },
+    "MBPP/644": {
+      "contract": "\n    assert isinstance(input, list), \"invalid inputs\" # $_CONTRACT_$\n    assert 0 < k <= len(input), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "reverse_Array_Upto_K"
+    },
+    "MBPP/720": {
+      "contract": "\n    assert isinstance(test_tup, tuple), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(test_dict, dict), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "add_dict_to_tuple"
+    },
+    "MBPP/721": {
+      "contract": "\n    assert isinstance(cost, list), \"invalid inputs\" # $_CONTRACT_$\n    assert len(cost) > 0, \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, list) for x in cost), \"invalid inputs\" # $_CONTRACT_$\n    assert all(len(x) == len(cost) == len(cost[0]) for x in cost), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, (int, float)) for x in sum(cost, [])), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "maxAverageOfPath"
+    },
+    "MBPP/722": {
+      "contract": "\n    assert isinstance(students, dict), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, str) for x in students.keys()), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, tuple) for x in students.values()), \"invalid inputs\" # $_CONTRACT_$\n    assert all(len(x) == 2 for x in students.values()), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(height, (int, float)) and isinstance(weight, (int, float)) for height, weight in students.values()) # $_CONTRACT_$\n    assert isinstance(h, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(w, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n    assert h >= 0, \"invalid inputs\" # $_CONTRACT_$\n    assert w >= 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "filter_data"
+    },
+    "MBPP/723": {
+      "contract": "\n    assert isinstance(nums1, list), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(nums2, list), \"invalid inputs\" # $_CONTRACT_$\n    assert len(nums1) == len(nums2), \"invalid inputs\" # $_CONTRACT_$\n    assert all(hasattr(a, '__eq__') and isinstance(a, type(b)) for a, b in zip(nums1, nums2)), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "count_same_pair"
+    },
+    "MBPP/724": {
+      "contract": "\n    assert isinstance(base, int), \"invalid inputs\" # $_CONTRACT_$\n    assert base >= 0, \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(power, int), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "power_base_sum"
+    },
+    "MBPP/725": {
+      "contract": "\n    assert isinstance(text1, str), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "extract_quotation"
+    },
+    "MBPP/726": {
+      "contract": "\n    assert isinstance(test_tup, tuple), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, (int, float)) for x in test_tup), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "multiply_elements"
+    },
+    "MBPP/728": {
+      "contract": "\n    assert isinstance(lst1, list), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(lst2, list), \"invalid inputs\" # $_CONTRACT_$\n    assert len(lst1) == len(lst2), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "sum_list"
+    },
+    "MBPP/730": {
+      "contract": "\n    assert isinstance(nums, list), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "consecutive_duplicates"
+    },
+    "MBPP/731": {
+      "contract": "\n    assert isinstance(r, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(h, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n    assert r > 0, \"invalid inputs\" # $_CONTRACT_$\n    assert h > 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "lateralsurface_cone"
+    },
+    "MBPP/732": {
+      "contract": "\n    assert isinstance(text, str), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "replace_specialchar"
+    },
+    "MBPP/733": {
+      "contract": "\n    assert isinstance(A, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(a, (int, float)) for a in A), \"invalid inputs\" # $_CONTRACT_$\n    assert all(a <= b for a, b in zip(A, A[1:])), \"invalid inputs\" # $_CONTRACT_$\n    assert x in A, \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(x, int), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "find_first_occurrence"
+    },
+    "MBPP/734": {
+      "contract": "\n    assert isinstance(arr, list), \"invalid inputs\" # $_CONTRACT_$\n    assert len(arr) > 0, \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, (int, float)) for x in arr), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "sum_Of_Subarray_Prod"
+    },
+    "MBPP/735": {
+      "contract": "\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n    assert n >= 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "toggle_middle_bits"
+    },
+    "MBPP/736": {
+      "contract": "\n    assert isinstance(a, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(x <= y for x, y in zip(a, a[1:])), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, (int, float)) for x in a), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "left_insertion"
+    },
+    "MBPP/737": {
+      "contract": "\n    assert isinstance(string, str), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "check_str"
+    },
+    "MBPP/739": {
+      "contract": "\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n    assert n >= 1, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "find_Index"
+    },
+    "MBPP/740": {
+      "contract": "\n    assert isinstance(test_tup, tuple), \"invalid inputs\" # $_CONTRACT_$\n    assert len(test_tup) % 2 == 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "tuple_to_dict"
+    },
+    "MBPP/741": {
+      "contract": "\n    assert isinstance(s, str), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "all_Characters_Same"
+    },
+    "MBPP/742": {
+      "contract": "\n    assert isinstance(side, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n    assert side > 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "area_tetrahedron"
+    },
+    "MBPP/743": {
+      "contract": "\n    assert isinstance(l, list), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(m, int), \"invalid inputs\" # $_CONTRACT_$\n    assert 0 <= m <= len(l), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "rotate_right"
+    },
+    "MBPP/744": {
+      "contract": "\n    assert isinstance(test_tup, tuple), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "check_none"
+    },
+    "MBPP/745": {
+      "contract": "\n    assert isinstance(startnum, int), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(endnum, int), \"invalid inputs\" # $_CONTRACT_$\n    assert startnum <= endnum, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "divisible_by_digits"
+    },
+    "MBPP/748": {
+      "contract": "\n    assert isinstance(str1, str), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "capital_words_spaces"
+    },
+    "MBPP/749": {
+      "contract": "\n    def check_numeric(num: str): # $_CONTRACT_$\n        return num.lstrip('-').rstrip(' ').isdigit() # $_CONTRACT_$\n    assert isinstance(nums_str, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, str) for x in nums_str), \"invalid inputs\" # $_CONTRACT_$\n    assert all(check_numeric(num) for num in nums_str), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "sort_numeric_strings"
+    },
+    "MBPP/750": {
+      "contract": "\n    assert isinstance(test_list, list), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(test_tup, tuple), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "add_tuple"
+    },
+    "MBPP/751": {
+      "contract": "\n    assert isinstance(arr, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, int) for x in arr), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "check_min_heap"
+    },
+    "MBPP/752": {
+      "contract": "\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n    assert n >= 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "jacobsthal_num"
+    },
+    "MBPP/753": {
+      "contract": "\n    assert isinstance(test_list, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, tuple) for x in test_list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x[1], (int, float)) for x in test_list), \"invalid inputs\" # $_CONTRACT_$\n    assert K <= len(test_list), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "min_k"
+    },
+    "MBPP/754": {
+      "contract": "\n    assert isinstance(l1, list), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(l2, list), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(l3, list), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "extract_index_list"
+    },
+    "MBPP/755": {
+      "contract": "\n    assert isinstance(numbers, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(i, (int, float)) for i in numbers), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "second_smallest"
+    },
+    "MBPP/757": {
+      "contract": "\n    assert isinstance(test_list, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, str) for x in test_list), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "count_reverse_pairs"
+    },
+    "MBPP/758": {
+      "contract": "\n    def is_hashable(obj): # $_CONTRACT_$\n        try: # $_CONTRACT_$\n            hash(obj) # $_CONTRACT_$\n            return True # $_CONTRACT_$\n        except TypeError: # $_CONTRACT_$\n            return False # $_CONTRACT_$\n    assert isinstance(list1, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, list) for x in list1), \"invalid inputs\" # $_CONTRACT_$\n    assert all(is_hashable(tuple(x)) for x in list1), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "unique_sublists"
+    },
+    "MBPP/759": {
+      "contract": "\n    assert isinstance(num, str), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "is_decimal"
+    },
+    "MBPP/760": {
+      "contract": "\n    assert isinstance(arr, list), \"invalid inputs\" # $_CONTRACT_$\n    assert len(arr) > 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "unique_Element"
+    },
+    "MBPP/762": {
+      "contract": "\n    assert isinstance(monthnum3, int), \"invalid inputs\" # $_CONTRACT_$\n    assert 1 <= monthnum3 <= 12, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "check_monthnumber_number"
+    },
+    "MBPP/763": {
+      "contract": "\n    assert isinstance(arr, tuple), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, (int, float)) for x in arr), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n    assert n == len(arr), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "find_min_diff"
+    },
+    "MBPP/764": {
+      "contract": "\n    assert isinstance(s, str), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "number_ctr"
+    },
+    "MBPP/765": {
+      "contract": "\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n    assert n >= 1, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "is_polite"
+    },
+    "MBPP/766": {
+      "contract": "\n    assert isinstance(l1, list), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "pair_wise"
+    },
+    "MBPP/767": {
+      "contract": "\n    assert isinstance(arr, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, (int, float)) for x in arr), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(sum_, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "get_pairs_count"
+    },
+    "MBPP/769": {
+      "contract": "\n    assert isinstance(li1, list), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(li2, list), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "Diff"
+    },
+    "MBPP/770": {
+      "contract": "\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n    assert n >= 1, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "odd_num_sum"
+    },
+    "MBPP/771": {
+      "contract": "\n    assert isinstance(exp, str), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "check_expression"
+    },
+    "MBPP/772": {
+      "contract": "\n    assert isinstance(test_str, str), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(K, int), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "remove_length"
+    },
+    "MBPP/773": {
+      "contract": "\n    assert isinstance(text, str), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(pattern, str), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "occurance_substring"
+    },
+    "MBPP/775": {
+      "contract": "\n    assert isinstance(nums, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(n, int) for n in nums), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "odd_position"
+    },
+    "MBPP/777": {
+      "contract": "\n    assert isinstance(arr, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, (int, float)) for x in arr), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "find_sum"
+    },
+    "MBPP/778": {
+      "contract": "\n    assert isinstance(list1, list), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "pack_consecutive_duplicates"
+    },
+    "MBPP/780": {
+      "contract": "\n    assert isinstance(test_list, list), \"invalid inputs\" # $_CONTRACT_$\n    assert len(test_list) > 0, \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(t, tuple) for t in test_list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(len(t) == len(test_list[0]) for t in test_list), \"invalid inputs\" # $_CONTRACT_$))\n    assert all(isinstance(x, (int, float)) for t in test_list for x in t), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "find_combinations"
+    },
+    "MBPP/781": {
+      "contract": "\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n    assert n > 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "count_divisors"
+    },
+    "MBPP/782": {
+      "contract": "\n    assert isinstance(arr, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, (int, float)) for x in arr), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "odd_length_sum"
+    },
+    "MBPP/784": {
+      "contract": "\n    assert isinstance(list1, list), \"invalid inputs\" # $_CONTRACT_$\n    assert any(x % 2 == 0 for x in list1), \"invalid inputs\" # $_CONTRACT_$\n    assert any(x % 2 != 0 for x in list1), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, (int, float)) for x in list1), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "mul_even_odd"
+    },
+    "MBPP/785": {
+      "contract": "\n    assert isinstance(test_str, str), \"invalid inputs\" # $_CONTRACT_$\n    assert test_str.startswith('('), \"invalid inputs\" # $_CONTRACT_$\n    assert test_str.endswith(')'), \"invalid inputs\" # $_CONTRACT_$\n    assert test_str.lstrip('(').rstrip(')').replace('...', '').replace(',', '').replace(' ', '').isdigit(), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "tuple_str_int"
+    },
+    "MBPP/786": {
+      "contract": "\n    assert isinstance(a, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(item, (int, float)) for item in a), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(x, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "right_insertion"
+    },
+    "MBPP/787": {
+      "contract": "\n    assert isinstance(text, str), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "text_match_three"
+    },
+    "MBPP/788": {
+      "contract": "\n    assert isinstance(test_list, list), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(test_str, str), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "new_tuple"
+    },
+    "MBPP/790": {
+      "contract": "\n    assert isinstance(nums, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(i, int) for i in nums), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "even_position"
+    },
+    "MBPP/791": {
+      "contract": "\n    assert isinstance(test_tup, tuple), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "remove_nested"
+    },
+    "MBPP/792": {
+      "contract": "\n    assert isinstance(input_list, list), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "count_list"
+    },
+    "MBPP/793": {
+      "contract": "\n    assert isinstance(arr, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(i, (int, arr)) for i in arr), \"invalid inputs\" # $_CONTRACT_$\n    assert all(a <= b for a, b in zip(arr, arr[1:])), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(x, (int, float)), \"invalid inputs\" # $_CONTRACT_$\n    assert x in arr, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "last"
+    },
+    "MBPP/794": {
+      "contract": "\n    assert isinstance(text, str), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "text_starta_endb"
+    },
+    "MBPP/796": {
+      "contract": "\n    assert isinstance(d, dict), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, (int, float)) for x in d.values()), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "return_sum"
+    },
+    "MBPP/797": {
+      "contract": "\n    assert isinstance(l, int), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(r, int), \"invalid inputs\" # $_CONTRACT_$\n    assert 0 <= l <= r, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "sum_in_range"
+    },
+    "MBPP/798": {
+      "contract": "\n    assert isinstance(arr, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(n, (int, float)) for n in arr), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "_sum"
+    },
+    "MBPP/799": {
+      "contract": "\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(d, int), \"invalid inputs\" # $_CONTRACT_$\n    assert 0 <= n <= 0xffffffff, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "left_rotate"
+    },
+    "MBPP/800": {
+      "contract": "\n    assert isinstance(text, str), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "remove_all_spaces"
+    },
+    "MBPP/801": {
+      "contract": "\n    assert isinstance(x, int), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(y, int), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(z, int), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "test_three_equal"
+    },
+    "MBPP/803": {
+      "contract": "\n    assert isinstance(n, int), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "is_perfect_square"
+    },
+    "MBPP/804": {
+      "contract": "\n    assert isinstance(arr, list), \"invalid inputs\" # $_CONTRACT_$\n    assert len(arr) > 0, \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, int) for x in arr), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "is_product_even"
+    },
+    "MBPP/805": {
+      "contract": "\n    assert isinstance(lists, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, list) for x in lists), \"invalid inputs\" # $_CONTRACT_$\n    assert all(all(isinstance(y, (int, float)) for y in x) for x in lists), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "max_sum_list"
+    },
+    "MBPP/806": {
+      "contract": "\n    assert isinstance(test_str, str), \"invalid inputs\" # $_CONTRACT_$\n    assert len(test_str) > 0, \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "max_run_uppercase"
+    },
+    "MBPP/807": {
+      "contract": "\n    assert isinstance(nums, list), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(el, int) for el in nums), \"invalid inputs\" # $_CONTRACT_$\n    assert any(el % 2 != 0 for el in nums), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "first_odd"
+    },
+    "MBPP/808": {
+      "contract": "\n    assert isinstance(test_tup, tuple), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "check_K"
+    },
+    "MBPP/809": {
+      "contract": "\n    assert isinstance(test_tup1, tuple), \"invalid inputs\" # $_CONTRACT_$\n    assert isinstance(test_tup2, tuple), \"invalid inputs\" # $_CONTRACT_$\n    assert len(test_tup1) == len(test_tup2), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, int) for x in test_tup1), \"invalid inputs\" # $_CONTRACT_$\n    assert all(isinstance(x, int) for x in test_tup2), \"invalid inputs\" # $_CONTRACT_$\n",
+      "atol": 0,
+      "entry_point": "check_smaller"
+    }
+  }
+}
