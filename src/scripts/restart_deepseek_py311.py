@@ -31,6 +31,7 @@ def restart_script(source, python, *, keep_full_glm=False):
         raise ValueError(f'Expected five evaluator commands, found {count}')
     source = source.replace(' --finalize-saved', '')
     source = source.replace('$package_dir/logs', '$package_dir/logs-py311')
+    source = source.replace('%s/logs/', '%s/logs-py311/')
     source = source.replace('$package_dir/native-locks', '$package_dir/native-locks-py311')
     for name in OUTPUTS:
         source, count = re.subn(r'(--output src/results/)' + re.escape(name) + r'(?=\s)',
