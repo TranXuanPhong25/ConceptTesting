@@ -1,0 +1,52 @@
+{
+  "cohorts": {
+    "mbpp_qwen": {
+      "path": "src/results/naive20_qwen_mbpp_contract_20261205/cohort.json",
+      "tasks": 378,
+      "benchmark": "MBPP+",
+      "model": "qwen"
+    },
+    "mbpp_glm": {
+      "path": "src/results/naive20_glm_mbpp_contract_20261205/cohort.json",
+      "tasks": 378,
+      "benchmark": "MBPP+",
+      "model": "glm"
+    },
+    "mbpp_deepseek": {
+      "path": "final/out/deepseek_v4_flash_iid_mbpp_20261203/cohort_mbpp-py.json",
+      "tasks": 378,
+      "benchmark": "MBPP+",
+      "model": "deepseek"
+    }
+  },
+  "suites": {
+    "mbpp_qwen_naive": {
+      "cohort": "mbpp_qwen",
+      "runs": [
+        {
+          "directory": "src/results/naive20_qwen_mbpp_contract_20261205",
+          "arms": [
+            "plain"
+          ]
+        }
+      ]
+    },
+    "mbpp_glm_naive": {
+      "cohort": "mbpp_glm",
+      "runs": [
+        {
+          "directory": "src/results/naive20_glm_mbpp_contract_20261205",
+          "arms": [
+            "plain"
+          ]
+        }
+      ]
+    }
+  },
+  "evaluation": {
+    "timeout_seconds": 8,
+    "reference_seed": 271828,
+    "scorer": "confirm_first_failures"
+  },
+  "scope": "Completed Naive20 MBPP+ contract Qwen and GLM only; full CT/ablations still running and excluded."
+}
