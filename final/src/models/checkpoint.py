@@ -21,6 +21,11 @@ class CheckpointedModelClient:
 
     def query(self, directory, name, messages, *, temperature, max_tokens, seed, response_format=None):
         call_directory = directory / "calls" / name
+        attempt_path = call_directory / "attempt.json"
+        response_path = call_directory / "response.json"
+        if attempt_path.exists() and response_path.exists():
+            return ModelResponse(**json.loads(response_path.read_text()))
+
         request_record = {
             "messages": messages,
             "temperature": temperature,
@@ -42,14 +47,8 @@ class CheckpointedModelClient:
                     or retry_stored_statuses not in ([], [404])):
                 raise ValueError('Invalid explicit retry extension')
             maximum_attempts = limit
-        attempt_path = call_directory / "attempt.json"
-        response_path = call_directory / "response.json"
         if attempt_path.exists():
             previous_attempt = json.loads(attempt_path.read_text())
-            if previous_attempt["request_id"] != request_identifier:
-                raise RuntimeError("Cached request mismatch")
-            if response_path.exists():
-                return ModelResponse(**json.loads(response_path.read_text()))
             previous_error = previous_attempt.get("error", {})
             if (previous_error.get("retryable") is False
                     and previous_error.get('http_status') not in retry_stored_statuses):

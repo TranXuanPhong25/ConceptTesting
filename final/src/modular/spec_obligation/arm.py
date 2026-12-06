@@ -10,7 +10,6 @@ from ..control_flow.analysis import hit, unobserved_step
 from .prompts import INSTRUCTION, OBLIGATION_LIMIT, SOFT_EXAMPLES, messages, propose_retry_messages
 from ..response_json import read_input_object
 from .schema import parse_obligations
-from final.src.runtime.artifacts import digest
 
 
 PROTOCOL = 'source-obligations-v1-seed-feedback'
@@ -196,8 +195,7 @@ class RepairedControlFlowObligationArm(InputGenerationMethod):
                 seed=context.settings.input_seed + context.task_number + call_index,
             )
             context.artifacts.write(context.task_directory + f'/{self.name}/response_{phase}.json',
-                {'text': response.text, 'finish_reason': response.finish_reason, 'usage': response.usage,
-                 'request_sha256': digest(request)})
+                {'text': response.text, 'finish_reason': response.finish_reason, 'usage': response.usage})
             parse_failure = None
             try:
                 raw, repairs = read_input_object(response.text)
@@ -226,7 +224,7 @@ class RepairedControlFlowObligationArm(InputGenerationMethod):
                     context.artifacts.write(
                         context.task_directory + f'/{self.name}/response_propose_retry.json',
                         {'text': retry_response.text, 'finish_reason': retry_response.finish_reason,
-                         'usage': retry_response.usage, 'request_sha256': digest(retry_request)},
+                         'usage': retry_response.usage},
                     )
                     retry_failure = None
                     try:

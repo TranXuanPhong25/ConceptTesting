@@ -272,11 +272,16 @@ def test_prior_attempt_retry_preserves_unknown_and_reuses_saved_response(tmp_pat
     save(call_directory / "attempt.json", {"request_id": digest(QUERY_ARGUMENTS), "state": "unknown"})
     model = FixtureTransportModel(failures=1)
     pipeline = CheckpointedModelClient(model)
-    result = pipeline.query(task_directory, "plain", **QUERY_ARGUMENTS)
+    revised_request = {**QUERY_ARGUMENTS, "messages": [{"role": "user", "content": "revised fixture"}]}
+    result = pipeline.query(task_directory, "plain", **revised_request)
     for attempt_path in (task_directory / "calls").glob("*/attempt.json"):
         assert "recovery_policy" not in json.loads(attempt_path.read_text())
     assert model.completion_calls == 2
+    assert model.received_parameters[0][0] == revised_request["messages"]
     assert model.received_parameters[0] == model.received_parameters[1]
+    assert json.loads((call_directory / "request.json").read_text()) == revised_request
+    archived_request = call_directory.with_name("plain_unknown_attempt_0000") / "request.json"
+    assert json.loads(archived_request.read_text()) == QUERY_ARGUMENTS
     accounting = call_usage(tmp_path)
     assert accounting["calls"] == 3
     assert accounting["received"] == 1

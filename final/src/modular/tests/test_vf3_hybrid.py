@@ -18,7 +18,7 @@ from final.src.modular import available_arms, selected_arms
 from final.src.modular.black_box import DecisionTableArm, EpBvaArm
 from final.src.runtime.contracts import bound_call_key
 from final.src.modular.artifacts import ArtifactStore
-from final.src.modular.black_box.catalogue import validate_catalogue
+from final.src.modular.black_box.catalogue import measure_catalogue, validate_catalogue
 from final.src.modular.context import PipelineSettings, TaskContext
 from final.src.modular.input_prompts import input_prompt_blocks, structured_input_prompt
 from final.src.modular.pipeline import BenchmarkPipeline
@@ -65,7 +65,7 @@ def test_all_164_humaneval_tasks_compile_valid_vf3_hybrid_schemas_with_xgrammar_
                 assert list(defs[ref]["properties"].keys())[0] == "status"
         # Check every EP+BVA boundary anyOf branch aligns leading keys id -> parameter -> transform -> numeric_kind.
         ep_defs = ep_schema.get("$defs", {})
-        app_cat = ep_defs["ApplicableHybridCatalogue"]
+        app_cat = ep_defs["ApplicableBoundaryCatalogue"]
         b_items = app_cat["properties"]["boundaries"]["items"]
         b_branches = b_items.get("anyOf") or [b_items]
         for b_branch in b_branches:
@@ -204,7 +204,11 @@ def test_lean_dt_schema_drops_infeasible_prose_and_normalizes_cleanly():
 
 
 @pytest.mark.parametrize("configured_budget", [4, 20])
-def test_hybrid_round2_uses_free_json_and_the_fixed_budget(tmp_path, configured_budget):
+def test_hybrid_round2_uses_free_json_and_the_fixed_budget(tmp_path, configured_budget, monkeypatch):
+    def unexpected_measurement(*args, **kwargs):
+        raise AssertionError("Generation must not measure catalogue membership")
+
+    monkeypatch.setattr('final.src.modular.black_box.catalogue._measure_observations', unexpected_measurement)
     task_data = _str_task()
     contract = 'assert isinstance(txt, str)'
     base_key = bound_call_key({"txt": "a b"})
@@ -283,15 +287,16 @@ def test_hybrid_round2_uses_free_json_and_the_fixed_budget(tmp_path, configured_
     assert response_format["json_schema"]["schema"]["properties"]["inputs"]["maxItems"] == 20
     assert calls.requests[1][2]["response_format"] is None
 
-    # Round 2 payload sent existing_classes + ONLY unhit targets (E1 was hit -> NOT in missed/unknown!).
+    # Round 2 audits the original catalogue and retained inputs without membership measurements.
     r2_payload = json.loads(calls.requests[1][1][-1]["content"])
     assert "Generate up to 20 new distinct concrete inputs" in r2_payload["instruction"]
     assert "new_input_budget" not in r2_payload
     assert [c["id"] for c in r2_payload["existing_classes"]] == ["E1", "E2"]
-    missed_ids = {row["id"] for row in r2_payload["feedback"]["missed_targets"]}
-    unknown_ids = {row["id"] for row in r2_payload["feedback"]["unknown_targets"]}
-    assert "E1" not in missed_ids and "E1" not in unknown_ids
-    assert "E2" in missed_ids and "B1" in missed_ids
+    assert r2_payload["existing_boundaries"][0]["id"] == "B1"
+    assert r2_payload["retained_inputs"] == [{"args": "('hello world',)", "kwargs": "{}"}]
+    assert {"feedback", "missed_targets", "unknown_targets"}.isdisjoint(r2_payload)
+    assert "missed_targets" not in r2_payload["instruction"]
+    assert "unknown_targets" not in r2_payload["instruction"]
 
     # Round 1 strict catalogue stayed intact; Round 2 free reasoning catalogue preserved separately.
     assert batch["catalogue_status"] == "applicable"
@@ -309,10 +314,8 @@ def test_hybrid_round2_uses_free_json_and_the_fixed_budget(tmp_path, configured_
     assert "('',)" in args_list
     assert "('a b',)" not in args_list
     assert len(args_list) == 20  # One retained from R1 and one duplicate removed from R2.
-    # Round 1 feedback re-measured Round 1 strict catalogue over all retained inputs -> E2 is now HIT!
-    feedback = ctx.artifacts.read(f'{ctx.task_directory}/{EpBvaArm.name}/round_1_feedback.json')
-    r1_targets = {row['id']: row['status'] for row in feedback['targets']}
-    assert r1_targets["E1"] == "hit" and r1_targets["E2"] == "hit"
+    for round_number in (0, 1):
+        assert not ctx.artifacts.exists(f'{ctx.task_directory}/{EpBvaArm.name}/round_{round_number}_feedback.json')
 
 
 def test_registry_orchestration_preview_preset_and_pipeline_replay_for_vf3_hybrid(tmp_path, monkeypatch):
@@ -396,7 +399,7 @@ def test_registry_orchestration_preview_preset_and_pipeline_replay_for_vf3_hybri
         model.messages.append((messages, response_format))
         if response_format is None:
             text = r2_free
-        elif "HybridOriginalTable1" in json.dumps(response_format):
+        elif "OriginalDecisionTable1" in json.dumps(response_format):
             text = dt_r1
         else:
             text = ep_r1
@@ -422,6 +425,13 @@ def test_registry_orchestration_preview_preset_and_pipeline_replay_for_vf3_hybri
     result = pipeline.run(tasks, {TASK["task_id"]: META})
     assert len(model.messages) == 4  # 2 arms x (R1 strict + R2 free)
     assert sum(rf is None for _, rf in model.messages) == 2
+    audits = [json.loads(messages[-1]['content']) for messages, rf in model.messages if rf is None]
+    assert {row['id'] for row in audits[0]['existing_classes']} == {'E1'}
+    assert audits[1]['existing_conditions'] == {'C1': 'x > 5'}
+    assert audits[1]['feasible_rule_ids'] == ['R0', 'R1']
+    for payload in audits:
+        assert 'feedback' not in payload
+        assert payload['retained_inputs']
     task_cat = pipeline.artifacts.read('tasks/7/catalogue_measurements.json')
     assert task_cat["ep_bva_vf3_hybrid"]["status"] == "applicable"
     assert task_cat["decision_table_vf3_hybrid"]["status"] == "applicable"
@@ -450,8 +460,8 @@ def test_vf3_hybrid_review_edge_cases_json_safe_r2_40_inputs_14_classes_and_sche
     }
     schema = EpBvaArm().response_type(typed_task).model_json_schema()
     defs = schema["$defs"]
-    assert {"HybridNumericBoundary", "HybridCountBoundary", "HybridDiscreteBoundary"} <= set(defs)
-    assert set(defs["HybridNumericBoundary"]["properties"]["parameter"]["enum"]) == {"xs", "n", "flag", "sep"}
+    assert {"NumericBoundary", "CountBoundary", "DiscreteBoundary"} <= set(defs)
+    assert set(defs["NumericBoundary"]["properties"]["parameter"]["enum"]) == {"xs", "n", "flag", "sep"}
 
     # 2. Full 20 + 20 = 40 retained inputs, 14 EP classes (>512 checks), default param in nominal,
     #    and Round 2 Python-literal set inside free reasoning catalogue (must stay strict JSON-serializable).
@@ -507,9 +517,7 @@ def test_vf3_hybrid_review_edge_cases_json_safe_r2_40_inputs_14_classes_and_sche
 
     batch = EpBvaArm().run(ctx)
     assert len(batch["inputs"]) == 40
-    first_feedback = ctx.artifacts.read(f'{ctx.task_directory}/{EpBvaArm.name}/round_0_feedback.json')
-    assert len(batch['inputs']) - len(first_feedback['admission']) == 20
-    assert {row['status'] for row in first_feedback['admission']} == {'pending'}
+    assert ctx.calls.calls == 2
     assert "r2:python_literal_fallback" in batch.get("response_repairs", [])
     # Strict JSON serializability (no set/NaN crash) and default param populated into nominal.
     json.dumps(batch, allow_nan=False)
@@ -517,8 +525,16 @@ def test_vf3_hybrid_review_edge_cases_json_safe_r2_40_inputs_14_classes_and_sche
     assert batch["catalogue"]["boundaries"][0]["nominal"]["sep"] == ","
     assert batch["membership_ready"] is True
     # All 14 classes x 40 inputs = 560 checks -> all 14 hit (zero membership_budget_exhausted unknowns!).
-    feedback = ctx.artifacts.read(f'{ctx.task_directory}/{EpBvaArm.name}/round_1_feedback.json')
-    r1_targets = {row['id']: row['status'] for row in feedback['targets'] if row['kind'] == 'classes'}
+    measured = measure_catalogue(
+        batch,
+        typed_task,
+        list(range(40)),
+        arm_name=EpBvaArm.name,
+        input_budget=40,
+        builder=ctx.call_builder,
+    )
+    observed = measured['observed']
+    r1_targets = {row['id']: row['status'] for row in observed['classes']}
     assert len(r1_targets) == 14
     assert all(status == "hit" for status in r1_targets.values())
 
@@ -611,3 +627,12 @@ def test_truncated_response_recovers_only_complete_input_records(prefix):
     )
     assert raw['inputs'] == [{'arguments': {'xs': [2**63, 0.25, float('inf')]}}]
     assert 'complete_input_records_recovered' in repairs
+
+
+def test_truncated_response_stops_before_excessively_nested_tail():
+    from final.src.modular.response_json import read_input_object
+
+    text = '{"inputs":[{"arguments":{"xs":[1]}},{"arguments":{"xs":' + '[' * 4000
+    raw, repairs = read_input_object(text)
+    assert raw['inputs'] == [{'arguments': {'xs': [1]}}]
+    assert repairs == ['complete_input_records_recovered']

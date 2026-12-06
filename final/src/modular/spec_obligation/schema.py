@@ -87,8 +87,11 @@ def parse_obligations(raw, evidence, *, limit=3):
             except (ValueError, SyntaxError, TypeError, RecursionError) as error:
                 row.update(predicate_status='unsupported', predicate_error=str(error)[:400])
             try:
-                row['strategies'] = normalize_strategies(row['strategies'])
-            except ValueError as error:
+                strategies = normalize_strategies(row['strategies'])
+                json.dumps(strategies, ensure_ascii=False, allow_nan=False).encode('utf-8')
+                row['strategies'] = strategies
+            except (TypeError, ValueError) as error:
+                row['strategies'] = {}
                 row['strategy_error'] = str(error)
             accepted.append(row)
         except (ValidationError, ValueError, TypeError, SyntaxError, RecursionError) as error:

@@ -1,6 +1,5 @@
-"""Launch the two full 4x4Strat sequences and publish their Prefect records."""
+"""Run VF3 Hybrid and ControlFlow on the benchmark cohorts and publish to Prefect."""
 import asyncio
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -21,7 +20,7 @@ from .flows import BENCHMARK_PYTHON, OUT, ROOT, watch_worker
 from .history import read_if
 from .worker import private_endpoint, save
 
-RESULTS = ROOT / 'src/results/4x4Strat'
+RESULTS = ROOT / 'src/results'
 DATASETS = {'he-py': 'HumanEval+', 'mbpp-py': 'MBPP+'}
 
 
@@ -40,11 +39,12 @@ def prepare(output, run_id, dataset, *, model_backend='qwen', model_name='qwen3.
     eligible = sum(row['base_pass'] > 0 for row in cohort)
     stages = {'vf3': VF3_HYBRID_ARM_NAMES, 'control_flow': (REPAIRED_OBLIGATION_ARM_NAME,)}
     config = {
-        'dataset': dataset, 'source_cohort': str(source), 'cohort_sha256': hashlib.sha256(raw).hexdigest(),
+        'dataset': dataset, 'source_cohort': str(source),
         'output_directory': str(output), 'task_count': len(tasks), 'eligible_task_count': eligible,
         'source_put_count': sum(row['generated'] for row in cohort),
         'base_pass_put_count': sum(row['base_pass'] for row in cohort),
-        'stages': stages, 'model_name': model_name, 'model_backend': model_backend, 'generation_workers': 4,
+        'stages': stages, 'control_flow_input_source': 'inputs.json',
+        'model_name': model_name, 'model_backend': model_backend, 'generation_workers': 4,
         'inputs_per_task': 20, 'completion_tokens': 4096, 'context_tokens': 12288,
         'temperature': .7, 'seed': 314159, 'reference_seed': 271828, 'timeout_seconds': 8,
         'scorer': 'confirm_first_failures',
@@ -53,7 +53,7 @@ def prepare(output, run_id, dataset, *, model_backend='qwen', model_name='qwen3.
     }
     output.mkdir()
     save(output / 'config_snapshot.json', config)
-    runtime = OUT / f'vf3_cf_4x4_{run_id}' / 'runtime'
+    runtime = OUT / f'vf3_cf_{run_id}' / 'runtime'
     for folder in ('final/src', 'final/data'):
         shutil.copytree(ROOT / folder, runtime / folder,
                         ignore=shutil.ignore_patterns('tests', '__pycache__', '.pytest_cache'))
@@ -100,7 +100,9 @@ def report(output, config):
         f"Budget mỗi task là 20 input/lượt/arm, {config['completion_tokens']} completion và "
         f"{config['context_tokens']} context token/call. Trần VF3 {caps['vf3']} và ControlFlow {caps['control_flow']} "
         f"model call. Dùng {config['generation_workers']} generation worker và timeout chấm {config['timeout_seconds']} giây/input.",
-        'ControlFlow nhận call VF3 đã qua oracle và trace coverage trên PUT của cùng cohort. '
+        ('ControlFlow nhận call VF3 từ inputs.json và trace coverage trên PUT của cùng cohort trước khi chấm.'
+         if config.get('control_flow_input_source') == 'inputs.json'
+         else 'ControlFlow nhận call VF3 đã qua oracle và trace coverage trên PUT của cùng cohort.'),
         'Report đếm PUT có sai khác theo quy tắc xác nhận của benchmark.',
         'Oracle chạy reference một lượt và kiểm contract khi benchmark cung cấp. '
         'Scorer xác nhận lại các input làm PUT fail.',
@@ -115,10 +117,13 @@ def report(output, config):
     return '\n'.join(lines)
 
 
-@flow(name='4x4Strat VF3 Hybrid to ControlFlow', retries=0, log_prints=False, persist_result=False)
+@flow(name='VF3 Hybrid to ControlFlow', retries=0, log_prints=False, persist_result=False)
 async def sequence(dataset: str):
     run_id = get_run_context().flow_run.id
     output = RESULTS / f'vf3_control_flow_{dataset}_{run_id}'
+    legacy_output = RESULTS / '4x4Strat' / output.name
+    if not output.exists() and legacy_output.is_dir():
+        output = legacy_output
     if read_if(output / 'status.json').get('state') == 'ready_to_continue':
         config, plan = (read_if(output / name) for name in ('config_snapshot.json', 'launch_plan.json'))
         if config['dataset'] != dataset:
@@ -126,7 +131,7 @@ async def sequence(dataset: str):
     else:
         config, plan = await asyncio.to_thread(prepare, output, run_id, dataset)
     async with get_client() as client:
-        display_name = f'{DATASETS[dataset]} 4x4Strat · VF3 Hybrid → CF Obligation'
+        display_name = f'{DATASETS[dataset]} · VF3 Hybrid → CF Obligation'
         if config.get('model_backend') == 'openrouter':
             display_name += f" · {config['model_name']}"
         await client.update_flow_run(run_id, name=display_name)

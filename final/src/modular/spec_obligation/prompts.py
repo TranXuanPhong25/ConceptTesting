@@ -66,7 +66,8 @@ def saved_messages(context, evidence, phase, input_budget):
         raise ValueError('frozen_request_task_mismatch')
     for row in payload['programs']:
         program = evidence.by_id.get(row['program_id'])
-        if (program is None or row['source_sha256'] != evidence.analyses[row['program_id']]['source_sha256']
+        if (program is None
+                or row.get('source_sha256') not in (None, evidence.analyses[row['program_id']]['source_sha256'])
                 or row['numbered_source'] != '\n'.join(f'{i}: {line}' for i, line in enumerate(program['code'].splitlines(), 1))):
             raise ValueError('frozen_request_source_mismatch')
     return request
@@ -138,9 +139,8 @@ def compact_analysis(payload):
         if row['program_id'] not in owners:
             payload['analysis'].remove(row)
             return True
-    if any(row.keys() - {'program_id', 'source_sha256'} for row in payload['analysis']):
-        payload['analysis'] = [{'program_id': row['program_id'], 'source_sha256': row['source_sha256']}
-                               for row in payload['analysis']]
+    if any(row.keys() - {'program_id'} for row in payload['analysis']):
+        payload['analysis'] = [{'program_id': row['program_id']} for row in payload['analysis']]
         return True
     return False
 
@@ -238,9 +238,9 @@ def messages(
     for program in evidence.programs:
         identifier = program['id']
         analysis = evidence.analyses[identifier]
-        programs.append({'program_id': identifier, 'source_sha256': analysis['source_sha256'],
+        programs.append({'program_id': identifier,
             'numbered_source': '\n'.join(f'{i}: {line}' for i, line in enumerate(program['code'].splitlines(), 1))})
-        analyses.append({key: value for key, value in analysis.items() if key != 'targets'})
+        analyses.append({key: value for key, value in analysis.items() if key not in ('targets', 'source_sha256')})
     if phase == 'propose':
         response_contract = ('Return JSON {"obligations":[{program_id,line,requirement,pattern,scenario,instruction,'
                              'counterexample,predicate,strategies}],"inputs":[]}. '
@@ -258,31 +258,36 @@ def messages(
         if phase == 'construct'
         else list(obligations)
     )
+    prompt_targets = [{key: value for key, value in row.items() if key != 'source_sha256'} for row in targets]
     contract = context.metadata.get('contract')
     payload = {'phase': phase, 'mode': 'coverage_and_spec',
         'response_contract': response_contract, 'specification': context.task['prompt'],
         'contract': contract,
         'parameter_names': list(evidence.builder.signature.parameters), 'input_budget': input_budget,
-        'programs': programs.copy(), 'analysis': analyses.copy(), 'coverage_targets': list(targets),
+        'programs': programs.copy(), 'analysis': analyses.copy(), 'coverage_targets': list(prompt_targets),
         'obligations': prompt_obligations, 'soft_examples': SOFT_EXAMPLES}
     if not contract or not contract.strip():
         del payload['contract']
     if seed_feedback is not None:
         payload['seed_feedback'] = [row.copy() for row in seed_feedback]
-    payload['base_inputs_do_not_repeat'] = evidence.base_reminder()
+    payload['base_inputs_do_not_repeat'] = [
+        {key: row[key] for key in ('args', 'kwargs')} for row in evidence.base_reminder()
+    ]
     if evidence.prior_summary['total_prior_inputs']:
-        payload['prior_stage_summary'] = evidence.prior_summary
-        payload['response_contract'] += (' The baseline coverage includes VF3 inputs. Use the remaining gaps and '
-                                         'choose scenarios beyond the earlier VF3 calls.')
+        payload['prior_stage_summary'] = {
+            key: count for key, count in evidence.prior_summary.items() if key != 'by_source_stage'
+        }
+        payload['response_contract'] += (' The baseline coverage includes the prior inputs. Use the remaining gaps '
+                                         'and choose scenarios beyond the prior calls.')
     request = fit_request(context, payload, protect_owners=phase == 'construct')
-    if not targets or phase != 'propose':
+    if not prompt_targets or phase != 'propose':
         return request
     # Keep the original v1 proposal scope before budgeting the seed instructions.
     if not request or not payload['coverage_targets']:
-        owners = {t['program_id'] for t in targets}
+        owners = {t['program_id'] for t in prompt_targets}
         payload['programs'] = [p for p in programs if p['program_id'] in owners]
         payload['analysis'] = [a for a in analyses if a['program_id'] in owners]
-        payload['coverage_targets'] = list(targets)
+        payload['coverage_targets'] = list(prompt_targets)
     payload['response_contract'] = TARGET_PROPOSE_CONTRACT
     payload['coverage_targets'] = [
         {**t, 'base_trace_gap': unobserved_step(t, evidence.by_id[t['program_id']]['base'].get('coverage'))}

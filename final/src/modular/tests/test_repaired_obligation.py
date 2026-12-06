@@ -1,6 +1,8 @@
 """Authored contract checks; no model endpoint or benchmark outcomes."""
 import json
 
+import pytest
+
 from final.src.models.core_model import ModelResponse
 from final.src.modular.artifacts import ArtifactStore
 from final.src.modular.context import PipelineSettings, TaskContext
@@ -52,6 +54,22 @@ class Calls:
         else:
             raw = self.third if self.third is not None else self.second
         return ModelResponse(raw if isinstance(raw, str) else json.dumps(raw), finish_reason='stop')
+
+
+@pytest.mark.parametrize('value', [1j, b'bytes', {1, 2}, chr(0xd800)])
+def test_repaired_arm_saves_obligation_with_unsupported_strategy_values(tmp_path, value):
+    from final.src.modular.spec_obligation import RepairedControlFlowObligationArm
+
+    row = {**obligation(), 'strategies': {'xs': {'kind': 'sampled', 'values': [value]}}}
+    calls = Calls(first=repr({'obligations': [row]}))
+    ctx = context(tmp_path, calls)
+    arm = RepairedControlFlowObligationArm()
+    result = arm.run(ctx)
+
+    assert result['inputs']
+    assert result['obligations'][0]['strategies'] == {}
+    assert result['obligations'][0]['strategy_error']
+    assert ctx.artifacts.read(f'tasks/0/{arm.name}/generation.json')['obligations'] == result['obligations']
 
 
 def test_repaired_arm_hands_failed_proposal_to_construct_without_a_target(tmp_path):
@@ -142,7 +160,7 @@ def test_repair_fits_history_by_compacting_analysis_and_preserves_sources(tmp_pa
                             {'program_id': 'owner', 'numbered_source': '1: owner'}],
                'specification': SPEC, 'contract': ctx.metadata['contract'], 'response_contract': 'Emit inputs.',
                'coverage_targets': [{'id': 't', 'program_id': 'owner', 'line': 1}],
-               'analysis': [{'program_id': p, 'source_sha256': p, 'executable_lines': [1]} for p in ('owner', 'other')]}
+               'analysis': [{'program_id': p, 'executable_lines': [1]} for p in ('owner', 'other')]}
     original = [{'role': 'system', 'content': 'instruction'}, {'role': 'user', 'content': json.dumps(payload)}]
     seen = []
 
@@ -156,7 +174,7 @@ def test_repair_fits_history_by_compacting_analysis_and_preserves_sources(tmp_pa
     packed = json.loads(repaired[-1]['content'])
     assert seen == [['owner', 'other'], ['owner'], ['owner']]
     assert repaired[2] == {'role': 'assistant', 'content': 'partial draft'}
-    assert packed['analysis'] == [{'program_id': 'owner', 'source_sha256': 'owner'}]
+    assert packed['analysis'] == [{'program_id': 'owner'}]
     assert all(packed[key] == payload[key] for key in ('programs', 'coverage_targets', 'specification', 'contract'))
     ctx.calls.token_count = lambda request: ctx.settings.context_tokens
     assert repair_construct(ctx, original, 'too large', 'parse error') is None
@@ -372,10 +390,15 @@ def test_repaired_arm_accepts_up_to_6_obligations_and_compacts_construct_payload
     assert len(result['obligations']) == 6
     assert 'obligation_limit_6' in result['errors']
     construct_payload = json.loads(calls.requests[1][-1]['content'])
+    propose_payload = json.loads(calls.requests[0][-1]['content'])
     assert len(construct_payload['obligations']) == 6
-    assert all('strategies' not in row and 'base_membership' not in row and 'source_sha256' not in row
-               for row in construct_payload['obligations'])
-    assert 'functional correctness mismatches' in json.loads(calls.requests[0][-1]['content'])['response_contract']
+    for payload in (propose_payload, construct_payload):
+        assert all('source_sha256' not in row for key in ('programs', 'analysis', 'coverage_targets', 'obligations')
+                   for row in payload[key])
+    assert all('strategies' not in row and 'base_membership' not in row for row in construct_payload['obligations'])
+    assert 'request_sha256' not in ctx.artifacts.read('tasks/0/control_flow_obligation_v1_repair/response_propose.json')
+    assert 'request_sha256' not in ctx.artifacts.read('tasks/0/control_flow_obligation_v1_repair/response_construct.json')
+    assert 'functional correctness mismatches' in propose_payload['response_contract']
     assert 'functional correctness mismatches' in construct_payload['response_contract']
     assert 'memory scaling' not in construct_payload['response_contract']
 
