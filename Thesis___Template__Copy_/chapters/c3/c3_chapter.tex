@@ -76,7 +76,7 @@ Vì biên gắn với lớp đang xét, EP và BVA có thể dùng chung kết q
 
 Khi phân lớp, mô hình xét cả quy tắc xử lý lẫn sự phụ thuộc giữa các tham số để đề xuất các lớp không rỗng, đôi một rời nhau. Những đầu vào dẫn tới cùng cách xử lý hoặc cùng nhóm kết quả có thể thuộc một lớp, miễn là tổ hợp giá trị của chúng hợp lệ. Nếu một cách gộp lớp có thể che khuất sai sót, giả thuyết lỗi từ đặc tả giúp mô hình xét lại cách tách hoặc gộp. Mỗi lớp được mô tả bằng một biểu thức điều kiện (\textit{predicate}), tức biểu thức logic có giá trị Đúng hoặc Sai trên các đối số của hàm. Biểu thức dùng đúng tên tham số và chỉ dùng các phép toán được hỗ trợ để có thể kiểm tra một đầu vào cụ thể có thực sự thuộc lớp đã nêu.
 
-Mô hình chọn đầu vào đại diện cho các lớp, rồi chọn bộ giá trị thông thường \(\mathrm{nom}\) hợp lệ cho toàn bộ tham số. Với BVA thông thường, chỉ đại lượng đang xét thay đổi qua \(\mathrm{min},\allowbreak\mathrm{min}{+},\allowbreak\mathrm{nom},\allowbreak\mathrm{max}{-},\allowbreak\mathrm{max}\); các tham số khác giữ nguyên ở giá trị thông thường theo giả thiết khiếm khuyết đơn. Đại lượng thay đổi có thể là số, độ dài chuỗi hoặc danh sách, số trích từ chuỗi hay số lần xuất hiện của phần tử đặc biệt. HumanEval/125 còn có các mốc độ dài rời rạc 0, 1, 2, 25 và 26.
+Mô hình chọn đầu vào đại diện cho các lớp, rồi chọn bộ giá trị thông thường \(\mathrm{nom}\) hợp lệ cho toàn bộ tham số. Với BVA thông thường, chỉ đại lượng đang xét thay đổi qua \(\mathrm{min},\allowbreak\mathrm{min}{+},\allowbreak\mathrm{nom},\allowbreak\mathrm{max}{-},\allowbreak\mathrm{max}\); các tham số khác giữ nguyên ở giá trị thông thường theo giả thiết khiếm khuyết đơn. Đại lượng thay đổi có thể là số, độ dài chuỗi hoặc danh sách, số trích từ chuỗi hay số lần xuất hiện của phần tử đặc biệt. Ở ví dụ HumanEval/125, các mốc độ dài 0, 1 và 2 giúp xét chuỗi rỗng, chuỗi một ký tự và chuỗi hai ký tự.
 
 Do đầu vào vi phạm contract sẽ bị oracle loại, nên pha chỉ chọn phía hợp lệ của biên. Khi miền giá trị của đại lượng đang xét không có cận trên, mô hình để mở cận trên. Ngoài những mốc đã liệt kê, mô hình có thể thêm giá trị đặc biệt hoặc giữ nhiều đầu vào đại diện cho một lớp khi chúng kiểm tra các giả thuyết lỗi khác nhau.
 
@@ -128,7 +128,7 @@ Pha dòng điều khiển (ControlFlow) tiếp tục từ hai khoảng trống n
 
 Muốn xác định câu lệnh hoặc nhánh nào cần kiểm tra thêm, trước hết phải biết những đầu vào đã có đi tới đâu trên từng PUT. Pha ControlFlow dùng dấu vết của bộ kiểm thử cơ sở \(T_{0,i}\) cùng dấu vết khi thực thi các đầu vào đã chuẩn hóa từ Giai đoạn~1. Chỉ những đầu vào thỏa contract \(C_i\) mới được chạy trên PUT để cập nhật độ phủ. Trên đồ thị dòng điều khiển (CFG) của từng lời giải, một câu lệnh có thể đi tới từ đầu hàm nhưng chưa được thực thi trở thành mục tiêu bao phủ câu lệnh C1. Tương tự, một cạnh ra từ điểm quyết định mà các đầu vào đã có chưa đi qua trở thành mục tiêu bao phủ nhánh C2.
 
-Để sinh đầu vào tới một vị trí, mô hình cần biết các quyết định rẽ nhánh dẫn tới đó. Liệt kê mọi đường đi có thể làm ngữ cảnh quá dài, nhất là khi mã có vòng lặp. ControlFlow vì thế chỉ đưa một đường ngắn nhất theo số cạnh từ đầu hàm đến mục tiêu vào prompt. Các cạnh trên CFG có cùng trọng số nên đường này được tìm bằng duyệt theo chiều rộng (BFS).
+Để sinh đầu vào tới một vị trí, mô hình cần biết các quyết định rẽ nhánh dẫn tới đó. Liệt kê mọi đường đi có thể làm ngữ cảnh quá dài, nhất là khi mã có vòng lặp. ControlFlow vì thế chỉ đưa một đường ngắn nhất theo số cạnh từ đầu hàm đến mục tiêu vào prompt. Các cạnh trên CFG có cùng trọng số nên đường này được tìm bằng duyệt theo chiều rộng (BFS). Ngữ cảnh còn kèm quan hệ định nghĩa/sử dụng biến từ phân tích tĩnh để tham khảo khi đọc mã.
 
 Dấu vết đã quan sát cho biết các đầu vào trước đi qua nhánh nào trên đường gợi ý. Tuy nhiên, đường ngắn nhất trên CFG tĩnh chưa chắc có đầu vào hợp lệ để thực hiện, vì các điều kiện dọc đường có thể xung đột với nhau hoặc với contract. Mục tiêu được chọn luân phiên giữa các PUT của cùng bài, để việc thử một nhánh khó đạt không dùng hết ngân sách quan sát của các lời giải còn lại.
 
@@ -191,7 +191,7 @@ Bộ thực thi lần lượt chạy nhóm ca kiểm thử hộp đen và nhóm 
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=.95\linewidth,height=.76\textheight,keepaspectratio]{figures/oracle.png}
+\includegraphics[width=.95\linewidth,height=.66\textheight,keepaspectratio]{figures/oracle.png}
 \caption[Quy trình xác định đầu ra mong đợi và thực thi kiểm thử trên PUT]{Quy trình xác định đầu ra mong đợi từ chương trình tham chiếu và thực thi kiểm thử trên PUT dùng chung cho HumanEval và MBPP+.}
 \label{fig:task-flow}
 \end{figure}

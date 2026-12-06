@@ -6,7 +6,7 @@ import shutil
 
 from src.modular.input_contract import validate_generated_inputs
 from src.runtime.artifacts import save
-from src.scripts.reproduce_thesis import ROOT, SOURCE_MAP, SavedResults, read
+from src.scripts.reproduce_thesis import ROOT, SOURCE_MAP, SavedResults, read, selected_indices
 
 
 def prepare(suite_name, output, data_root, sources):
@@ -21,7 +21,10 @@ def prepare(suite_name, output, data_root, sources):
     methods = []
     for source in definition['runs']:
         directory = Path(data_root).resolve() / source['directory']
-        if output == directory or directory in output.parents or output in directory.parents:
+        originals = [directory]
+        if source.get('input_membership'):
+            originals.append(Path(data_root).resolve() / source['input_membership']['directory'])
+        if any(output == original or original in output.parents or output in original.parents for original in originals):
             raise ValueError('Preparation must be outside the original run')
         for arm in source['arms']:
             if arm in methods:
@@ -41,7 +44,16 @@ def prepare(suite_name, output, data_root, sources):
             if result.get('skip'):
                 raise ValueError(f'Unresolved source task: {task_directory}')
             inputs_path = task_directory / 'inputs.json'
-            if inputs_path.is_file():
+            if source.get('input_membership'):
+                oracle = read(task_directory / 'oracle_valid.json')
+                indices = selected_indices(Path(data_root).resolve(), source, task_id, result, oracle)
+                records = {
+                    arm: [{key: oracle['tests'][index][key] for key in ('args', 'kwargs')}
+                          for index in sorted(indices & set(result['arm_indices'][arm]))]
+                    for arm in source['arms']
+                }
+                kinds.add('saved_oracle_accepted_inputs_projected')
+            elif inputs_path.is_file():
                 original = read(inputs_path)
                 validate_generated_inputs(original, task_id=task_id)
                 records = {arm: original['arms'][arm]['inputs'] for arm in source['arms']}

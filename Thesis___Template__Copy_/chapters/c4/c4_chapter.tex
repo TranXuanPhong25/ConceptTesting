@@ -1,7 +1,7 @@
 \chapter{Thực nghiệm và đánh giá}
 \label{chap:experiment}
 
-Chương này đánh giá hiệu quả của bộ kiểm thử do ConceptTesting sinh ra trên các lời giải đã vượt qua bộ kiểm thử cơ sở. Hai câu hỏi nghiên cứu định hướng toàn bộ quá trình phân tích:
+Chương này đánh giá hiệu quả của bộ kiểm thử do ConceptTesting sinh ra trên các lời giải đã vượt qua bộ kiểm thử cơ sở. Hai câu hỏi nghiên cứu (\textit{Research Question}, RQ) định hướng toàn bộ quá trình phân tích:
 
 \begin{description}
     \item[RQ1.] ConceptTesting cải thiện khả năng phát hiện PUT có sai khác ở mức nào so với bộ kiểm thử cơ sở và các giải pháp đối sánh, đồng thời chỉ số pass@\(k\) thay đổi như thế nào?
@@ -93,13 +93,13 @@ Bốn nhóm thực nghiệm trong Bảng~\ref{tab:experiment-design} đối chi�
 \toprule
 Nhóm & Tập mã và cấu hình & Phép đo \\
 \midrule
-Kết quả tổng thể (RQ1) & Tập PUT riêng từng mô hình; tập DeepSeek độc lập để đo pass@\(k\) & Số PUT có sai khác, số bài có phát hiện, số đầu vào được oracle chấp nhận và pass@\(k\). \\
+Kết quả tổng thể (RQ1) & Tập PUT riêng từng mô hình; tập DeepSeek độc lập để đo pass@\(k\) & Số PUT có sai khác và tỷ lệ phát hiện trên tập nguồn và DeepSeek; pass@\(k\) trên DeepSeek. \\
 \addlinespace[3pt]
 Đối sánh Naive LLM & Sinh trực tiếp trên HumanEval và MBPP+. Đối chiếu trên tập nguồn và tập DeepSeek & Số PUT phát hiện trùng và riêng, phân loại sai khác, tổng số PUT phát hiện, pass@\(k\). \\
 \addlinespace[3pt]
 Công cụ truyền thống & Sinh trên mã Qwen và GLM của cả hai benchmark. Chuyển bộ kiểm thử từ Qwen và GLM sang DeepSeek & Số đầu vào được oracle chấp nhận, số PUT được kiểm thử bổ sung, số PUT phát hiện và pass@\(k\) trên DeepSeek. \\
 \addlinespace[3pt]
-Đóng góp từng tiêu chí kiểm thử (RQ2) & Thực nghiệm cắt giảm bảy cấu hình trên HumanEval và MBPP+ với GLM & Số đầu vào, số PUT phát hiện, loại sai khác và hiệu quả của từng cấu hình cắt giảm. \\
+Đóng góp từng tiêu chí kiểm thử (RQ2) & Thực nghiệm cắt giảm bảy cấu hình trên HumanEval và MBPP+ với GLM & Số đầu vào được oracle chấp nhận, số PUT phát hiện, tỷ lệ phát hiện và loại sai khác của từng cấu hình cắt giảm. \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -110,8 +110,6 @@ Các phương pháp tham gia thực nghiệm gồm \textit{ConceptTesting}, \tex
 
 
 \textbf{Naive LLM} sinh trực tiếp các bộ đối số từ đặc tả, contract \(C_i\), bộ kiểm thử cơ sở và mã PUT. Hạn mức mục tiêu của từng bài bằng số đầu vào LLM phân biệt được giữ trong hợp ba pha ConceptTesting trước oracle, không tính mẫu chỉ do Hypothesis sinh. Mỗi lượt nhận lại các đầu vào đã giữ và yêu cầu sinh số còn thiếu. Đầu vào sai kiểu, trùng nhau hoặc trùng bộ kiểm thử cơ sở không được cộng vào hạn mức. Quá trình sinh dừng khi đủ hạn mức hoặc sau ba lượt liên tiếp không thêm được đầu vào mới. Oracle được thực hiện sau khi bước sinh kết thúc. Hai mô hình dùng cùng tập PUT, oracle và quy tắc đánh giá với ConceptTesting.
-
-Naive LLM của Qwen dùng giới hạn 10.000 token đầu ra và cửa sổ ngữ cảnh 40.128 token mỗi lượt. Với GLM, các giới hạn tương ứng là 65.536 và 95.664 token. Phản hồi được lưu để tiếp tục sinh khi cần. Các đầu vào hoàn chỉnh trong phản hồi sai định dạng được lấy lại thủ công để chuẩn hóa và chấm.
 
 \textbf{CrossHair và Pynguin} sinh ca kiểm thử riêng trên mã của từng mô hình. Trên HumanEval, mỗi công cụ đã xử lý 1.450 lời giải Qwen và 1.475 lời giải GLM. Trên MBPP+, các số tương ứng là 3.279 và 3.400 lời giải. Các mẫu trùng được giữ ở bước sinh. Trong phép đánh giá chéo, chỉ các bộ kiểm thử sinh trên Qwen hoặc GLM được chuyển sang DeepSeek. CrossHair 0.0.114 dùng chế độ \texttt{cover} để thực thi ký hiệu và tìm đầu vào mở rộng đường đi, với giới hạn 15 giây mỗi điều kiện, 0,25 giây mỗi đường đi và giới hạn ngoài 23 giây mỗi PUT~\cite{crosshairDocs}. Pynguin 0.48.0 dùng \mbox{DYNAMOSA} với 15 giây tìm kiếm mỗi PUT, ngưỡng dừng 120 lượt thực thi ca kiểm thử, seed 17 và giới hạn ngoài 22 giây; ngưỡng 120 là điều kiện dừng của công cụ, không phải giới hạn cứng tuyệt đối~\cite{pynguinDocs}. Tệp \texttt{pytest} sinh ra được chạy tối đa 10 giây để trích tối đa 64 bộ đối số mỗi công cụ trên mỗi PUT; các bộ đối số được gộp theo bài, loại trùng, kiểm tra chữ ký và kiểu dữ liệu, lọc bằng oracle rồi loại đầu vào trùng bộ kiểm thử cơ sở. Đầu ra mong đợi được lấy từ chương trình tham chiếu, không dùng câu lệnh khẳng định (\textit{assertion}) do công cụ sinh từ hành vi của PUT. Các ca kiểm thử hợp lệ được chấm theo quy tắc chung ở Mục~\ref{sec:evaluation-metrics}.
 
@@ -223,7 +221,7 @@ Benchmark & Phương pháp & Phát hiện / Tổng & (\%) & Phát hiện / Tổn
 \end{tabular*}
 \end{table}
 
-Trên tập PUT nguồn, ConceptTesting phát hiện nhiều PUT có sai khác nhất ở cả bốn cặp mô hình và benchmark (Bảng~\ref{tab:overall-comparison}). Mức chênh so với Naive LLM đạt 2,71--6,13 điểm phần trăm trên HumanEval và 5,74--8,61 điểm phần trăm trên MBPP+. Kết quả này cho thấy việc tổ chức quá trình sinh theo các tiêu chí kiểm thử mang lại thêm phát hiện so với cách sinh trực tiếp trong cấu hình được khảo sát.
+Trên tập PUT nguồn, ConceptTesting phát hiện nhiều PUT có sai khác nhất ở cả bốn cặp mô hình và benchmark (Bảng~\ref{tab:overall-comparison}). Mức chênh so với Naive LLM đạt 2,71--6,13 điểm phần trăm trên HumanEval và 5,74--8,61 điểm phần trăm trên MBPP+, tính từ tỷ lệ trước khi làm tròn. Kết quả này cho thấy việc tổ chức quá trình sinh theo các tiêu chí kiểm thử mang lại thêm phát hiện so với cách sinh trực tiếp trong cấu hình được khảo sát.
 
 Ưu thế này tiếp tục xuất hiện ở các bộ kiểm thử đã chuyển sang DeepSeek. Trên HumanEval, ConceptTesting phát hiện 97 PUT khi sinh từ Qwen và 129 PUT khi sinh từ GLM, so với 47 và 91 PUT của Naive LLM tương ứng trên cùng tập 1.190 PUT. Trên MBPP+, các bộ kiểm thử ConceptTesting sinh từ PUT của Qwen và GLM lần lượt phát hiện 555 và 607 PUT trên cùng tập 2.207 PUT, cao hơn Naive LLM từ nguồn tương ứng 175 và 96 PUT.
 
@@ -281,9 +279,11 @@ Chỉ Naive LLM & 0 & 0 & 13 & 13 \\
 \end{tabular*}
 \end{table}
 
+\begin{minipage}{\linewidth}
 ConceptTesting phát hiện phần lớn PUT mà Naive LLM tìm thấy, đồng thời có phần phát hiện riêng lớn hơn ở cả bốn tập nguồn. Chẳng hạn, trên MBPP+ với Qwen, ConceptTesting có 207 PUT phát hiện riêng, so với 4 PUT của Naive LLM (Bảng~\ref{tab:naive-overlap-mbpp}). Trong 207 PUT này, 128 PUT thuộc nhóm sai lệch giá trị đầu ra. Các phát hiện riêng chủ yếu thuộc nhóm sai lệch giá trị đầu ra ở cả bốn tập nguồn, cho thấy lợi ích của cách tổ chức sinh theo tiêu chí kiểm thử còn thể hiện ở việc tìm thêm những đầu vào làm lộ khác biệt trong tính toán và xử lý dữ liệu. Tuy nhiên, Naive LLM vẫn có những phát hiện riêng, nên tổng số phát hiện cao hơn không đồng nghĩa bộ kiểm thử ConceptTesting bao quát hoàn toàn phương pháp sinh trực tiếp.
+\end{minipage}
 
-Khi dùng các bộ kiểm thử được bổ sung trên tập PUT do DeepSeek sinh, ConceptTesting vẫn duy trì ưu thế. Trên MBPP+, bộ kiểm thử ConceptTesting sinh từ PUT của GLM bao quát toàn bộ 511 PUT do Naive LLM từ cùng nguồn phát hiện và bổ sung 96 PUT. Vì vậy, những bộ kiểm thử bổ sung vẫn giữ được giá trị trên các lời giải chưa được cung cấp trong quá trình sinh.
+Khi giữ nguyên các bộ kiểm thử đã sinh và áp dụng lên tập PUT do DeepSeek sinh, ConceptTesting vẫn duy trì ưu thế. Trên MBPP+, bộ kiểm thử ConceptTesting sinh từ PUT của GLM bao quát toàn bộ 511 PUT do Naive LLM từ cùng nguồn phát hiện và bổ sung 96 PUT, gồm 87 PUT sai lệch giá trị đầu ra và 9 PUT phát sinh ngoại lệ. Vì vậy, những bộ kiểm thử bổ sung vẫn giữ được giá trị trên các lời giải chưa được cung cấp trong quá trình sinh.
 
 \subsection{Đối chiếu với công cụ sinh ca kiểm thử truyền thống}
 \label{sec:traditional-tools}
@@ -355,7 +355,7 @@ ConceptTesting & \textbf{14.212} & \textbf{175} & \textbf{13,94} & \textbf{135} 
 \bottomrule
 \end{tabular*}
 \smallskip
-\parbox{\linewidth}{\footnotesize \textit{Ghi chú.} SG: sai lệch giá trị đầu ra; NL: ngoại lệ; QTG: quá thời gian thực thi. Giá trị in đậm chỉ mức cao nhất theo cột.}
+\parbox{\linewidth}{\footnotesize \textit{Ghi chú.} SG: sai lệch giá trị đầu ra; NL: ngoại lệ; QTG: quá thời gian thực thi. Giá trị in đậm đánh dấu cấu hình đầy đủ.}
 \end{table}
 
 Trên HumanEval với GLM, mọi cấu hình hai pha phát hiện nhiều PUT hơn cấu hình đơn pha; bộ kiểm thử ConceptTesting đầy đủ còn thêm 13 PUT so với tổ hợp hai pha tốt nhất (Bảng~\ref{tab:glm-phase-ablation}). Khi bỏ các trường hợp quá thời gian và chỉ đếm sai lệch giá trị đầu ra cùng ngoại lệ, thứ tự này vẫn giữ.
@@ -368,7 +368,7 @@ Nếu chỉ bỏ nhóm ca kiểm thử EP/BVA hoặc DT khỏi bộ kiểm thử
 
 Ba PUT thuộc HumanEval/39 hoàn tất trong giới hạn 8 giây ở lượt chấm mới, trong khi lượt ban đầu ghi nhận quá thời gian. Nếu giữ cả các phát hiện ban đầu của pha hộp đen và gộp với phát hiện mới của ControlFlow, hai tổ hợp cắt giảm đạt 156 và 158 PUT. Cả hai vẫn thấp hơn EP/BVA + DT (162 PUT) và bộ kiểm thử ConceptTesting đầy đủ (175 PUT). Biến động của các PUT sát ngưỡng thời gian vì thế không đảo thứ tự so sánh trong cấu hình HumanEval với GLM.
 
-Phép cắt giảm được kiểm tra thêm trên MBPP+ với GLM, gồm 378 bài và 2.681 PUT phân biệt theo AST đã vượt bộ kiểm thử cơ sở. Các cấu hình trong Bảng~\ref{tab:glm-phase-ablation-mbpp} dùng cùng thiết lập sinh và đánh giá. Ba hàng EP/BVA, DT và EP/BVA + DT lấy đầu vào và kết quả tương ứng từ lần chạy đầy đủ, còn các cấu hình cắt giảm có ControlFlow sinh lại pha này theo phần đầu vào được giữ. Cách đếm đầu vào, PUT và tỷ lệ giống Bảng~\ref{tab:glm-phase-ablation}, với mẫu số 2.681 PUT.
+Phép cắt giảm được kiểm tra thêm trên MBPP+ với GLM, gồm 378 bài, trong đó 357 bài có tổng cộng 2.681 PUT phân biệt theo AST đã vượt bộ kiểm thử cơ sở; 21 bài còn lại được bỏ qua ở bước sinh đầu vào. Các cấu hình trong Bảng~\ref{tab:glm-phase-ablation-mbpp} dùng cùng thiết lập sinh và đánh giá. Ba hàng EP/BVA, DT và EP/BVA + DT lấy đầu vào và kết quả tương ứng từ lần chạy đầy đủ, còn các cấu hình cắt giảm có ControlFlow sinh lại pha này theo phần đầu vào được giữ. Cách đếm đầu vào, PUT và tỷ lệ giống Bảng~\ref{tab:glm-phase-ablation}, với mẫu số 2.681 PUT.
 
 % Nguồn: concepttesting_glm_mbpp_contract_20261205 và ablation_glm_mbpp_contract_20261205/{cf_only,ep_bva_cf,dt_cf}; verification/mbpp_contract_ablation_20261206/metrics.json.
 \begin{table}[H]
@@ -397,6 +397,8 @@ ConceptTesting & \textbf{28.558} & \textbf{774} & \textbf{28,87} & \textbf{632} 
 \end{table}
 
 Trên MBPP+, xu hướng chính vẫn được duy trì: mọi cấu hình hai pha đều phát hiện nhiều PUT hơn từng pha riêng, còn bộ kiểm thử ConceptTesting đầy đủ đạt cao nhất với 774 PUT, hơn tổ hợp hai pha tốt nhất 26 PUT. Kết quả này cho thấy lợi ích phối hợp các pha được duy trì trên cả hai benchmark với GLM. Tuy nhiên, thứ tự giữa các tổ hợp hai pha có thay đổi: hai cấu hình có ControlFlow đều vượt EP/BVA + DT trên MBPP+, ngược với HumanEval.
+
+Các cột SG, NL và QTG phân loại mỗi PUT theo thứ tự ưu tiên SG > NL > QTG, nên thêm ca kiểm thử có thể làm một PUT chuyển loại thay vì tăng đồng thời mọi cột: khi thêm ControlFlow, 6 PUT của EP/BVA và 3 PUT của DT chuyển từ NL sang SG. Ngoài ra, ControlFlow được sinh lại theo từng cấu hình nên các bộ kiểm thử không bao hàm nhau; vì vậy, số PUT loại QTG ở EP/BVA + ControlFlow có thể cao hơn cấu hình đầy đủ dù tổng số phát hiện thấp hơn.
 
 \paragraph{Kết luận cho câu hỏi nghiên cứu thứ hai.}
 Thực nghiệm cắt giảm trên HumanEval và MBPP+ với GLM đều cho số phát hiện cao nhất khi giữ đủ ba pha EP/BVA, DT và ControlFlow, dù thứ tự giữa các tổ hợp hai pha thay đổi theo benchmark. Hợp EP/BVA và DT phát hiện 162/175 PUT mà bộ kiểm thử ConceptTesting đầy đủ phát hiện trên HumanEval (92,6\%) và 733/774 PUT trên MBPP+ (94,7\%); ControlFlow bổ sung tương ứng 13 và 41 PUT ngoài hợp này. Trên HumanEval, sinh lại ControlFlow sau khi bỏ một pha hộp đen chỉ bù được một phần phát hiện bị mất. Các kết quả này ủng hộ việc phối hợp cả hai pha hộp đen để tạo nền kiểm thử, rồi dùng ControlFlow bổ sung những sai khác còn sót trong các cấu hình GLM đã khảo sát.

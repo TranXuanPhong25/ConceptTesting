@@ -24,6 +24,8 @@ def prepare(output, root=ROOT):
         if path.name != row['path'] or path.stat().st_size != row['zip_bytes'] or sha256(path) != row['sha256']:
             raise ValueError(f'Invalid result archive: {row["path"]}')
     files = {root / cohort['path'] for cohort in sources['cohorts'].values()}
+    files.add(root / SOURCE_MAP.relative_to(ROOT))
+    files.update(root / name for name in sources.get('support_files', []))
     for suite in sources['suites'].values():
         for run in suite['runs']:
             directory = root / run['directory']
@@ -39,10 +41,18 @@ def prepare(output, root=ROOT):
                     if (task / name).is_file():
                         files.add(task / name)
                 files.update((task / 'evaluation').glob('*.json'))
+            if run.get('input_membership'):
+                for task in (root / run['input_membership']['directory'] / 'tasks').iterdir():
+                    if not task.is_dir():
+                        continue
+                    files.add(task / 'result.json')
+                    if (task / 'oracle_valid.json').is_file():
+                        files.add(task / 'oracle_valid.json')
     if any(not path.is_file() or not path.resolve().is_relative_to(root.resolve()) for path in files):
         raise ValueError('A thesis artifact is missing or is outside the workspace')
     output.mkdir(parents=True, exist_ok=False)
-    bundle = output / 'concepttesting-results-20261205.zip'
+    date = sources.get('snapshot_date', '2026-12-05').replace('-', '')
+    bundle = output / f'concepttesting-results-{date}.zip'
     redacted = []
     with zipfile.ZipFile(bundle, 'x', compression=zipfile.ZIP_STORED, allowZip64=True) as archive:
         for row in manifest['archives']:
@@ -57,7 +67,8 @@ def prepare(output, root=ROOT):
             archive.writestr('thesis/' + relative, data, compress_type=zipfile.ZIP_DEFLATED, compresslevel=6)
     index = {'filename': bundle.name, 'bytes': bundle.stat().st_size, 'sha256': sha256(bundle),
              'archives': len(manifest['archives']), 'thesis_artifact_files': len(files),
-             'redacted_files': redacted}
+             'redacted_files': redacted, 'snapshot_date': sources.get('snapshot_date'),
+             'source_map_sha256': sha256(root / SOURCE_MAP.relative_to(ROOT))}
     (output / 'results_download.json').write_text(json.dumps(index, ensure_ascii=False, indent=2) + '\n')
     return index
 

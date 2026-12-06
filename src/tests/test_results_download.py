@@ -44,6 +44,9 @@ def test_verified_download_restore_and_cached_retry(tmp_path, monkeypatch):
     download_results.restore(cached, index, restored)
     assert json.loads((restored / 'src/results/run/tasks/0/result.json').read_text()) == {'version': 2}
     assert (restored / 'final/out/cohort.json').read_text() == '{"tasks": []}'
+    assert (restored / 'src/scripts/thesis_sources.json').read_bytes() == (tmp_path / 'repo/src/scripts/thesis_sources.json').read_bytes()
+    receipt = json.loads((restored / '.concepttesting-results.json').read_text())
+    assert receipt['source_map_sha256'] == download_results.sha256(restored / 'src/scripts/thesis_sources.json')
     download_results.restore(cached, index, restored)
     assert bundle.read_bytes() == before
     other = tmp_path / 'existing'
@@ -97,3 +100,18 @@ def test_pack_rejects_changed_original_archive(tmp_path):
     with pytest.raises(ValueError, match='Invalid result archive'):
         prepare_results_upload.prepare(tmp_path / 'second', root)
     assert not (tmp_path / 'second').exists()
+
+
+def test_local_bundle_cli_needs_no_share_link_or_network(tmp_path, monkeypatch):
+    bundle, index = bundle_fixture(tmp_path)
+    checksum = tmp_path / 'index.json'
+    checksum.write_text(json.dumps(index))
+    monkeypatch.setattr(download_results, 'download', lambda *args: pytest.fail('Local bundle tried network download'))
+    output = tmp_path / 'restored'
+    assert download_results.main(['--bundle', str(bundle), '--index', str(checksum), '--output', str(output)]) == 0
+    assert (output / 'final/out/cohort.json').is_file()
+    index['sha256'] = 'bad-checksum'
+    checksum.write_text(json.dumps(index))
+    with pytest.raises(SystemExit):
+        download_results.main(['--bundle', str(bundle), '--index', str(checksum), '--output', str(tmp_path / 'bad')])
+    assert not (tmp_path / 'bad').exists()

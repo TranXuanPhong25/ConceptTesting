@@ -86,17 +86,24 @@ def restore(bundle, index, destination):
 
 def main(arguments=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--url', help='Bundle file share link. Defaults to the URL in the checksum index')
+    location = parser.add_mutually_exclusive_group()
+    location.add_argument('--url', help='Bundle file share link. Defaults to the URL in the checksum index')
+    location.add_argument('--bundle', type=Path, help='Already downloaded bundle; verify it without network access')
     parser.add_argument('--index', type=Path, default=INDEX)
     parser.add_argument('--cache', type=Path, default=Path('src/results/download_cache'))
     parser.add_argument('--output', type=Path, default=Path('restored'))
     args = parser.parse_args(arguments)
     index = json.loads(args.index.read_text())
     url = args.url or index.get('url')
-    if not url:
-        parser.error('Pass --url with the Google Drive bundle file link')
+    if not url and args.bundle is None:
+        parser.error('Pass --bundle with the local ZIP or --url with the share link of the bundle matching this index')
     try:
-        bundle = download(url, index, args.cache.resolve())
+        if args.bundle is not None:
+            bundle = args.bundle.resolve()
+            if bundle.stat().st_size != index['bytes'] or sha256(bundle) != index['sha256']:
+                raise ValueError('Bundle size or SHA-256 differs from results_download.json')
+        else:
+            bundle = download(url, index, args.cache.resolve())
         restore(bundle, index, args.output.resolve())
     except (OSError, ValueError, subprocess.CalledProcessError, zipfile.BadZipFile) as error:
         parser.exit(1, f'Không tải/khôi phục được kết quả: {error}\n')

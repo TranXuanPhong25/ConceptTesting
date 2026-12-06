@@ -93,3 +93,20 @@ def test_prepared_saved_suite_can_build_existing_rescore_pipeline(tmp_path):
     assert 'HumanEval/0' in metadata
     assert pipeline.settings.timeout_seconds == 8
     assert not (output / 'evaluation').exists()
+
+
+def test_projected_tool_preparation_keeps_only_matching_accepted_inputs(tmp_path):
+    sources = source_map(tmp_path)
+    run = sources['suites']['test']['runs'][0]
+    run['input_membership'] = {'directory': 'tool', 'arm': 'crosshair'}
+    oracle = json.loads((tmp_path / 'old/tasks/0/oracle_valid.json').read_text())
+    oracle['tests'][0]['input_key'] = 'one'
+    save(tmp_path / 'old/tasks/0/oracle_valid.json', oracle)
+    save(tmp_path / 'tool/tasks/0/result.json', {'task_id': 'HumanEval/0'})
+    save(tmp_path / 'tool/tasks/0/oracle_valid.json',
+         {'tests': [{'input_key': 'one'}], 'arm_indices': {'crosshair': [0]}})
+    output = tmp_path / 'prepared'
+    receipt = rescore_thesis.prepare('test', output, tmp_path, sources)
+    batch = json.loads((output / 'saved_inputs/tasks/0/inputs.json').read_text())
+    assert batch['arms']['plain']['inputs'] == [{'args': '(1,)', 'kwargs': '{}'}]
+    assert receipt['source_runs'][0]['input_sources'] == ['saved_oracle_accepted_inputs_projected']

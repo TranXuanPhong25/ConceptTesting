@@ -2,7 +2,7 @@
 \label{sec:benchmark-scores}
 Bảng~\ref{tab:before-after-passk} so sánh bộ kiểm thử cơ sở (\(T_0\)) với các bộ kiểm thử tăng cường \(T_0 \cup T_1\) thông qua chỉ số pass@1, pass@5 và pass@10 trên tập PUT độc lập của DeepSeek. Phần tăng cường \(T_1\) sử dụng lại các bộ ca kiểm thử do ConceptTesting và Naive LLM sinh trên tập PUT nguồn, cùng các bộ ca kiểm thử do CrossHair và Pynguin DYNAMOSA sinh riêng trên các tập PUT Qwen và GLM. Các bộ kiểm thử được giữ nguyên khi áp dụng sang DeepSeek.
 
-Mỗi nhóm phương pháp trong bảng được đại diện bằng bộ ca kiểm thử phát hiện nhiều mẫu lời giải có sai khác nhất trong tập DeepSeek của từng benchmark. Các chỉ số pass@\(k\) và cột PUT vượt qua đều tính trên đủ 10 mẫu gốc mỗi bài. Từ kết quả kiểm thử từng mẫu, cột “Bài phát hiện” đếm các bài có ít nhất một PUT vượt bộ kiểm thử cơ sở được bộ ca kiểm thử bổ sung phát hiện có sai khác, còn cột “Bài còn mẫu vượt” đếm các bài còn ít nhất một mẫu vượt bộ kiểm thử tương ứng.
+Mỗi nhóm phương pháp trong bảng được đại diện bằng bộ ca kiểm thử phát hiện nhiều mẫu lời giải có sai khác nhất trong tập DeepSeek của từng benchmark. Các chỉ số pass@\(k\) và cột “Mẫu PUT vượt qua” đều tính trên đủ 10 mẫu gốc mỗi bài. Từ kết quả kiểm thử từng mẫu, cột “Bài phát hiện” đếm các bài có ít nhất một PUT vượt bộ kiểm thử cơ sở được bộ ca kiểm thử bổ sung phát hiện có sai khác, còn cột “Bài còn mẫu vượt” đếm các bài còn ít nhất một mẫu vượt bộ kiểm thử tương ứng.
 
 \begin{table}[H]
 \centering
@@ -12,7 +12,7 @@ Mỗi nhóm phương pháp trong bảng được đại diện bằng bộ ca ki
 \setlength{\tabcolsep}{3.5pt}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
 \toprule
-Bộ kiểm thử & \shortstack{PUT\\vượt qua} & \shortstack{Bài\\phát hiện} & \shortstack{Bài còn\\mẫu vượt} & \shortstack{pass@1\\(\%)} & \shortstack{pass@5\\(\%)} & \shortstack{pass@10\\(\%)} \\
+Bộ kiểm thử & \shortstack{Mẫu PUT\\vượt qua} & \shortstack{Bài\\phát hiện} & \shortstack{Bài còn\\mẫu vượt} & \shortstack{pass@1\\(\%)} & \shortstack{pass@5\\(\%)} & \shortstack{pass@10\\(\%)} \\
 \midrule
 \multicolumn{7}{@{}l}{\textit{HumanEval (164 bài)}} \\
 Cơ sở & 1.598 & -- & 163 & 97,44 & 99,27 & 99,39 \\
@@ -29,7 +29,7 @@ Cơ sở + ConceptTesting (GLM) & 2.452 & 96 & 284 & \textbf{64,87} & \textbf{72
 \end{tabular*}
 
 \smallskip
-\parbox{\linewidth}{\footnotesize \textit{Ghi chú.} Dấu -- chỉ ô không áp dụng.}
+\parbox{\linewidth}{\footnotesize \textit{Ghi chú.} Dấu -- chỉ ô không áp dụng. Các mẫu PUT được giữ nguyên trước khi lọc trùng AST.}
 \end{table}
 
 Trên HumanEval, bộ kiểm thử ConceptTesting từ GLM cho pass@1, pass@5 và pass@10 thấp nhất trong các bộ kiểm thử được so sánh (Bảng~\ref{tab:before-after-passk}). Trong bốn bộ kiểm thử do CrossHair và Pynguin sinh từ PUT của Qwen và GLM, CrossHair từ Qwen phát hiện nhiều mẫu lời giải nhất trên HumanEval, còn Pynguin từ Qwen đứng đầu trên MBPP+. Trên MBPP+, bộ kiểm thử của Pynguin sinh từ PUT của Qwen phát hiện sai khác ở 45 bài. Trong số 342 bài có ít nhất một mẫu vượt bộ kiểm thử cơ sở, 318 bài vẫn còn mẫu vượt sau khi thêm các ca kiểm thử của Pynguin. Vì vậy, pass@10 giảm từ 90,48\% xuống 84,13\%.

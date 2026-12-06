@@ -5,6 +5,7 @@ import argparse
 import ast
 from collections import Counter
 import json
+import hashlib
 from math import comb
 from pathlib import Path
 
@@ -21,7 +22,7 @@ TABLES = {
     'overlap': 'tab:naive-overlap / tab:naive-overlap-mbpp',
     'tools': 'tab:pynguin-input-stages',
     'passk': 'tab:before-after-passk',
-    'phases': 'tab:criteria-he / tab:criteria-mbpp',
+    'phases': 'tab:glm-phase-ablation / tab:glm-phase-ablation-mbpp',
 }
 KIND_ORDER = tuple(KIND_LABELS[kind] for kind in FAILURE_KIND_ORDER)
 SAME_KIND = {statuses: KIND_LABELS[kind] for statuses, kind in FAILURE_SAME_KIND.items()}
@@ -29,6 +30,25 @@ SAME_KIND = {statuses: KIND_LABELS[kind] for statuses, kind in FAILURE_SAME_KIND
 
 def read(path):
     return json.loads(path.read_text())
+
+
+def selected_indices(root, source, task_id, row, oracle):
+    """Project a combined target suite onto one tool's saved source inputs."""
+    selected = set().union(*(set(row['arm_indices'][arm]) for arm in source['arms']))
+    membership = source.get('input_membership')
+    if membership is None:
+        return selected
+    directory = root / membership['directory'] / 'tasks' / task_id.split('/')[-1]
+    original = read(directory / 'result.json')
+    if original['task_id'] != task_id:
+        raise ValueError(f'{directory}: wrong membership task ID')
+    if original.get('skip') == 'no_base_pass':
+        return set()
+    if original.get('skip'):
+        raise ValueError(f'{directory}: unresolved tool membership')
+    inputs = read(directory / 'oracle_valid.json')
+    keys = {inputs['tests'][index]['input_key'] for index in inputs['arm_indices'][membership['arm']]}
+    return {index for index in selected if oracle['tests'][index]['input_key'] in keys}
 
 
 class SavedResults:
@@ -104,10 +124,17 @@ class SavedResults:
                     keys = {(task_id, str(put)) for put in data['detected_put_ids']}
                     if not keys <= cohort['raw_passing']:
                         raise ValueError(f'{task_directory}: detected PUT failed the base suite')
-                    detected.update(keys)
                     indices = set(row['arm_indices'][arm])
                     if data['valid_inputs'] != len(indices):
                         raise ValueError(f'{task_directory}: inconsistent valid-input count')
+                    if source.get('input_membership'):
+                        oracle = read(task_directory / 'oracle_valid.json')['tests']
+                        indices &= selected_indices(self.root, source, task_id, row, {'tests': oracle})
+                        keys = {(task_id, str(put)) for put, outcome in row['outcomes'].items()
+                                if indices & set(outcome['failing'])}
+                        if not keys <= cohort['raw_passing']:
+                            raise ValueError(f'{task_directory}: projected detection failed base tests')
+                    detected.update(keys)
                     if indices:
                         oracle = read(task_directory / 'oracle_valid.json')['tests']
                         inputs.update((task_id, oracle[index]['input_key']) for index in indices)
@@ -178,9 +205,9 @@ def make_tables(results, selected):
         tables['overall'] = rows
     if selected in ('all', 'overlap'):
         rows = []
-        for name in sources['phases']:
-            cohort = results.cohort(name)
-            ct, naive = (results.suite(name + suffix) for suffix in ('_ct', '_naive'))
+        for entry in sources['overlap']:
+            cohort = results.cohort(entry['cohort'])
+            ct, naive = (results.suite(entry[method]) for method in ('ct', 'naive'))
             for label, keys, evidence in [
                 ('shared', ct['detected'] & naive['detected'], ct['evidence']),
                 ('CT_only', ct['detected'] - naive['detected'], ct['evidence']),
@@ -191,15 +218,15 @@ def make_tables(results, selected):
         tables['overlap'] = rows
     if selected in ('all', 'tools'):
         rows = []
-        for benchmark in ('he', 'mbpp'):
-            ct = results.suite(benchmark + '_qwen_ct_deepseek')
+        for entry in sources['tools']:
+            ct = results.suite(entry['ct'])
             cohort = results.cohort(ct['cohort'])
-            for tool in ('crosshair', 'pynguin'):
-                suite = results.suite(benchmark + '_qwen_' + tool + '_deepseek')
-                rows.append({'benchmark': cohort['benchmark'], 'tool': tool, 'valid_inputs': len(suite['inputs']),
-                             'tested_puts': len(suite['tested']), 'detected': len(suite['detected']),
-                             'base_pass': len(cohort['passing']), 'tool_only': len(suite['detected'] - ct['detected']),
-                             'CT_only': len(ct['detected'] - suite['detected'])})
+            suite = results.suite(entry['suite'])
+            rows.append({'benchmark': cohort['benchmark'], 'model': entry['model'], 'tool': entry['tool'],
+                         'valid_inputs': len(suite['inputs']), 'tested_puts': len(suite['tested']),
+                         'detected': len(suite['detected']), 'base_pass': len(cohort['passing']),
+                         'tool_only': len(suite['detected'] - ct['detected']),
+                         'CT_only': len(ct['detected'] - suite['detected'])})
         tables['tools'] = rows
     if selected in ('all', 'passk'):
         rows = []
@@ -224,38 +251,18 @@ def make_tables(results, selected):
                              'tasks_surviving': sum(c > 0 for c in remaining), 'tasks': len(tasks), **scores})
         tables['passk'] = rows
     if selected in ('all', 'phases'):
-        rows, kinds, omissions = [], [], []
-        for name, phases in sources['phases'].items():
+        rows = []
+        for name, configurations in sources['phases'].items():
             cohort = results.cohort(name)
-            suites = {phase: results.suite(suite) for phase, suite in phases.items()}
-            phase_sets = {phase: suite['detected'] for phase, suite in suites.items()}
-            full = results.suite(name + '_ct')
-            black_box = phase_sets['ep_bva'] | phase_sets['dt']
-            groups = [('EP/BVA', [suites['ep_bva']]), ('DT', [suites['dt']]),
-                      ('ControlFlow', [suites['cf']]),
-                      ('EP/BVA + DT', [suites['ep_bva'], suites['dt']]), ('ConceptTesting', [full])]
-            for label, members in groups:
-                detected, inputs, evidence = set(), set(), {}
-                for suite in members:
-                    detected.update(suite['detected'])
-                    inputs.update(suite['inputs'])
-                    for key, observations in suite['evidence'].items():
-                        evidence.setdefault(key, []).extend(observations)
-                rows.append({'benchmark': cohort['benchmark'], 'model': cohort['model'], 'phase': label,
-                             'valid_inputs': len(inputs), 'detected': len(detected),
-                             'base_pass': len(cohort['passing'])})
-                kinds.append({'benchmark': cohort['benchmark'], 'model': cohort['model'], 'scope': label,
-                              **counts_by_kind(evidence, detected), 'total': len(detected)})
-            for label, detected in [('ConceptTesting', full['detected']),
-                                    ('Bỏ EP/BVA', phase_sets['dt'] | phase_sets['cf']),
-                                    ('Bỏ DT', phase_sets['ep_bva'] | phase_sets['cf']),
-                                    ('Bỏ ControlFlow', black_box)]:
-                omissions.append({'benchmark': cohort['benchmark'], 'model': cohort['model'], 'phase': label,
-                                  'detected': len(detected), 'lost': len(full['detected'] - detected),
-                                  'base_pass': len(cohort['passing'])})
+            for entry in configurations:
+                suite = results.suite(entry['suite'])
+                detected = len(suite['detected'])
+                denominator = len(cohort['passing'])
+                rows.append({'benchmark': cohort['benchmark'], 'model': cohort['model'], 'phase': entry['phase'],
+                             'valid_inputs': len(suite['inputs']), 'detected': detected, 'base_pass': denominator,
+                             'percent': round(100 * detected / denominator, 2),
+                             **counts_by_kind(suite['evidence'], suite['detected'])})
         tables['phases'] = rows
-        tables['phase_kinds'] = kinds
-        tables['omit_phases'] = omissions
     return tables
 
 
@@ -266,7 +273,7 @@ def markdown(tables):
              'QTG là timeout, mixed là hai lượt thất bại khác loại.',
              '0 model call mới, 0 lượt chạy oracle/PUT mới. Artifact thiếu làm lệnh dừng và chỉ rõ file.', '']
     for table, rows in tables.items():
-        label = {'phase_kinds': 'tab:phase-detection-kinds', 'omit_phases': 'tab:omit-phase'}.get(table) or TABLES[table]
+        label = TABLES[table]
         lines += [f'## {label}', '']
         headers = list(rows[0])
         lines += ['| ' + ' | '.join(headers) + ' |', '| ' + ' | '.join('---' for _ in headers) + ' |']
@@ -293,6 +300,13 @@ def main(arguments=None):
         parser.error('--output must name a new directory')
     results = SavedResults(args.data_root.resolve(), sources)
     try:
+        receipt = results.root / '.concepttesting-results.json'
+        if receipt.is_file() and sources.get('snapshot_date'):
+            package = read(receipt)
+            if package.get('snapshot_date') != sources['snapshot_date']:
+                raise ValueError(f"Bundle không cùng snapshot {sources['snapshot_date']}; cần tải bundle kết quả mới")
+            if package.get('source_map_sha256') != hashlib.sha256(args.sources.read_bytes()).hexdigest():
+                raise ValueError('Source map khác bản trong bundle; dùng --sources trỏ tới src/scripts/thesis_sources.json trong cây đã khôi phục')
         tables = make_tables(results, args.table)
     except (OSError, KeyError, ValueError, IndexError) as error:
         parser.exit(1, f'Không tính được bảng: {error}\n')

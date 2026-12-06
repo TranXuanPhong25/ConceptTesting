@@ -18,6 +18,91 @@ from src.scripts import (
 from src.scripts._formatting import collect_run_results, format_table, render_arm_union_tables
 
 
+@pytest.mark.parametrize('table', ['all', 'cohorts', 'overall', 'overlap', 'tools', 'passk', 'phases'])
+def test_readme_short_table_commands_delegate_without_running_workloads(tmp_path, monkeypatch, table):
+    from src.scripts import readme
+
+    monkeypatch.setattr(readme, 'DATA_ROOT', tmp_path / 'data')
+    monkeypatch.setattr(readme, 'RUNS', tmp_path / 'runs')
+    calls = []
+    monkeypatch.setattr(readme.subprocess, 'run', lambda command, **kwargs: calls.append((command, kwargs)))
+    assert readme.main([table]) == 0
+    command, options = calls[0]
+    assert command[2] == 'src.scripts.reproduce_thesis'
+    assert command[command.index('--table') + 1] == table
+    assert command[command.index('--data-root') + 1] == str(tmp_path / 'data')
+    assert options == {'cwd': readme.ROOT, 'check': True}
+    assert not (tmp_path / 'runs').exists()
+
+
+def test_readme_replay_and_preparation_stay_separate_from_execution(tmp_path, monkeypatch):
+    from src.scripts import readme
+
+    source_map = tmp_path / 'sources.json'
+    source_map.write_text(json.dumps({'suites': {'he_qwen_ct': {'runs': [
+        {'directory': 'ct/vf3'}, {'directory': 'ct/control_flow'}]}}}))
+    monkeypatch.setattr(readme, 'SOURCE_MAP', source_map)
+    monkeypatch.setattr(readme, 'DEMO_OUTPUT', tmp_path / 'demo')
+    monkeypatch.setattr(readme, 'DEEPSEEK_OUTPUT', tmp_path / 'deepseek')
+    bundle = tmp_path / 'bundle.zip'
+    bundle.touch()
+    monkeypatch.setattr(readme, 'BUNDLE', bundle)
+    calls = []
+    monkeypatch.setattr(readme.subprocess, 'run', lambda command, **kwargs: calls.append(command))
+    readme.main(['replay_ct'])
+    assert len(calls) == 2 and all(command[command.index('--mode') + 1] == 'replay' for command in calls)
+    calls.clear()
+    for name, flag in [('prepare_rescore', '--prepare'), ('prepare_pipeline', '--prepare'),
+                       ('prepare_deepseek', '--prepare-only')]:
+        readme.main([name])
+        assert flag in calls[-1]
+    calls.clear()
+    (tmp_path / 'deepseek').mkdir()
+    (tmp_path / 'deepseek/plan.json').write_text('{}')
+    bundle.unlink()
+    readme.main(['evaluate_deepseek'])
+    assert '--bundle' not in calls[0] and '--url' not in calls[0]
+    assert '--prepare-only' not in calls[0]
+    (tmp_path / 'demo').mkdir()
+    with pytest.raises(SystemExit):
+        readme.main(['run_demo'])
+    assert len(calls) == 1
+
+
+def test_readme_download_requires_a_configured_bundle_and_preserves_worker_exit_code(tmp_path, monkeypatch):
+    import subprocess
+    from src.scripts import readme
+
+    monkeypatch.setattr(readme, 'ROOT', tmp_path)
+    monkeypatch.setattr(readme, 'BUNDLE', tmp_path / 'bundle.zip')
+    monkeypatch.setattr(readme, 'BUNDLE_URL', '')
+    path = tmp_path / 'src/scripts/results_download.json'
+    path.parent.mkdir(parents=True)
+    path.write_text('{}')
+    calls = []
+    monkeypatch.setattr(readme.subprocess, 'run', lambda command, **kwargs: calls.append(command))
+    with pytest.raises(SystemExit):
+        readme.main(['download'])
+    assert not calls
+    (tmp_path / 'bundle.zip').touch()
+    readme.main(['download'])
+    assert calls[0][calls[0].index('--bundle') + 1] == str(tmp_path / 'bundle.zip')
+    def failed(command, **kwargs):
+        raise subprocess.CalledProcessError(7, command)
+    monkeypatch.setattr(readme.subprocess, 'run', failed)
+    assert readme.main(['passk']) == 7
+
+
+def test_readme_examples_only_use_known_short_commands():
+    import re
+    from src.scripts import readme
+
+    text = (readme.ROOT / 'README.md').read_text()
+    examples = re.findall(r'python3? -m src\.scripts\.readme (\w+)', text)
+    assert examples and set(examples) <= set(readme.COMMANDS)
+    assert not re.search(r'--[a-zA-Z]', text)
+
+
 def test_parallel_runner_rejects_missing_mbpp_source_before_starting_humaneval(monkeypatch, capsys):
     from src.modular.control_flow import parallel_runner
 

@@ -1,5 +1,6 @@
 """Saved-artifact reproduction must preserve AST and independent-sample denominators."""
 import json
+import hashlib
 from pathlib import Path
 
 import pytest
@@ -21,7 +22,7 @@ def fixture_sources(tmp_path):
     write(tmp_path / 'cohort.json', {'tasks': tasks})
     sources = {'cohorts': {'target': {'path': 'cohort.json', 'tasks': 2,
                                      'benchmark': 'HumanEval', 'model': 'deepseek'}},
-               'suites': {}, 'overall': [], 'phases': {}, 'passk_candidates': {}}
+               'suites': {}, 'overall': [], 'phases': {}, 'passk_candidates': {}, 'overlap': [], 'tools': []}
     for name, puts in [('few', [0]), ('many', [0, 1, 2])]:
         sources['suites'][name] = {'cohort': 'target', 'runs': [{'directory': name, 'arms': ['plain']}]}
         for task in tasks:
@@ -123,19 +124,75 @@ def test_phase_tables_count_union_inputs_and_classify_only_selected_phase_eviden
             write(directory / 'oracle_valid.json', {'tests': [{'input_key': 'shared' if phase != 'cf' else 'cf'}]})
             for filename in ('0_0.json', '0_retry_1.json'):
                 write(directory / 'evaluation' / filename, {'tests': [{'status': status}]})
-    sources['phases'] = {'target': phases}
     sources['suites']['target_ct'] = {'cohort': 'target', 'runs': [
         {'directory': phase, 'arms': ['plain']} for phase in phases]}
+    sources['suites']['pair'] = {'cohort': 'target', 'runs': [
+        {'directory': phase, 'arms': ['plain']} for phase in ('ep_bva', 'dt')]}
+    sources['phases'] = {'target': [
+        {'phase': label, 'suite': name} for label, name in
+        [('EP/BVA', 'ep_bva'), ('DT', 'dt'), ('ControlFlow', 'cf'),
+         ('EP/BVA + DT', 'pair'), ('ConceptTesting', 'target_ct')]]}
     tables = reproduce.make_tables(reproduce.SavedResults(tmp_path, sources), 'phases')
     counts = {row['phase']: row for row in tables['phases']}
     assert counts['EP/BVA + DT']['valid_inputs'] == 2
     assert counts['ConceptTesting']['valid_inputs'] == 4
-    kinds = {row['scope']: row for row in tables['phase_kinds']}
+    kinds = counts
     assert kinds['DT']['NL'] == 2 and kinds['DT']['SG'] == 0
     assert kinds['EP/BVA + DT']['SG'] == kinds['EP/BVA + DT']['NL'] == 1
     assert kinds['ControlFlow']['QTG'] == 1
-    omissions = {row['phase']: row for row in tables['omit_phases']}
-    assert omissions['Bỏ DT']['detected'] == 2
-    assert omissions['Bỏ EP/BVA']['lost'] == omissions['Bỏ ControlFlow']['lost'] == 0
     report = reproduce.markdown(tables)
-    assert 'tab:criteria-he' in report and 'tab:phase-detection-kinds' in report and 'tab:omit-phase' in report
+    assert 'tab:glm-phase-ablation' in report and 'tab:glm-phase-ablation-mbpp' in report
+
+
+def test_tool_projection_uses_source_input_membership_instead_of_combined_detections(tmp_path):
+    sources = fixture_sources(tmp_path)
+    sources['suites']['many']['runs'][0]['input_membership'] = {'directory': 'tool', 'arm': 'crosshair'}
+    for number, key in [(0, 'fixture'), (1, 'different-input')]:
+        directory = tmp_path / f'tool/tasks/{number}'
+        write(directory / 'result.json', {'task_id': f'HumanEval/{number}'})
+        write(directory / 'oracle_valid.json', {'tests': [{'input_key': key}], 'arm_indices': {'crosshair': [0]}})
+    before = {p: p.read_bytes() for p in tmp_path.rglob('*.json')}
+    suite = reproduce.SavedResults(tmp_path, sources).suite('many')
+    assert suite['raw'] == {('HumanEval/0', str(n)) for n in range(3)}
+    assert suite['detected'] == {('HumanEval/0', '0')}
+    assert suite['inputs'] == {('HumanEval/0', 'fixture')}
+    assert reproduce.counts_by_kind(suite['evidence'], suite['detected'])['SG'] == 1
+    assert all(p.read_bytes() == data for p, data in before.items())
+    (tmp_path / 'tool/tasks/1/result.json').unlink()
+    with pytest.raises(FileNotFoundError):
+        reproduce.SavedResults(tmp_path, sources).suite('many')
+
+
+def test_rerun_ablation_uses_its_own_suite_instead_of_omitting_full_run_inputs(tmp_path):
+    sources = fixture_sources(tmp_path)
+    path = tmp_path / 'few/tasks/1/result.json'
+    row = reproduce.read(path)
+    row['arms']['plain']['detected_put_ids'] = []
+    for outcome in row['outcomes'].values():
+        outcome.update(failing=[], retested=[])
+    write(path, row)
+    sources['phases'] = {'target': [{'phase': 'ConceptTesting', 'suite': 'many'},
+                                  {'phase': 'Chỉ ControlFlow', 'suite': 'few'}]}
+    rows = reproduce.make_tables(reproduce.SavedResults(tmp_path, sources), 'phases')['phases']
+    assert rows[0]['detected'] == 2 and rows[1]['detected'] == 1
+    assert rows[1]['valid_inputs'] == 2
+    assert rows[1]['percent'] == 50.0
+
+
+def test_cli_rejects_a_restore_from_a_different_snapshot(tmp_path, capsys):
+    sources = fixture_sources(tmp_path)
+    sources['snapshot_date'] = '2026-12-06'
+    write(tmp_path / 'sources.json', sources)
+    write(tmp_path / '.concepttesting-results.json', {'sha256': 'old-bundle'})
+    with pytest.raises(SystemExit):
+        reproduce.main(['--sources', str(tmp_path / 'sources.json'), '--data-root', str(tmp_path)])
+    assert 'cần tải bundle kết quả mới' in capsys.readouterr().err
+    write(tmp_path / '.concepttesting-results.json',
+          {'snapshot_date': '2026-12-06', 'source_map_sha256': 'wrong-map'})
+    arguments = ['--sources', str(tmp_path / 'sources.json'), '--data-root', str(tmp_path), '--table', 'overall']
+    with pytest.raises(SystemExit):
+        reproduce.main(arguments)
+    assert 'Source map khác bản trong bundle' in capsys.readouterr().err
+    write(tmp_path / '.concepttesting-results.json', {'snapshot_date': '2026-12-06',
+          'source_map_sha256': hashlib.sha256((tmp_path / 'sources.json').read_bytes()).hexdigest()})
+    assert reproduce.main(arguments) == 0
