@@ -28,7 +28,7 @@ TABLES = ('all', 'cohorts', 'overall', 'overlap', 'tools', 'passk', 'phases')
 COMMANDS = (*TABLES, 'sources', 'download', 'demo', 'run_demo', 'replay_demo',
             'prepare_pipeline', 'run_pipeline', 'replay_ct', 'prepare_rescore', 'rescore',
             'replay_rescore', 'prepare_deepseek', 'evaluate_deepseek', 'check_expected',
-            'finalize_deepseek', 'package', 'setup', 'setup_tools', 'test_smoke', 'test', 'lock')
+            'finalize_deepseek', 'package', 'package_tests', 'setup', 'setup_tools', 'test_smoke', 'test', 'lock')
 
 
 def bundle_arguments():
@@ -80,6 +80,7 @@ def commands(name):
             steps.append(['uv', 'venv', '--python', '3.11', str(ROOT / '.venv_pynguin')])
         return [*steps, ['uv', 'pip', 'install', '--python', str(tool_python), '-r', 'src/pynguin-requirements.txt']]
     presets = {
+        'package_tests': [[*python, 'src.scripts.package_tests']],
         'demo': [[*python, 'src.modular.run', '--mode', 'replay', '--artifacts',
                   str(DATA_ROOT / 'src/results/plain-full164/run')]],
         'run_demo': [[*python, 'src.modular.run', '--mode', 'run', '--dataset', DEMO['dataset'],

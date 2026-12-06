@@ -121,7 +121,7 @@ Khi chủ động chạy, nạp `OPENROUTER_API_KEY` vào môi trường rồi g
 
 [reproduce_thesis.py](src/scripts/reproduce_thesis.py) gom các bước tổng hợp thành CLI. Chạy từ repo root với Python 3.11 trở lên. Lệnh đọc cohort, `tasks/<id>/result.json`, input qua oracle và hai lượt xác nhận đã lưu để tính lại bảng. Có thể chạy bằng Python standard library trước khi cài dependency của pipeline.
 
-Source map mặc định tái hiện **kết quả khóa luận cập nhật ngày 06/12**: Naive LLM theo quota, các run MBPP+ áp contract, công cụ từ cả Qwen/GLM và bảy cấu hình cắt giảm trên mỗi benchmark với GLM. Đã đối chiếu 9 bảng kết quả, 70 hàng và 358 field với LaTeX. Bộ kết quả 05/12 trên Drive thuộc snapshot cũ; cần bundle 06/12 để chạy các lệnh hiện tại.
+Source map mặc định tái hiện **kết quả khóa luận cập nhật ngày 06/12/2026**: Naive LLM theo quota, các run MBPP+ áp contract, công cụ từ cả Qwen/GLM và bảy cấu hình cắt giảm trên mỗi benchmark với GLM.
 
 Nếu vừa clone repo, nhận bundle theo mục bên dưới và chạy `download` trước. Các lệnh ngắn đọc cùng `DATA_ROOT` trong wrapper, mặc định là `src/results/restored-thesis-20261206/`.
 
@@ -129,7 +129,7 @@ Nếu vừa clone repo, nhận bundle theo mục bên dưới và chạy `downlo
 python -m src.scripts.readme all
 ```
 
-Thư mục output mới có `REPORT.md` chứa các bảng, `results.json` chứa số liệu máy đọc được và `thesis_sources.json` ghi toàn bộ nguồn. Tên bảng bám các label trong [c4_chapter.tex](Thesis___Template__Copy_/chapters/c4/c4_chapter.tex) và [benchmark_scores.tex](Thesis___Template__Copy_/chapters/c4/benchmark_scores.tex). Mỗi lệnh sau in riêng nhóm bảng ra terminal.
+Thư mục output mới có `REPORT.md` chứa các bảng, `results.json` chứa số liệu máy đọc được và `thesis_sources.json` ghi toàn bộ nguồn. Report giữ các nhãn bảng để đối chiếu với bản khóa luận được cung cấp riêng. [Source map](src/scripts/thesis_sources.json) chỉ rõ cohort, run và arm tạo ra mỗi nhóm kết quả. Mỗi lệnh sau in riêng nhóm bảng ra terminal.
 
 | Kết quả trong khóa luận | Lệnh tính lại |
 |---|---|
@@ -190,6 +190,24 @@ Nếu đã có cây khôi phục cũ, đặt `DATA_ROOT` tới một thư mục 
 ```bash
 python -m src.scripts.readme package
 ```
+
+### Đóng gói bộ kiểm thử HumanEval và MBPP+ từ Drive
+
+Repo có sẵn [test-suites.zip](src/results/test-suites.zip) (**8.104.372 byte**, khoảng 8,1 MB), tải trực tiếp hoặc lấy khi clone, không cần tải bundle Drive để dùng bộ test. SHA-256: `51ed416537cbcdddad5877e4db58ecb213609206017b04322508bf18624cdcb4`. Đây là file results duy nhất được đưa vào Git cho bản phát hành bộ test; các results khác vẫn được ignore.
+
+[package_tests.py](src/scripts/package_tests.py) dùng downloader ở trên để tải/kiểm SHA-256 và khôi phục bundle, rồi tạo `src/results/test-suites.zip` chứa cả HumanEval và MBPP+. Nếu đã có ZIP trong `BUNDLE` và cây `DATA_ROOT` hợp lệ thì dùng lại. Chạy sau khi cài môi trường:
+
+Nếu muốn tự đóng gói lại sau khi clone, đặt `OUTPUT` ở đầu script sang đường dẫn mới trước khi chạy vì ZIP phát hành đã tồn tại.
+
+```bash
+python -m src.scripts.readme package_tests
+```
+
+Gói gồm tám suite riêng: HumanEval (`he_qwen_ct`, `he_glm_ct`, `he_qwen_naive`, `he_glm_naive`, mỗi suite 164 task) và MBPP+ (`mbpp_qwen_ct`, `mbpp_glm_ct`, `mbpp_qwen_naive`, `mbpp_glm_naive`, mỗi suite 378 task). Mỗi suite có `source_suites/<suite>/tests.jsonl` chứa `task_id`, các input + expected đã qua oracle và metadata (contract/atol). Các field `args`, `kwargs`, `expected` là chuỗi Python literal; task không có input vẫn được giữ với `tests=[]`. Input trùng giữa các arm trong cùng suite được gộp theo `input_key`; các benchmark, model và phương pháp vẫn giữ riêng.
+
+Gói còn giữ layout `tasks/<id>/oracle_valid.json`, `result.json` tối thiểu và `status.json` để đọc bằng pipeline cross-evaluation hiện có; không chứa PUT sinh bởi model. `manifest.json` ghi số task/input, snapshot và hash bundle; `source_provenance.json` của từng suite ghi hash artifact nguồn; `checksums.json` kiểm các file đóng gói. Chỉnh `SUITES`/`OUTPUT` ở đầu script nếu cần chọn suite hoặc nơi lưu khác; script từ chối ghi đè ZIP đã có. Output nằm trong results đã ignore, không tự đưa dữ liệu vào Git.
+
+Lệnh chỉ đóng gói artifact, không sinh input, chạy oracle hay chấm PUT. Expected được giữ nguyên; khi chấm cần dùng contract, atol và special comparator của runtime trong repo, không chỉ so sánh `==`. Bộ input này phụ thuộc những task có PUT vượt base của cohort nguồn, không bảo đảm mọi task đều có input bổ sung.
 
 ### Tải từ Drive rồi chấm lại trên DeepSeek ở máy khác
 
@@ -316,4 +334,4 @@ Các bước generation hoặc chấm mới dùng model/tool/CPU thực sự. Đ
 
 - [src/](src/) chứa chương trình, dataset và demo. Một run lưu cấu hình trong `config_snapshot.json`, input qua oracle trong `tasks/<id>/oracle_valid.json`, verdict trong `tasks/<id>/result.json` và các lượt chấm trong `tasks/<id>/evaluation/`.
 - [references/](references/) chứa tài liệu tham khảo PDF và nguồn xuất bản.
-- [Nguồn khóa luận](Thesis___Template__Copy_/thesis.tex) trình bày phương pháp và kết quả đối sánh. Ví dụ HumanEval/125 ở Chương 3 dùng checkpoint trên máy thực nghiệm. Tra input `b\ta` của ControlFlow trong `oracle_valid.json`, rồi đối chiếu hai lần chấm PUT 0. Tham chiếu trả `['b', 'a']`, còn PUT trả `1`.
+- README hướng dẫn cài đặt, triển khai, demo và tái hiện kết quả. Mã nguồn LaTeX và PDF khóa luận được lưu riêng, không được Git track trong repository này.
