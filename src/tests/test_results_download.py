@@ -56,6 +56,46 @@ def test_verified_download_restore_and_cached_retry(tmp_path, monkeypatch):
     assert not list(other.iterdir())
 
 
+def test_collect_cohorts_preserves_sources_and_rejects_conflicting_destination(tmp_path):
+    bundle, index = bundle_fixture(tmp_path)
+    restored = tmp_path / 'restored'
+    download_results.restore(bundle, index, restored)
+    source = restored / 'final/out/cohort.json'
+    original = source.read_bytes()
+    output = tmp_path / 'cohorts'
+    hashes = download_results.collect_cohorts(restored, output)
+    target = output / 'test.json'
+    assert hashes == {'test.json': download_results.sha256(source)}
+    assert target.read_bytes() == original
+    modified = target.stat().st_mtime_ns
+    download_results.collect_cohorts(restored, output)
+    assert target.stat().st_mtime_ns == modified
+    target.write_text('different cohort')
+    with pytest.raises(FileExistsError, match='không ghi đè'):
+        download_results.collect_cohorts(restored, output)
+    assert target.read_text() == 'different cohort'
+    assert source.read_bytes() == original
+
+
+def test_collect_cohorts_checks_source_map_and_path_before_copy(tmp_path):
+    bundle, index = bundle_fixture(tmp_path)
+    restored = tmp_path / 'restored'
+    download_results.restore(bundle, index, restored)
+    source_map = restored / 'src/scripts/thesis_sources.json'
+    mapping = json.loads(source_map.read_text())
+    mapping['cohorts']['test']['path'] = '../outside.json'
+    source_map.write_text(json.dumps(mapping))
+    output = tmp_path / 'cohorts'
+    with pytest.raises(ValueError, match='checksum'):
+        download_results.collect_cohorts(restored, output)
+    receipt = restored / '.concepttesting-results.json'
+    index['source_map_sha256'] = download_results.sha256(source_map)
+    receipt.write_text(json.dumps(index))
+    with pytest.raises(ValueError, match='escapes'):
+        download_results.collect_cohorts(restored, output)
+    assert not output.exists()
+
+
 def test_bad_transfer_is_rejected_before_restoring(tmp_path, monkeypatch):
     bundle, index = bundle_fixture(tmp_path)
     monkeypatch.setattr(download_results, 'urlopen', lambda *args, **kwargs: io.BytesIO(b'broken'))
@@ -108,8 +148,11 @@ def test_local_bundle_cli_needs_no_share_link_or_network(tmp_path, monkeypatch):
     checksum.write_text(json.dumps(index))
     monkeypatch.setattr(download_results, 'download', lambda *args: pytest.fail('Local bundle tried network download'))
     output = tmp_path / 'restored'
-    assert download_results.main(['--bundle', str(bundle), '--index', str(checksum), '--output', str(output)]) == 0
+    cohorts = tmp_path / 'cohorts'
+    assert download_results.main(['--bundle', str(bundle), '--index', str(checksum), '--output', str(output),
+                                  '--cohorts-output', str(cohorts)]) == 0
     assert (output / 'final/out/cohort.json').is_file()
+    assert (cohorts / 'test.json').read_bytes() == (output / 'final/out/cohort.json').read_bytes()
     index['sha256'] = 'bad-checksum'
     checksum.write_text(json.dumps(index))
     with pytest.raises(SystemExit):

@@ -32,7 +32,8 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def prepare(output, dataset, *, model_backend, model_name, source_cohort=None):
-    source = Path(source_cohort).resolve() if source_cohort is not None else (ROOT / 'restored/src/results') / f'cohort_{dataset}.json'
+    source = (Path(source_cohort).resolve() if source_cohort is not None else
+              ROOT / 'src/results/cohorts' / ('he_qwen.json' if dataset == 'he-py' else 'mbpp_qwen.json'))
     raw = source.read_bytes()
     cohort = json.loads(raw)['tasks']
     tasks = DatasetLoader(dataset).load_tasks()

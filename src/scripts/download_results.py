@@ -84,6 +84,38 @@ def restore(bundle, index, destination):
         os.rename(data, destination)
 
 
+def collect_cohorts(data_root, output):
+    """Expose byte-identical cohorts without changing the verified archive layout."""
+    data_root, output = Path(data_root).resolve(), Path(output).resolve()
+    source_map = data_root / 'src/scripts/thesis_sources.json'
+    receipt = json.loads((data_root / '.concepttesting-results.json').read_text())
+    if sha256(source_map) != receipt['source_map_sha256']:
+        raise ValueError('Restored source map checksum mismatch')
+    sources = json.loads(source_map.read_text())
+    files = []
+    for name, definition in sources['cohorts'].items():
+        if not name.replace('_', '').isalnum():
+            raise ValueError(f'Invalid cohort name: {name}')
+        source = (data_root / definition['path']).resolve()
+        if not source.is_relative_to(data_root):
+            raise ValueError('Cohort path escapes the restored bundle')
+        digest = sha256(source)
+        target = output / f'{name}.json'
+        if target.is_symlink() or (target.exists() and sha256(target) != digest):
+            raise FileExistsError(f'Cohort đã có và khác nguồn; không ghi đè: {target}')
+        files.append((source, target, digest))
+    output.mkdir(parents=True, exist_ok=True)
+    for source, target, digest in files:
+        if not target.exists():
+            with tempfile.TemporaryDirectory(prefix='.cohort-', dir=output) as temporary:
+                copied = Path(temporary) / target.name
+                shutil.copyfile(source, copied)
+                if sha256(copied) != digest:
+                    raise ValueError(f'Cohort changed during copy: {source}')
+                os.link(copied, target)
+    return {target.name: digest for _, target, digest in files}
+
+
 def main(arguments=None):
     parser = argparse.ArgumentParser(description=__doc__)
     location = parser.add_mutually_exclusive_group()
@@ -92,6 +124,7 @@ def main(arguments=None):
     parser.add_argument('--index', type=Path, default=INDEX)
     parser.add_argument('--cache', type=Path, default=Path('src/results/download_cache'))
     parser.add_argument('--output', type=Path, default=Path('restored'))
+    parser.add_argument('--cohorts-output', type=Path, help='Also copy thesis cohorts to an accessible directory')
     args = parser.parse_args(arguments)
     index = json.loads(args.index.read_text())
     url = args.url or index.get('url')
@@ -105,9 +138,13 @@ def main(arguments=None):
         else:
             bundle = download(url, index, args.cache.resolve())
         restore(bundle, index, args.output.resolve())
+        if args.cohorts_output is not None:
+            collect_cohorts(args.output, args.cohorts_output)
     except (OSError, ValueError, subprocess.CalledProcessError, zipfile.BadZipFile) as error:
         parser.exit(1, f'Không tải/khôi phục được kết quả: {error}\n')
     print(f'Đã kiểm SHA-256 và khôi phục kết quả tại {args.output.resolve()}')
+    if args.cohorts_output is not None:
+        print(f'Cohort dùng trong khóa luận: {args.cohorts_output.resolve()}')
     return 0
 
 

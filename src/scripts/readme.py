@@ -13,6 +13,7 @@ BUNDLE = ROOT / 'src/results/download_cache/concepttesting-results-20261206.zip'
 BUNDLE_URL = ''
 SOURCE_MAP = ROOT / 'src/scripts/thesis_sources.json'
 RUNS = ROOT / 'src/results/runs'
+COHORTS = ROOT / 'src/results/cohorts'
 
 DEMO = {'dataset': 'he-py', 'task': 'HumanEval/0', 'backend': 'qwen',
         'model': 'qwen3.5-27b-awq', 'input_budget': 3}
@@ -60,7 +61,8 @@ def commands(name):
                 args += ['--json']
         return [[*python, 'src.scripts.reproduce_thesis', *args]]
     if name == 'download':
-        return [[*python, 'src.scripts.download_results', *bundle_arguments(), '--output', str(DATA_ROOT)]]
+        return [[*python, 'src.scripts.download_results', *bundle_arguments(), '--output', str(DATA_ROOT),
+                 '--cohorts-output', str(COHORTS)]]
     if name in ('preview_puts', 'generate_puts'):
         from src.benchmarks.datasets import DatasetLoader
 
@@ -101,7 +103,7 @@ def commands(name):
         'demo': [[*python, 'src.modular.run', '--mode', 'replay', '--artifacts',
                   str(DATA_ROOT / 'src/results/plain-full164/run')]],
         'run_demo': [[*python, 'src.modular.run', '--mode', 'run', '--dataset', DEMO['dataset'],
-                      '--cohort', str(DATA_ROOT / f"src/results/cohort_{DEMO['dataset']}.json"),
+                      '--cohort', str(COHORTS / ('he_qwen.json' if DEMO['dataset'] == 'he-py' else 'mbpp_qwen.json')),
                       '--task-ids', DEMO['task'], '--arms', 'plain', '--input-budget', str(DEMO['input_budget']),
                       '--model-backend', DEMO['backend'], '--model-name', DEMO['model'], '--artifacts', str(DEMO_OUTPUT)]],
         'replay_demo': [[*python, 'src.modular.run', '--mode', 'replay', '--artifacts', str(DEMO_OUTPUT)]],
@@ -109,7 +111,7 @@ def commands(name):
                               '--dataset', PIPELINE['dataset'], '--model-backend', PIPELINE['backend'],
                               '--model-name', PIPELINE['model'], '--cohort',
                               str(PIPELINE_COHORT if PIPELINE_COHORT is not None else
-                                  DATA_ROOT / f"src/results/cohort_{PIPELINE['dataset']}.json")]],
+                                  COHORTS / ('he_qwen.json' if PIPELINE['dataset'] == 'he-py' else 'mbpp_qwen.json'))]],
         'run_pipeline': [[*python, 'src.benchmarks.vf3_control_flow', str(PIPELINE_OUTPUT)]],
         'prepare_rescore': [[*python, 'src.scripts.rescore_thesis', str(RESCORE_OUTPUT), '--prepare',
                              '--suite', RESCORE_SUITE, '--data-root', str(DATA_ROOT), '--sources', str(SOURCE_MAP)]],

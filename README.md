@@ -51,6 +51,27 @@ python -m src.scripts.readme setup_tools
 python -m src.scripts.readme test
 ```
 
+## Cohort PUT dùng trong khóa luận
+
+Các cohort được gom tại `src/results/cohorts/`, cùng cấp với `src/results/runs/`. Lệnh tải bundle cũng tự tạo các file dưới đây; chạy lại được nếu đã khôi phục bundle trước đó:
+
+```bash
+python -m src.scripts.readme download
+```
+
+| Cohort | File | Số task |
+|---|---|---:|
+| HumanEval Qwen | `src/results/cohorts/he_qwen.json` | 164 |
+| HumanEval GLM | `src/results/cohorts/he_glm.json` | 164 |
+| HumanEval DeepSeek | `src/results/cohorts/he_deepseek.json` | 164 |
+| MBPP+ Qwen | `src/results/cohorts/mbpp_qwen.json` | 378 |
+| MBPP+ GLM | `src/results/cohorts/mbpp_glm.json` | 378 |
+| MBPP+ DeepSeek | `src/results/cohorts/mbpp_deepseek.json` | 378 |
+
+`COHORTS` trong [readme.py](src/scripts/readme.py) trỏ tới thư mục này. Demo và full pipeline mặc định chọn cohort Qwen của benchmark đã cấu hình. Ví dụ chạy pipeline trên PUT DeepSeek HumanEval: đặt `PIPELINE_COHORT = COHORTS / 'he_deepseek.json'`; với MBPP+ chọn `mbpp_deepseek.json` và dataset `mbpp-py`. Đặt `PIPELINE_OUTPUT` sang thư mục run mới rồi prepare trước khi chạy.
+
+Các file cohort tại đây giữ nguyên byte và SHA-256 của nguồn trong bundle, không sinh/chấm lại PUT. Những đường dẫn `final/out/...` trong source map là đường dẫn lịch sử bên trong bundle để kiểm checksum và tái hiện kết quả; khi chọn cohort để chạy mới, dùng các tên ngắn ở trên. Script từ chối ghi đè một cohort đích có nội dung khác nguồn. Cohort vẫn là dữ liệu local đã ignore.
+
 ## Demo từ checkpoint có sẵn
 
 Kết quả, cohort và demo được chia sẻ bằng bundle; `src/results/` chỉ lưu local và không được Git track. Nhận bản 06/12 theo mục tải artifact bên dưới rồi khôi phục và replay. Chế độ `replay` dùng source hiện tại để tổng hợp `tasks/*/result.json` đã lưu; không cần runtime snapshot, request cũ, model hoặc API key. Nó không chạy lại generation, oracle hay PUT. Thư mục stage dùng cho replay phải có `tasks/`, chẳng hạn `vf3/` hoặc `control_flow/`.
@@ -100,7 +121,7 @@ python -m src.scripts.readme generate_puts
 
 Lệnh sinh lần lượt từng task rồi chạy base test cho các PUT; terminal có thanh tiến độ riêng cho generation và base tests. Cohort được ghi sau mỗi task vào `PUT_OUTPUT`, mặc định `src/results/runs/put-generation-he/cohort.json`. Mỗi task giữ `programs`, `generated`, `base_pass`, `base_input_keys` và verdict `base` của từng PUT sau khi chấm. Chỉ dùng cohort cho pipeline khi generation và toàn bộ base tests đã hoàn tất; file được tạo giữa generation chưa phải cohort đã chấm xong. Lệnh ngắn từ chối ghi đè cohort đã có.
 
-Để chạy ConceptTesting trên **cohort vừa sinh**, đặt `PIPELINE_COHORT = PUT_OUTPUT`, chọn cùng dataset trong `PIPELINE` và đặt `PIPELINE_OUTPUT` sang thư mục run mới. Sau đó thực hiện hai bước `prepare_pipeline` và `run_pipeline` ở mục full pipeline bên dưới. Nếu để `PIPELINE_COHORT = None`, pipeline tiếp tục dùng cohort có sẵn từ `DATA_ROOT`; không cần sinh PUT mới để replay hay tái hiện kết quả khóa luận.
+Để chạy ConceptTesting trên **cohort vừa sinh**, đặt `PIPELINE_COHORT = PUT_OUTPUT`, chọn cùng dataset trong `PIPELINE` và đặt `PIPELINE_OUTPUT` sang thư mục run mới. Sau đó thực hiện hai bước `prepare_pipeline` và `run_pipeline` ở mục full pipeline bên dưới. Nếu để `PIPELINE_COHORT = None`, pipeline tiếp tục dùng cohort có sẵn từ `COHORTS`; không cần sinh PUT mới để replay hay tái hiện kết quả khóa luận.
 
 ## Chạy thử một task với model
 
@@ -112,11 +133,11 @@ python -m src.scripts.readme run_demo
 python -m src.scripts.readme replay_demo
 ```
 
-Lệnh đầu thực sự gọi model và chấm PUT cho một task. `DEMO` đặt tối đa ba input cho arm Plain trên HumanEval/0. Số input được chấp nhận và số PUT có sai khác phụ thuộc phản hồi model và kết quả thực thi. Thư mục run chứa `status.json`, `modular_manifest.json`, các checkpoint theo task và `modular_summary.json` khi pipeline hoàn tất. Để đổi sang MBPP+, sửa dataset và task trong `DEMO`; cohort tương ứng được chọn từ `DATA_ROOT`.
+Lệnh đầu thực sự gọi model và chấm PUT cho một task. `DEMO` đặt tối đa ba input cho arm Plain trên HumanEval/0. Số input được chấp nhận và số PUT có sai khác phụ thuộc phản hồi model và kết quả thực thi. Thư mục run chứa `status.json`, `modular_manifest.json`, các checkpoint theo task và `modular_summary.json` khi pipeline hoàn tất. Để đổi sang MBPP+, sửa dataset và task trong `DEMO`; cohort tương ứng được chọn từ `COHORTS`.
 
 ## Chạy toàn bộ task qua full pipeline
 
-Chuỗi đầy đủ là **EP/BVA + DT → ControlFlow → oracle → chấm PUT**. Mặc định `PIPELINE` trong [readme.py](src/scripts/readme.py) chọn toàn bộ **164 task HumanEval**, backend OpenRouter và model `deepseek/deepseek-v4-flash`; task không có PUT vượt base được skip. Để chạy **378 task MBPP+**, đổi `PIPELINE['dataset']` thành `mbpp-py` và đặt `PIPELINE_OUTPUT` sang thư mục run mới. Khi `PIPELINE_COHORT = None`, cohort lấy từ `DATA_ROOT`, cần chạy `download` trước nếu chưa khôi phục bundle. Để dùng cohort mới đã sinh và chấm base, đặt `PIPELINE_COHORT` tới file đó trước bước chuẩn bị.
+Chuỗi đầy đủ là **EP/BVA + DT → ControlFlow → oracle → chấm PUT**. Mặc định `PIPELINE` trong [readme.py](src/scripts/readme.py) chọn toàn bộ **164 task HumanEval**, backend OpenRouter và model `deepseek/deepseek-v4-flash`; task không có PUT vượt base được skip. Để chạy **378 task MBPP+**, đổi `PIPELINE['dataset']` thành `mbpp-py` và đặt `PIPELINE_OUTPUT` sang thư mục run mới. Khi `PIPELINE_COHORT = None`, cohort lấy từ `COHORTS/he_qwen.json` hoặc `COHORTS/mbpp_qwen.json`, cần chạy `download` trước nếu chưa gom cohort. Để dùng cohort khác đã chấm base, đặt `PIPELINE_COHORT` tới file đó trước bước chuẩn bị.
 
 **Bước 1 — chuẩn bị:** lệnh sau chỉ ghi cấu hình và snapshot, chưa gọi model/chấm PUT. Bắt buộc chạy trước `run_pipeline` và giữ nguyên `PIPELINE_OUTPUT` giữa hai bước.
 
@@ -366,7 +387,7 @@ Các suite khác gồm `he_glm_ct`, `mbpp_qwen_ct`, `mbpp_glm_ct`, `he_qwen_naiv
 | Chấm bộ test đã sinh trên cohort khác | [cross_evaluate_saved.py](src/scripts/cross_evaluate_saved.py), đọc `config_snapshot.json` của run đánh giá chéo |
 | CrossHair/Pynguin DYNAMOSA | `run.py`, `tool_generation.py`, `tool_worker.py`, `pytest_worker.py` trong hai thư mục `final/out/two_tools_qwen_4x4_*_20261204/` ở bảng nguồn |
 
-Các đường dẫn `final/out/...` trong source map là tên artifact lịch sử bên trong cây đã khôi phục, ví dụ `restored/final/out/...`. Source chạy hiện tại nằm trong `src/`, test ở `src/tests/`, output mới mặc định ở `src/results/runs/`. Toàn bộ `src/results/` và `restored/` được ignore; clone mới cần tải bundle trước khi dùng cohort/demo. Wrapper chọn cohort trong `DATA_ROOT`; các đường dẫn gốc của run được giữ trong source map.
+Các đường dẫn `final/out/...` trong source map là tên artifact lịch sử bên trong cây đã khôi phục, ví dụ `restored/final/out/...`. Source chạy hiện tại nằm trong `src/`, test ở `src/tests/`, output mới mặc định ở `src/results/runs/`. Toàn bộ `src/results/` và `restored/` được ignore; clone mới cần tải bundle trước khi dùng cohort/demo. Wrapper chọn cohort trong `src/results/cohorts/`; downloader gom từ `DATA_ROOT`, còn các đường dẫn gốc của run được giữ trong source map.
 
 Nhánh `control_flow_4tool` đọc artifact công cụ đã lưu và được cung cấp riêng. Mã CLI chi tiết vẫn nằm trong source, còn các lệnh mẫu ở README đi qua wrapper cấu hình sẵn.
 

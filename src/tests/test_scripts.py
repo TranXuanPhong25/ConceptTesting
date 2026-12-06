@@ -138,6 +138,11 @@ def test_readme_put_generation_selects_full_dataset_and_protects_existing_cohort
     monkeypatch.setattr(readme, 'PIPELINE_COHORT', cohort)
     pipeline = readme.commands('prepare_pipeline')[0]
     assert pipeline[pipeline.index('--cohort') + 1] == str(cohort)
+    monkeypatch.setattr(readme, 'PIPELINE_COHORT', None)
+    monkeypatch.setattr(readme, 'PIPELINE', {**readme.PIPELINE, 'dataset': dataset})
+    pipeline = readme.commands('prepare_pipeline')[0]
+    filename = 'he_qwen.json' if dataset == 'he-py' else 'mbpp_qwen.json'
+    assert pipeline[pipeline.index('--cohort') + 1] == str(readme.COHORTS / filename)
 
 
 def test_readme_examples_only_use_known_short_commands():
