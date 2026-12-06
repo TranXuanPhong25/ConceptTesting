@@ -1,0 +1,139 @@
+\documentclass[a4paper,13pt]{report}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{vietnam}
+  \usepackage[utf8]{inputenc}
+\else
+  \usepackage{fontspec}
+  \setmainfont{texgyretermes-regular.otf}[
+    BoldFont=texgyretermes-bold.otf,
+    ItalicFont=texgyretermes-italic.otf,
+    BoldItalicFont=texgyretermes-bolditalic.otf]
+  \renewcommand{\chaptername}{Chương}
+  \renewcommand{\contentsname}{Mục lục}
+  \renewcommand{\listfigurename}{Danh mục hình}
+  \renewcommand{\listtablename}{Danh mục bảng}
+  \renewcommand{\figurename}{Hình}
+  \renewcommand{\tablename}{Bảng}
+  \renewcommand{\bibname}{Tài liệu tham khảo}
+\fi
+\usepackage{graphicx}
+\usepackage[unicode,hidelinks]{hyperref}
+\usepackage[left=3cm,right=2cm,top=2.5cm,bottom=3cm]{geometry}
+\usepackage{titlesec}
+\usepackage{scrextend}
+\usepackage{tikz}
+\usepackage{sectsty}
+\usetikzlibrary{calc}
+
+\changefontsizes{13pt}
+\titleformat{\chapter}[display]
+  {\normalfont\huge\bfseries}{\chaptertitlename\ \thechapter}{0pt}{\LARGE}
+\titlespacing*{\chapter}{0cm}{-\topskip}{0pt}[0pt]
+\renewcommand{\baselinestretch}{1.3}
+\setlength{\parskip}{0.4em}
+\setlength{\parindent}{0pt}
+\hyphenation{ConceptTesting HumanEval}
+\setlength{\emergencystretch}{2em}
+\input{metadata}
+\hypersetup{pdftitle={Tóm tắt khóa luận tốt nghiệp – \ThesisTitleVI},pdfauthor={\StudentName}}
+
+\begin{document}
+\hypersetup{pageanchor=false}
+\pagenumbering{gobble}
+\begin{center}
+	
+	\begin{tikzpicture}[overlay,remember picture]
+	\draw [line width=3pt,rounded corners=0pt,
+	]
+	($ (current page.north west) + (25mm,-25mm) $)
+	rectangle
+	($ (current page.south east) + (-15mm,25mm) $);
+	\draw [line width=1pt,rounded corners=0pt]
+	($ (current page.north west) + (26.5mm,-26.5mm) $)
+	rectangle
+	($ (current page.south east) + (-16.5mm,26.5mm) $);
+	\end{tikzpicture}
+	\\[1mm]
+	\textbf{ĐẠI HỌC QUỐC GIA HÀ NỘI\\TRƯỜNG ĐẠI HỌC CÔNG NGHỆ}
+	\\[1cm]
+	\includegraphics[width=0.2\linewidth]{figures/uet}
+	\\[0.3cm]
+	\textbf{\StudentName}
+	\\[2cm]
+	
+	\large{\textbf{\ThesisTitleVI}}
+	\\[2.6cm]
+	\normalsize{\textbf{TÓM TẮT KHÓA LUẬN TỐT NGHIỆP
+		\\[2mm]
+	Ngành: Công nghệ thông tin}}
+\end{center}
+\vspace{16mm}
+\hspace*{12mm}\textbf{Cán bộ hướng dẫn: \SupervisorName}\par
+\vfill
+\begin{center}
+	\textbf{HÀ NỘI - 2026}
+	\vspace{10mm}
+\end{center}
+
+
+\clearpage
+\hypersetup{pageanchor=true}
+\pagenumbering{arabic}
+
+\chapter{Giới thiệu}
+
+Một lời giải do mô hình ngôn ngữ lớn (LLM) sinh có thể vượt qua toàn bộ bộ kiểm thử cơ sở nhưng vẫn trả về kết quả sai trên một đầu vào hợp lệ. Chẳng hạn, ở bài HumanEval/92, hàm \texttt{any\_int} phải trả về \texttt{True} khi cả ba đối số đều là số nguyên và một số bằng tổng hai số còn lại. Một lời giải do Qwen3.5-27B-AWQ sinh vượt qua cả 10 ca kiểm thử cơ sở, vốn không có ca nào chứa số 0. Tuy nhiên, với đầu vào \texttt{(0, 0, 1)}, lời giải này trả về \texttt{True} dù kết quả đúng là \texttt{False}. Ví dụ này cho thấy độ tin cậy của điểm benchmark phụ thuộc vào những tình huống mà bộ kiểm thử đã xét. Khi các giá trị biên hoặc tương tác giữa các điều kiện bị bỏ sót, chỉ số pass@1 cao có thể dẫn đến việc đánh giá quá cao tính đúng đắn của mã do LLM sinh.
+
+Các phương pháp mở rộng bộ kiểm thử hiện có vẫn để lại khoảng trống. EvalPlus sinh thêm đầu vào từ chương trình tham chiếu và các mẫu có sẵn, trong khi mã nguồn của chính những lời giải cần đánh giá có thể cho biết một điều kiện bị kiểm tra quá hẹp hoặc một quy tắc bị cài đặt sai. Các phương pháp hướng độ phủ như SymPrompt và CoverUp giúp tìm những phần mã chưa được thực thi, nhưng một dòng đã được thực thi vẫn có thể trả sai kết quả với dữ liệu khác. Khi được yêu cầu sinh trực tiếp đầu vào, LLM cũng dễ lặp lại các mẫu quen thuộc trong bộ kiểm thử cơ sở. Từ đó, khóa luận đặt ra câu hỏi nghiên cứu là làm thế nào để khai thác cả đặc tả bài toán và mã nguồn của những lời giải đã vượt bộ kiểm thử cơ sở nhằm tìm ra các tình huống còn bị bỏ sót.
+
+Khóa luận đề xuất ConceptTesting, một phương pháp sinh bộ kiểm thử bổ sung cho tập chương trình đã vượt qua bộ kiểm thử cơ sở. Ý tưởng chính là tách bước xác định tình huống cần kiểm thử khỏi bước sinh đầu vào cụ thể. Mỗi tình huống được biểu diễn bằng một khái niệm kiểm thử, mô tả điều kiện cần xét và giả thuyết về sai sót có thể xuất hiện. Hệ thống sinh đầu vào đại diện cho từng khái niệm, rà soát những tình huống còn thiếu rồi dùng chương trình tham chiếu để xác định đầu ra mong đợi. Hiệu quả của phương pháp được đánh giá qua số lời giải có sai khác được phát hiện thêm và tác động của bộ kiểm thử bổ sung lên chỉ số pass@\(k\).
+
+\chapter{Cơ sở lý thuyết và các nghiên cứu liên quan}
+
+Khóa luận trình bày cách đánh giá tính đúng đắn chức năng của mã nguồn do LLM sinh thông qua thực thi kiểm thử. Trên các benchmark như HumanEval và MBPP+, chỉ số pass@\(k\) ước lượng xác suất có ít nhất một trong \(k\) lời giải vượt qua toàn bộ bộ kiểm thử của một bài toán, tính trung bình trên tập bài. Vì kết quả phụ thuộc vào bộ kiểm thử được sử dụng, việc bổ sung một ca kiểm thử có thể thay đổi đánh giá đối với những lời giải trước đó đã được tính là đạt.
+
+ConceptTesting kết hợp hai nhóm tiêu chí kiểm thử. Nhóm hộp đen khai thác đặc tả thông qua phân hoạch tương đương (EP), phân tích giá trị biên (BVA) và bảng quyết định (DT). Các kỹ thuật này giúp lựa chọn đầu vào đại diện cho từng lớp hành vi, các giá trị tại ranh giới và các tổ hợp điều kiện có thể làm thay đổi kết quả. Nhóm hộp trắng sử dụng đồ thị dòng điều khiển (CFG), độ phủ câu lệnh (C1) và độ phủ nhánh (C2) để xác định những phần mã chưa được thực thi. Khi một dòng đã được phủ, việc đối chiếu cách xử lý tại dòng đó với yêu cầu trong đặc tả vẫn có thể gợi ra đầu vào làm lộ sai khác. Ngữ cảnh đọc mã còn có quan hệ định nghĩa/sử dụng biến (def/use) từ phân tích tĩnh.
+
+Trong các hướng nghiên cứu liên quan, EvalPlus sử dụng ràng buộc đầu vào (contract) để xác định miền dữ liệu hợp lệ, CrossHair khai thác thực thi ký hiệu, còn Pynguin DYNAMOSA sử dụng tìm kiếm tiến hóa để sinh ca kiểm thử. ConceptTesting dùng đặc tả và mã lời giải để xây dựng khái niệm kiểm thử, sau đó dùng dấu vết thực thi để rà soát các nhánh và tình huống còn thiếu. Chương trình tham chiếu chỉ được sử dụng để xác định đầu ra mong đợi sau khi quá trình sinh đầu vào hoàn tất.
+
+\chapter{Giải pháp sinh ca kiểm thử dựa trên khái niệm}
+
+Ở giai đoạn đầu, hai pha EP/BVA và DT cùng nhận đặc tả, chữ ký hàm, ràng buộc đầu vào, bộ kiểm thử cơ sở và mã nguồn của các chương trình được kiểm thử (PUT) đã vượt bộ kiểm thử cơ sở. Pha EP/BVA xác định các lớp hành vi và giá trị biên hợp lệ. Pha DT xác định những điều kiện tương tác, xét các tổ hợp đúng/sai và thứ tự ưu tiên giữa các quy tắc. Mỗi pha có hai lượt sinh. Ở lượt đầu, LLM lập danh mục khái niệm và sinh đầu vào đại diện. Hệ thống kiểm tra xem mỗi khái niệm đã có đầu vào đáp ứng hay chưa. Ở lượt hai, LLM nhận bản tóm tắt danh mục lượt đầu, các đầu vào đã giữ và phản hồi về mức độ đáp ứng để bổ sung dữ liệu và rà soát lại chính cách phân chia ban đầu. Chẳng hạn, ở bài HumanEval/125, lượt rà soát bổ sung chuỗi \verb|"a,,b"|. Đầu vào này làm lộ một lời giải tự ý bỏ phần tử rỗng nằm giữa hai dấu phẩy liên tiếp.
+
+Ở giai đoạn thứ hai, pha ControlFlow chạy các đầu vào hợp lệ của bộ kiểm thử cơ sở và giai đoạn đầu trên từng PUT để xác định những câu lệnh và nhánh chưa được phủ. Hệ thống dùng CFG để LLM đề xuất đầu vào tới vị trí chưa phủ hoặc thử thao tác khả nghi theo đặc tả. Phản hồi thực thi dựa trên C1/C2 và mức đáp ứng nghĩa vụ. Dấu vết thực thi cho biết đầu vào đã đi tới đúng dòng cần kiểm tra hay rẽ sang nhánh khác, từ đó giúp mô hình điều chỉnh ở lượt sau. Khi miền dữ liệu đã được mô tả đủ rõ, hệ thống dùng Hypothesis để lấy mẫu thêm mà không cần gọi lại LLM. Ở bài HumanEval/144, cách này tạo được đầu vào gồm các phân số lớn, qua đó phát hiện một lời giải trả sai do mất độ chính xác khi chuyển sang số thực.
+
+Ở giai đoạn cuối, hệ thống chuẩn hóa các bộ đối số theo chữ ký hàm, điền giá trị mặc định và loại trùng giữa các pha cũng như với bộ kiểm thử cơ sở. Khóa loại trùng giữ cả giá trị và kiểu dữ liệu, phân biệt số nguyên~1 với Boolean \texttt{True}. Các đầu vào thỏa ràng buộc được chạy qua chương trình tham chiếu để thu đầu ra mong đợi. Bộ kiểm thử bổ sung sau đó được thực thi trên các PUT đã vượt bộ kiểm thử cơ sở. Nếu một PUT trả sai giá trị, phát sinh ngoại lệ hoặc vượt giới hạn 8 giây cho một ca kiểm thử, hệ thống chạy lại ca đó với cùng seed. Sai khác chỉ được ghi nhận khi thất bại lặp lại ở cả hai lượt.
+
+\chapter{Thực nghiệm và đánh giá}
+
+Thực nghiệm trả lời hai câu hỏi: RQ1 đánh giá khả năng phát hiện PUT có sai khác và mức thay đổi của pass@\(k\); RQ2 đánh giá đóng góp của từng tiêu chí kiểm thử qua các pha EP/BVA, DT và ControlFlow. Thực nghiệm dùng 164 bài HumanEval và 378 bài MBPP+ v0.2.0 với lời giải do Qwen3.5-27B-AWQ và GLM 5.3 Flash sinh, gọi tắt là Qwen và GLM. Khi đếm PUT, các lời giải cùng cây cú pháp trừu tượng (AST) trong từng bài được gộp lại. Tập DeepSeek V4 Flash độc lập gồm 10 lời giải mỗi bài; mã DeepSeek không tham gia sinh kiểm thử, và đủ 10 mẫu được giữ khi tính pass@\(k\).
+
+Naive LLM sinh trực tiếp đầu vào với hạn mức từng bài bằng số đầu vào LLM phân biệt của ConceptTesting trước oracle, không tính mẫu chỉ do Hypothesis sinh. Quá trình sinh dừng khi đủ hạn mức hoặc sau ba lượt liên tiếp không thêm đầu vào mới. CrossHair và Pynguin DYNAMOSA sinh bộ kiểm thử riêng trên mã Qwen và GLM. Các bộ kiểm thử được chấm trên lời giải tương ứng, rồi giữ nguyên khi chuyển sang DeepSeek.
+
+Trên HumanEval, trong số các PUT phân biệt theo AST đã vượt bộ kiểm thử cơ sở, ConceptTesting phát hiện sai khác ở 128/1.272 PUT của Qwen (10,06\%) và 175/1.255 PUT của GLM (13,94\%). Trên MBPP+, kết quả tương ứng là 634/2.359 PUT (26,88\%) và 774/2.681 PUT (28,87\%). Naive LLM phát hiện lần lượt 50 và 141 PUT trên HumanEval, 431 và 620 PUT trên MBPP+. ConceptTesting vì vậy phát hiện nhiều PUT hơn Naive LLM 24,1\%--156,0\% trên HumanEval và 24,8\%--47,1\% trên MBPP+. Mức tăng so với Pynguin DYNAMOSA và CrossHair trên các tập lời giải được khảo sát lần lượt là 109,8\%--236,5\% và 141,5\%--573,1\%.
+
+Phần phát hiện riêng của ConceptTesting lớn hơn Naive LLM ở mỗi cấu hình. Chẳng hạn, trên MBPP+ với Qwen, ConceptTesting có 207 PUT phát hiện riêng, so với 4 PUT của Naive LLM; 128/207 PUT này thuộc nhóm sai lệch giá trị đầu ra. Cách tổ chức sinh theo tiêu chí kiểm thử vì vậy tìm thêm được những khác biệt trong tính toán và xử lý dữ liệu, dù chưa bao quát hoàn toàn phương pháp sinh trực tiếp.
+
+\newpage
+Trên tập DeepSeek của HumanEval, các bộ kiểm thử ConceptTesting sinh từ Qwen và GLM lần lượt phát hiện 97 và 129 PUT trong 1.190 PUT phân biệt theo AST đã vượt bộ kiểm thử cơ sở. Với nguồn GLM, Naive LLM phát hiện 91 PUT, CrossHair phát hiện 42 và Pynguin DYNAMOSA phát hiện 35. Khi giữ đủ 10 mẫu mỗi bài, bộ kiểm thử ConceptTesting từ GLM làm pass@1 giảm từ 97,44\% xuống 88,35\%, tương ứng 9,09 điểm phần trăm.
+
+Trên DeepSeek của MBPP+, các bộ kiểm thử ConceptTesting từ Qwen và GLM lần lượt phát hiện 555 và 607 trong 2.207 PUT đã vượt bộ kiểm thử cơ sở, so với 380 và 511 PUT của Naive LLM. Bộ kiểm thử ConceptTesting từ GLM bao quát đủ 511 PUT của Naive LLM và bổ sung 96 PUT, gồm 87 sai lệch giá trị đầu ra và 9 ngoại lệ. Khi giữ đủ 10 mẫu mỗi bài, bộ kiểm thử này làm pass@1 giảm từ 83,36\% xuống 64,87\%, tương ứng 18,49 điểm phần trăm. Chỉ số pass@10 còn 75,13\%, so với 78,04\% của Naive LLM. Các đầu vào bổ sung tiếp tục có giá trị trên lời giải chưa được cung cấp khi sinh kiểm thử.
+
+ConceptTesting có tổng số phát hiện cao hơn từng công cụ truyền thống trong các cấu hình khảo sát, nhưng các công cụ vẫn bổ sung được những ca kiểm thử có giá trị. Trên DeepSeek của MBPP+, bộ kiểm thử từ GLM của ConceptTesting phát hiện 607 PUT, so với 244 PUT của Pynguin; Pynguin vẫn có 1 PUT phát hiện riêng. Trên HumanEval, Pynguin từ cùng nguồn có 8 PUT phát hiện riêng. Tổng số phát hiện cao hơn vì vậy chưa đồng nghĩa ConceptTesting bao quát hoàn toàn các công cụ đối sánh.
+
+Để trả lời RQ2, khóa luận đánh giá bảy cấu hình với GLM trên từng benchmark. Hợp EP/BVA và DT phát hiện 162/175 PUT của cấu hình đầy đủ trên HumanEval (92,6\%) và 733/774 PUT trên MBPP+ (94,7\%); ControlFlow bổ sung lần lượt 13 và 41 PUT. Cấu hình đầy đủ đạt số phát hiện cao nhất trên cả hai benchmark, nhưng tổ hợp hai pha tốt nhất thay đổi: EP/BVA kết hợp DT trên HumanEval, DT kết hợp ControlFlow trên MBPP+ (748 PUT, ít hơn cấu hình đầy đủ 26 PUT). Kết quả ủng hộ phối hợp các tiêu chí kiểm thử: các tình huống từ đặc tả đóng góp phần lớn số phát hiện, còn dấu vết thực thi giúp tìm thêm sai khác bị bỏ sót.
+
+\chapter*{Kết luận và hướng phát triển}
+\phantomsection
+\addcontentsline{toc}{chapter}{Kết luận và hướng phát triển}
+
+Khóa luận đề xuất ConceptTesting để sinh ca kiểm thử bổ sung cho những lời giải do LLM sinh đã vượt qua bộ kiểm thử cơ sở. Phương pháp tách bước xác định tình huống kiểm thử khỏi bước sinh đầu vào cụ thể. Từ đặc tả và mã nguồn lời giải, hệ thống xây dựng các khái niệm kiểm thử, sinh đầu vào đại diện rồi dùng dấu vết thực thi để rà soát những tình huống còn thiếu. Chương trình tham chiếu cung cấp đầu ra mong đợi sau khi quá trình sinh đầu vào hoàn tất.
+
+Thực nghiệm ghi nhận ConceptTesting phát hiện những sai khác mà bộ kiểm thử cơ sở bỏ sót trên cả hai benchmark. Trên lời giải GLM đã vượt bộ kiểm thử cơ sở, phương pháp phát hiện 175/1.255 PUT trên HumanEval (13,94\%) và 774/2.681 PUT trên MBPP+ (28,87\%), so với 141 và 620 PUT của Naive LLM. ConceptTesting có phần phát hiện riêng lớn hơn ở các cấu hình khảo sát, dù các phương pháp đối sánh vẫn bổ sung được những phát hiện riêng. Thực nghiệm cắt giảm với GLM cho thấy cấu hình đầy đủ đạt cao nhất trên cả hai benchmark. Sau hợp hai pha hộp đen, ControlFlow bổ sung 13 PUT trên HumanEval và 41 PUT trên MBPP+.
+
+Bộ kiểm thử tiếp tục phát hiện sai khác trên lời giải của mô hình khác. Khi chuyển bộ kiểm thử ConceptTesting sinh từ GLM sang DeepSeek, phương pháp phát hiện 129/1.190 PUT trên HumanEval và 607/2.207 PUT trên MBPP+. Khi giữ đủ 10 mẫu mỗi bài, pass@1 giảm tương ứng 9,09 và 18,49 điểm phần trăm so với bộ kiểm thử cơ sở. Kết quả này trả lời vấn đề đặt ra ở đầu khóa luận: điểm số của bộ kiểm thử cơ sở đã tính là đạt cả những lời giải mà các ca kiểm thử bổ sung phát hiện có sai khác.
+
+Hiệu quả còn phụ thuộc vào chất lượng khái niệm do LLM xây dựng. Lượt tự rà soát của EP/BVA và DT nhận bản tóm tắt thay cho toàn bộ danh mục lượt đầu, nên có thể thiếu thông tin khi rà soát. Lọc trùng theo AST chưa gộp các lời giải khác cách viết nhưng tương đương về chức năng; các phát hiện cũng chưa được xác minh đều là lỗi chức năng thực sự. Đánh giá chéo mới dùng lời giải của một mô hình thứ ba. Hướng phát triển là kiểm tra độ ổn định của bước tự rà soát, đối chiếu cách tóm tắt với cách truyền nguyên danh mục khi cửa sổ ngữ cảnh cho phép và mở rộng đánh giá chéo. Về lâu dài, có thể kết hợp thông tin dòng điều khiển với dòng dữ liệu và điều chỉnh quy trình cho Java hoặc C++.
+
+\end{document}

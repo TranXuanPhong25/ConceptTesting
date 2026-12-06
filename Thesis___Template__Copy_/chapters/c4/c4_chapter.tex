@@ -154,20 +154,20 @@ Ba loại sai khác gồm \textit{sai lệch giá trị đầu ra} (PUT kết th
 
 Để đánh giá hiệu quả phát hiện sai khác, thực nghiệm sử dụng hai nhóm độ đo bổ trợ nhau: (i) \textit{số PUT phát hiện và tỷ lệ phát hiện}, và (ii) \textit{chỉ số pass@\(k\)}.
 
-\textbf{Số PUT phát hiện và tỷ lệ phát hiện} lần lượt biểu thị số lượng và tỷ lệ PUT có sai khác được bộ kiểm thử bổ sung phát hiện trên tập PUT vượt qua bộ kiểm thử cơ sở. Tiếp nối ký hiệu ở Chương~\ref{chap:introduction}, gọi \(P_{\mathrm{base}}=\bigcup_{i=1}^{K} P_{\mathrm{base},i}\) là tập PUT vượt qua bộ kiểm thử cơ sở (\(|P_{\mathrm{base}}|=N-n_0\)), và \(P_{\mathrm{fail}}(T)\subseteq P_{\mathrm{base}}\) là tập các PUT bị ít nhất một ca kiểm thử trong bộ kiểm thử bổ sung \(T\) làm thất bại. Trong các bảng đếm PUT, tập này gồm các đại diện phân biệt theo AST trong từng bài. Hai đại lượng được xác định bởi:
+\textbf{Số PUT phát hiện và tỷ lệ phát hiện} lần lượt biểu thị số lượng và tỷ lệ PUT có sai khác được bộ kiểm thử bổ sung phát hiện trên tập PUT vượt qua bộ kiểm thử cơ sở. Trong phần tổng hợp thực nghiệm, \(P_{\mathrm{base},i}\) được xét trên các đại diện phân biệt theo AST của những PUT đã vượt bộ kiểm thử cơ sở ở bài \(i\), và \(P_{\mathrm{base}}=\bigcup_{i=1}^{K} P_{\mathrm{base},i}\). Với bộ kiểm thử bổ sung \(T\), \(P_{\mathrm{fail}}(T)\subseteq P_{\mathrm{base}}\) là tập các đại diện bị ít nhất một ca kiểm thử trong \(T\) làm thất bại. Hai đại lượng được xác định bởi:
 \[
   D(T)=|P_{\mathrm{fail}}(T)|,
   \qquad
-  \rho(T)=\frac{D(T)}{|P_{\mathrm{base}}|}\times 100\%,
+  \rho(T)=\frac{D(T)}{|P_{\mathrm{base}}|}\times 100\%.
 \]
-trong đó \(D(T_1)=n_1-n_0\) khi \(T\) là bộ kiểm thử bổ sung \(T_1\). Những bài có PUT vượt qua bộ kiểm thử cơ sở nhưng không nhận được đầu vào hợp lệ vẫn giữ trong mẫu số \(|P_{\mathrm{base}}|\); số đầu vào được oracle chấp nhận được báo riêng. Số đầu vào được oracle chấp nhận chỉ tính các đầu vào phân biệt trong từng bài, không trùng bộ kiểm thử cơ sở, thỏa contract và được chương trình tham chiếu xử lý thành công trong thời hạn thực thi để xác định đầu ra mong đợi. Tổng số đầu vào được cộng trên các bài; một đầu vào dùng để kiểm thử nhiều PUT của cùng bài vẫn chỉ được tính một lần.
+Những bài có PUT vượt qua bộ kiểm thử cơ sở nhưng không nhận được đầu vào hợp lệ vẫn giữ trong mẫu số \(|P_{\mathrm{base}}|\). Số đầu vào được oracle chấp nhận chỉ tính các đầu vào phân biệt trong từng bài, không trùng bộ kiểm thử cơ sở, thỏa contract và được chương trình tham chiếu xử lý thành công trong thời hạn thực thi để xác định đầu ra mong đợi. Tổng số đầu vào được cộng trên các bài; một đầu vào dùng để kiểm thử nhiều PUT của cùng bài vẫn chỉ được tính một lần.
 
-\textbf{Chỉ số pass@\(k\)} ước lượng xác suất có ít nhất một lời giải vượt qua toàn bộ bộ kiểm thử khi sinh \(k\) lời giải cho mỗi bài, lấy trung bình trên tập bài đủ điều kiện, theo công thức của Chen và cộng sự~\cite{chen2021evaluating,openaiHumanEvalScoring}. Với bài \(i\), \(n_i\) là số PUT đã sinh (\(\sum_{i=1}^{K} n_i = N\)), \(c_i\) là số PUT vượt qua bộ kiểm thử đang xét, và \(\mathcal{B}_k\) là tập các bài có ít nhất \(k\) PUT:
+\textbf{Chỉ số pass@\(k\)} ước lượng xác suất có ít nhất một lời giải vượt qua toàn bộ bộ kiểm thử khi sinh \(k\) lời giải cho mỗi bài, lấy trung bình trên tập bài đủ điều kiện, theo công thức của Chen và cộng sự~\cite{chen2021evaluating,openaiHumanEvalScoring}. Với bài \(i\), \(m_i\) là tổng số PUT đã sinh, không lọc trùng AST (\(\sum_{i=1}^{K} m_i = N\)), \(c_i\) là số PUT trong tập chưa lọc trùng này vượt qua bộ kiểm thử đang xét, và \(\mathcal{B}_k\) là tập các bài có ít nhất \(k\) PUT đã sinh:
 \[
   \mathrm{pass@}k=\frac{1}{|\mathcal{B}_k|}\sum_{i\in \mathcal{B}_k}
-  \left(1-\frac{\binom{n_i-c_i}{k}}{\binom{n_i}{k}}\right),
+  \left(1-\frac{\binom{m_i-c_i}{k}}{\binom{m_i}{k}}\right),
 \]
-trong đó số hạng tổ hợp bằng 0 khi \(n_i - c_i < k\). Theo thiết kế lấy mẫu độc lập và để tính trên đủ 100\% số bài của từng benchmark (\(\mathcal{B}_k\) gồm đủ 164 bài HumanEval và 378 bài MBPP+), chỉ số pass@\(k\) với \(k \in \{1, 5, 10\}\) được đo trên tập PUT độc lập \(n_i = 10\) sinh từ mô hình bên thứ ba DeepSeek V4 Flash (Mục~\ref{sec:benchmark-scores}).
+trong đó số hạng tổ hợp bằng 0 khi \(m_i - c_i < k\). Theo thiết kế lấy mẫu độc lập và để tính trên đủ 100\% số bài của từng benchmark (\(\mathcal{B}_k\) gồm đủ 164 bài HumanEval và 378 bài MBPP+), chỉ số pass@\(k\) với \(k \in \{1, 5, 10\}\) được đo trên tập PUT độc lập \(m_i = 10\) sinh từ mô hình bên thứ ba DeepSeek V4 Flash (Mục~\ref{sec:benchmark-scores}).
 
 \section{Kết quả thực nghiệm}
 \label{sec:overall-results}
@@ -393,7 +393,7 @@ ConceptTesting & \textbf{28.558} & \textbf{774} & \textbf{28,87} & \textbf{632} 
 \bottomrule
 \end{tabular*}
 \smallskip
-\parbox{\linewidth}{\footnotesize \textit{Ghi chú.} SG: sai lệch giá trị đầu ra; NL: ngoại lệ; QTG: quá thời gian thực thi. Giá trị in đậm đánh dấu cấu hình đầy đủ. Cấu hình Chỉ ControlFlow bỏ sinh ở MBPP/266 do lỗi giới hạn số thực của Hypothesis, nhưng vẫn giữ các PUT của bài trong mẫu số.}
+\parbox{\linewidth}{\footnotesize \textit{Ghi chú.} SG: sai lệch giá trị đầu ra; NL: ngoại lệ; QTG: quá thời gian thực thi. Giá trị in đậm đánh dấu cấu hình đầy đủ.}
 \end{table}
 
 Trên MBPP+, xu hướng chính vẫn được duy trì: mọi cấu hình hai pha đều phát hiện nhiều PUT hơn từng pha riêng, còn bộ kiểm thử ConceptTesting đầy đủ đạt cao nhất với 774 PUT, hơn tổ hợp hai pha tốt nhất 26 PUT. Kết quả này cho thấy lợi ích phối hợp các pha được duy trì trên cả hai benchmark với GLM. Tuy nhiên, thứ tự giữa các tổ hợp hai pha có thay đổi: hai cấu hình có ControlFlow đều vượt EP/BVA + DT trên MBPP+, ngược với HumanEval.

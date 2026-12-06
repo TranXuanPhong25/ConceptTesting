@@ -1,6 +1,6 @@
 \subsection{So sánh chỉ số pass@\texorpdfstring{\(k\)}{k} trên tập lời giải độc lập}
 \label{sec:benchmark-scores}
-Bảng~\ref{tab:before-after-passk} so sánh bộ kiểm thử cơ sở (\(T_0\)) với các bộ kiểm thử tăng cường \(T_0 \cup T_1\) thông qua chỉ số pass@1, pass@5 và pass@10 trên tập PUT độc lập của DeepSeek. Phần tăng cường \(T_1\) sử dụng lại các bộ ca kiểm thử do ConceptTesting và Naive LLM sinh trên tập PUT nguồn, cùng các bộ ca kiểm thử do CrossHair và Pynguin DYNAMOSA sinh riêng trên các tập PUT Qwen và GLM. Các bộ kiểm thử được giữ nguyên khi áp dụng sang DeepSeek.
+Bảng~\ref{tab:before-after-passk} so sánh bộ kiểm thử cơ sở \(T_{0,i}\) với bộ kiểm thử tăng cường \(T_{0,i} \cup T_{1,i}\) của từng bài \(i\) thông qua chỉ số pass@1, pass@5 và pass@10 trên tập PUT độc lập của DeepSeek. Phần kiểm thử bổ sung \(T_{1,i}\) sử dụng lại các bộ ca kiểm thử do ConceptTesting và Naive LLM sinh trên tập PUT nguồn, cùng các bộ ca kiểm thử do CrossHair và Pynguin DYNAMOSA sinh riêng trên các tập PUT Qwen và GLM. Các bộ kiểm thử được giữ nguyên khi áp dụng sang DeepSeek.
 
 Mỗi nhóm phương pháp trong bảng được đại diện bằng bộ ca kiểm thử phát hiện nhiều mẫu lời giải có sai khác nhất trong tập DeepSeek của từng benchmark. Các chỉ số pass@\(k\) và cột “Mẫu PUT vượt qua” đều tính trên đủ 10 mẫu gốc mỗi bài. Từ kết quả kiểm thử từng mẫu, cột “Bài phát hiện” đếm các bài có ít nhất một PUT vượt bộ kiểm thử cơ sở được bộ ca kiểm thử bổ sung phát hiện có sai khác, còn cột “Bài còn mẫu vượt” đếm các bài còn ít nhất một mẫu vượt bộ kiểm thử tương ứng.
 
