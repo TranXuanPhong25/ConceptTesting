@@ -4,24 +4,24 @@
 \phantomsection
 \addcontentsline{toc}{chapter}{Tóm tắt}
 
-Mô hình ngôn ngữ lớn (LLM) ngày nay đang được sử dụng rộng rãi trong việc sinh mã nguồn. Các chương trình được kiểm thử (PUT) do mô hình sinh được đánh giá thông qua bộ kiểm thử. Các benchmark phục vụ đánh giá này cung cấp bài toán kèm bộ kiểm thử cơ sở. Tuy nhiên, bộ kiểm thử cơ sở còn hạn chế về khả năng phát hiện sai khác nên các mô hình ngôn ngữ lớn gần đây sinh được nhiều chương trình vượt qua toàn bộ các ca kiểm thử cơ sở của bộ đánh giá. Trong thực tế, một lời giải có thể vượt qua toàn bộ các ca kiểm thử cơ sở nhưng vẫn trả về kết quả sai trên những đầu vào hợp lệ khác.
+Mô hình ngôn ngữ lớn (LLM) ngày nay đang được sử dụng rộng rãi trong việc sinh mã nguồn. Các chương trình được kiểm thử (PUT) do mô hình sinh được đánh giá thông qua bộ kiểm thử. Các benchmark phục vụ đánh giá này cung cấp bài toán kèm bộ kiểm thử cơ sở. Các mô hình ngôn ngữ lớn gần đây sinh được nhiều chương trình vượt qua toàn bộ các ca kiểm thử cơ sở, nhưng kết quả này còn phụ thuộc vào phạm vi kiểm tra của bộ kiểm thử. Trong thực tế, một lời giải có thể vượt qua toàn bộ các ca kiểm thử cơ sở nhưng vẫn trả về kết quả sai trên những đầu vào hợp lệ khác.
 
 % —> Khoá Luận đề xuất giải pháp ConceptTesting để sinh ra bộ kiểm thử chặt chẽ hơn. —> % Nêu ý tưởng tổng quát của giải pháp: các tests được sinh dựa trên các concepts -> các % concepts được sinh dựa trên các tiêu chí kiểm thử ….
 
-Khóa luận đề xuất giải pháp ConceptTesting để sinh ca kiểm thử bổ sung nhằm nâng cao khả năng phát hiện sai khác cho những lời giải đã vượt qua bộ kiểm thử cơ sở. Giải pháp định hướng LLM sinh đầu vào qua tầng biểu diễn trung gian gọi là \textit{khái niệm} (concept), mô tả các tình huống kiểm thử có khả năng phát hiện sai khác được xây dựng từ đặc tả, mã nguồn và thông tin thực thi theo các tiêu chí kiểm thử phần mềm. Nhờ tách bước xác định tình huống kiểm thử khỏi bước tạo dữ liệu cụ thể, ConceptTesting hướng mô hình vào những trường hợp dễ bị bỏ sót và hạn chế lặp lại các mẫu quen thuộc. Đồng thời, kết quả kiểm tra mức độ đáp ứng của đầu vào đối với các khái niệm đã khai báo cung cấp phản hồi để định hướng các lượt sinh bổ sung. Toàn bộ đầu vào hợp lệ được giữ lại đi kèm đầu ra mong đợi từ chương trình tham chiếu để tạo thành bộ kiểm thử bổ sung. Riêng với HumanEval, chương trình tham chiếu và ràng buộc đầu vào (contract) được lấy từ HumanEval+.
+Khóa luận đề xuất giải pháp ConceptTesting để sinh ca kiểm thử bổ sung nhằm nâng cao khả năng phát hiện sai khác cho những lời giải đã vượt qua bộ kiểm thử cơ sở. Giải pháp định hướng LLM sinh đầu vào qua tầng biểu diễn trung gian gọi là \textit{khái niệm} (concept), mô tả các tình huống kiểm thử có khả năng phát hiện sai khác được xây dựng từ đặc tả, mã nguồn và thông tin thực thi theo các tiêu chí kiểm thử phần mềm. Việc tách bước xác định tình huống kiểm thử khỏi bước tạo dữ liệu cụ thể cung cấp các mục tiêu tường minh để mô hình chọn đầu vào và rà soát những trường hợp chưa được xét. Đồng thời, kết quả kiểm tra mức độ đáp ứng của đầu vào đối với các khái niệm đã khai báo cung cấp phản hồi để định hướng các lượt sinh bổ sung. Các đầu vào được giữ sau kiểm tra chữ ký hàm, ràng buộc đầu vào (contract) và thực thi chương trình tham chiếu đi kèm đầu ra mong đợi để tạo thành bộ kiểm thử bổ sung.
 
 
 %Tình bày tổng quát về kết quả thử nghiệm.%
-Trên HumanEval, ConceptTesting phát hiện thêm 128/1.272 và 175/1.255 PUT 
-có sai khác lần lượt trên hai tập lời giải sinh bởi Qwen3.5-27B-AWQ và 
-GLM 5.3 Flash. Kết quả tương ứng trên MBPP+ là 1.171/2.359 và 
-1.179/2.681 PUT. Trên cùng tập chương trình, số PUT có sai khác được 
-ConceptTesting phát hiện cao hơn 19,9\%--113,3\% so với Naive LLM, 
-28,4\%--109,8\% so với Pynguin \mbox{DYNAMOSA} và 69,5\%--141,5\% 
-so với CrossHair. Khi tái sử dụng bộ kiểm thử bổ sung trên tập lời giải 
-độc lập sinh bởi DeepSeek V4 Flash, ConceptTesting tiếp tục vượt các 
-giải pháp đối sánh, phát hiện thêm 129/1.190 PUT trên HumanEval và 
-966/2.207 PUT trên MBPP+, qua đó làm giảm chỉ số pass@\(1\) lần lượt 
+Trên HumanEval, ConceptTesting phát hiện thêm 128/1.272 và 175/1.255 PUT
+có sai khác lần lượt trên hai tập lời giải sinh bởi Qwen3.5-27B-AWQ và
+GLM 5.3 Flash. Kết quả tương ứng trên MBPP+ là 1.171/2.359 và
+1.179/2.681 PUT. Trên cùng tập chương trình, số PUT có sai khác được
+ConceptTesting phát hiện cao hơn 19,9\%--113,3\% so với Naive LLM,
+28,4\%--109,8\% so với Pynguin \mbox{DYNAMOSA} và 69,5\%--141,5\%
+so với CrossHair. Khi tái sử dụng bộ kiểm thử bổ sung trên tập lời giải
+độc lập sinh bởi DeepSeek V4 Flash, ConceptTesting tiếp tục vượt các
+giải pháp đối sánh, phát hiện thêm 129/1.190 PUT trên HumanEval và
+966/2.207 PUT trên MBPP+, qua đó làm giảm chỉ số pass@\(1\) lần lượt
 9,09 và 29,21 điểm phần trăm so với bộ kiểm thử cơ sở.
 
 \enlargethispage{\baselineskip}
