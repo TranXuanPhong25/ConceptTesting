@@ -37,6 +37,62 @@ def test_cli_prepare_and_reopen_without_model_or_prefect(tmp_path, monkeypatch):
     assert sequence.read(output / 'status.json') == {'state': 'complete'}
 
 
+def test_generation_failure_keeps_progress_for_other_tasks(tmp_path, monkeypatch):
+    tasks = [{'task_id': f'HumanEval/{n}', 'entry_point': 'f', 'prompt': 'def f(x):\n    pass\n'}
+             for n in (0, 1)]
+    cohort = {t['task_id']: {'programs': [{'id': 0, 'code': 'def f(x): return x',
+                                         'base': {'status': 'pass'}}]} for t in tasks}
+
+    class Method:
+        name = 'fixture'
+
+        def run(self, context):
+            if context.task_number == 0:
+                raise ValueError('fixture generation failed')
+            return {'inputs': []}
+
+    monkeypatch.setattr(sequence, 'selected_arms', lambda _: (Method(),))
+    with pytest.raises(ValueError, match='fixture generation failed'):
+        sequence.generate_stage(tmp_path, 'control_flow', tasks,
+                                {t['task_id']: {} for t in tasks}, cohort,
+                                {'generation_workers': 1}, PipelineSettings(), object())
+    status = sequence.read(tmp_path / 'status.json')
+    assert status['tasks_done'] == 2 and status['failed_tasks'] == 1
+    assert (tmp_path / 'control_flow/tasks/1/inputs.json').exists()
+    assert not (tmp_path / 'control_flow/tasks/0/inputs.json').exists()
+
+
+def test_parallel_evaluation_reuses_checkpoints_and_keeps_contexts_separate(tmp_path, monkeypatch):
+    from threading import Barrier
+
+    store = ArtifactStore(tmp_path / 'evaluation')
+    saved = {'task_id': 'HumanEval/0', 'arms': {}, 'base_pass': 1}
+    store.write('tasks/0/result.json', saved)
+    contexts = [SimpleNamespace(task_directory=f'tasks/{n}', number=n) for n in range(3)]
+    barrier = Barrier(2)
+    observed = []
+
+    def oracle(context, **kwargs):
+        observed.append(context.number)
+        barrier.wait(timeout=5)
+        context.oracle = context.number
+
+    def puts(context):
+        assert context.oracle == context.number
+        result = {'task_id': f'HumanEval/{context.number}', 'arms': {}, 'base_pass': 1}
+        store.write(context.task_directory + '/result.json', result)
+        return result
+
+    monkeypatch.setattr(sequence, 'run_reference_oracle', oracle)
+    monkeypatch.setattr(sequence, 'evaluate_puts', puts)
+    _, rows = sequence.evaluate_stage(tmp_path, 'evaluation', store, contexts, object(),
+                                     tmp_path / 'native.lock', workers=2)
+    assert sorted(observed) == [1, 2]
+    assert {r['task_id'] for r in rows} == {'HumanEval/0', 'HumanEval/1', 'HumanEval/2'}
+    assert store.read('tasks/0/result.json') == saved
+    assert sequence.read(tmp_path / 'status.json')['tasks_done'] == 3
+
+
 @pytest.mark.parametrize('dataset', ['he-py', 'mbpp-py'])
 def test_vf3_inputs_reach_control_flow_before_oracle(dataset, tmp_path, monkeypatch):
     task = {'task_id': 'HumanEval/1', 'entry_point': 'f', 'prompt': 'def f(x: int):\n    pass\n',

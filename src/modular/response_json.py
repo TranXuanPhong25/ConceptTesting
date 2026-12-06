@@ -77,23 +77,38 @@ def recover_input_records(array_text):
             if not isinstance(record, dict):
                 break
             records.append(record)
-    except JSONError:
+    except (JSONError, json.JSONDecodeError):
         pass
     if not records:
         raise ValueError('no_complete_input_records')
     return records
 
 
-def read_input_object(text):
+def read_input_object(text, *, allow_input_list=False):
     if not isinstance(text, str) or len(text) > 160000:
         raise ValueError('response_size_limit')
     try:
         raw, repairs = load_response_json(text)
+        if allow_input_list and isinstance(raw, list):
+            return {'inputs': raw}, repairs + ['input_list_envelope_restored']
         if not isinstance(raw, dict):
             raise ValueError('response_object_required')
         return raw, repairs
     except (ValueError, SyntaxError, TypeError, RecursionError):
+        cleaned = strip_code_fence(text)
+        try:
+            raw, end = json.JSONDecoder().raw_decode(cleaned)
+            tail = cleaned[end:].removeprefix('```').strip()
+            if isinstance(raw, dict) and tail and not tail.startswith(('{', '[')):
+                return raw, ['trailing_response_text_ignored']
+            if allow_input_list and isinstance(raw, list) and tail and not tail.startswith(('{', '[')):
+                return {'inputs': raw}, ['input_list_envelope_restored', 'trailing_response_text_ignored']
+        except (ValueError, RecursionError):
+            pass
         # Keep complete records preceding a truncated tail.
+        if allow_input_list and cleaned.startswith('['):
+            inputs = recover_input_records(cleaned)
+            return {'inputs': inputs}, ['input_list_envelope_restored', 'complete_input_records_recovered']
         match = re.search(r'"inputs"\s*:\s*(?=\[)', text)
         if match is None:
             raise ValueError('no_complete_input_records') from None

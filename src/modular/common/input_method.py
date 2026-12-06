@@ -53,8 +53,11 @@ class InputGenerationMethod(ABC):
             try:
                 # Preserve complete responses; bounded ijson recovery handles malformed tails.
                 decoded_response, response_repairs = load_response_json(response.text)
+                if isinstance(decoded_response, list):
+                    decoded_response = {'inputs': decoded_response}
+                    response_repairs.append('input_list_envelope_restored')
             except (ValueError, TypeError, RecursionError):
-                decoded_response, response_repairs = read_input_object(response.text)
+                decoded_response, response_repairs = read_input_object(response.text, allow_input_list=True)
             input_records = decoded_response["inputs"]
             # Validate the response envelope before iterating individual calls.
             if not isinstance(input_records, list):

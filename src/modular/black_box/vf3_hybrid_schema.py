@@ -67,7 +67,7 @@ def build_response_type(
     catalogue_type = build_catalogue_type(arguments_model, annotations, type_map)
 
     return create_model(
-        "CatalogueResponse",
+        "Vf3HybridResponse",
         __base__=Schema,
         catalogue=(catalogue_type, ...),
         inputs=(list[input_record], Field(max_length=VF3_INPUTS_PER_ROUND)),

@@ -43,14 +43,14 @@ Do not stop at one input per rule: generate diverse fault-revealing contrasts an
 DT_CONDITION_CAP = 4
 
 
-class FeasibleRule(Schema):
+class HybridFeasibleOutcome(Schema):
     """Lean feasible DT row: status first, optional fault_hypothesis."""
 
     status: Literal["feasible"]
     fault_hypothesis: str | None = Field(default=None, min_length=1, max_length=240)
 
 
-class InfeasibleOrUnresolvedRule(Schema):
+class HybridInfeasibleOutcome(Schema):
     """Lean infeasible/unresolved DT row: status only."""
 
     status: Literal["infeasible", "unresolved"]
@@ -67,21 +67,21 @@ class DecisionTableArm(StructuredCatalogueArm):
         variants = []
         for condition_count in range(1, DT_CONDITION_CAP + 1):
             predicates = create_model(
-                f"DecisionConditions{condition_count}",
+                f"HybridConditions{condition_count}",
                 __base__=Schema,
                 **{f"C{i + 1}": (str, Field(min_length=1, max_length=2048)) for i in range(condition_count)},
             )
             table = create_model(
-                f"OriginalDecisionTable{condition_count}",
+                f"HybridOriginalTable{condition_count}",
                 __base__=Schema,
                 **{
-                    "R" + "".join(bits): (FeasibleRule | InfeasibleOrUnresolvedRule, ...)
+                    "R" + "".join(bits): (HybridFeasibleOutcome | HybridInfeasibleOutcome, ...)
                     for bits in product("01", repeat=condition_count)
                 },
             )
             variants.append(
                 create_model(
-                    f"ApplicableDecisionCatalogue{condition_count}",
+                    f"ApplicableHybridDecisionCatalogue{condition_count}",
                     __base__=Schema,
                     status=(Literal["applicable"], ...),
                     condition_predicates=(predicates, ...),
@@ -90,7 +90,7 @@ class DecisionTableArm(StructuredCatalogueArm):
             )
         variants.append(
             create_model(
-                "NonApplicableDecisionCatalogue",
+                "NonApplicableHybridDecisionCatalogue",
                 __base__=Schema,
                 status=(Literal["not_applicable", "unresolved"], ...),
                 reason=(str, Field(min_length=1, max_length=400)),
@@ -135,3 +135,7 @@ class DecisionTableArm(StructuredCatalogueArm):
                 if isinstance(row, dict) and row.get("status") == "feasible"
             ],
         }
+
+
+FeasibleRule = HybridFeasibleOutcome
+InfeasibleOrUnresolvedRule = HybridInfeasibleOutcome
