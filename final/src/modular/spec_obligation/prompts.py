@@ -187,6 +187,8 @@ def fit_request(context, payload, *, protect_owners=False, history=(), system=IN
 
 
 def propose_retry_messages(context, proposal_request, error):
+    if 'ablation_requests' in context.extensions:
+        return context.extensions['ablation_requests'].get('propose_retry')
     """Build a fresh propose retry without pasting the broken draft into context."""
     payload = json.loads(proposal_request[-1]['content'])
     payload['response_contract'] = payload['response_contract'] + (
@@ -226,6 +228,8 @@ def messages(
     failed_proposal=None,
     seed_feedback=None,
 ):
+    if 'ablation_requests' in context.extensions:
+        return context.extensions['ablation_requests'].get(phase)
     replay = saved_messages(context, evidence, phase, input_budget)
     if replay is not None:
         return replay

@@ -161,7 +161,10 @@ class RepairedControlFlowObligationArm(InputGenerationMethod):
         seed_observations, prompted_targets = {}, {}
         seed_feedback = None
         for phase in ('propose', 'construct'):
-            if phase == 'construct' and not (targets or selected_obligations or failed_proposal):
+            if phase == 'construct' and (
+                context.extensions.get('cut_construct')
+                or not (targets or selected_obligations or failed_proposal)
+            ):
                 break
             request = messages(
                 context,
