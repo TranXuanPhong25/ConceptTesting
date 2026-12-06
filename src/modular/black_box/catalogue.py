@@ -202,7 +202,7 @@ def selected_value(selector, arguments):
         return None, False
 
 
-def boundary_targets(boundary, *, robust=False):
+def boundary_targets(boundary):
     """Only finite specified endpoints; unbounded Python int gets no invented limits."""
     numeric_kind = boundary.numeric_kind
     if numeric_kind is None:
@@ -222,12 +222,10 @@ def boundary_targets(boundary, *, robust=False):
             step = boundary.step if boundary.step is not None else 1
             return endpoint + direction * step
         candidates = [endpoint, neighbor(inward)]
-        if robust:
-            candidates.append(neighbor(-inward))
         for value in candidates:
             inside = ((boundary.lower is None or value >= boundary.lower) and
                       (boundary.upper is None or value <= boundary.upper))
-            if (type(value) is int or math.isfinite(value)) and (robust or inside) and value not in targets:
+            if (type(value) is int or math.isfinite(value)) and inside and value not in targets:
                 targets.append(value)
     return targets
 
@@ -243,10 +241,10 @@ def matches_context(arguments, context):
     return all(name in arguments and arguments[name] == decode_value(value) for name, value in context.items())
 
 
-def mechanical_boundaries(catalogue, arguments, *, robust=False, worst_case=False):
+def mechanical_boundaries(catalogue, arguments):
     rows = []
     for boundary in catalogue.boundaries:
-        targets = boundary_targets(boundary, robust=robust)
+        targets = boundary_targets(boundary)
         expected = targets or boundary.values
         matched, violations = [], []
         boundary_context = effective_boundary_context(boundary)
@@ -276,21 +274,21 @@ def mechanical_boundaries(catalogue, arguments, *, robust=False, worst_case=Fals
                                                  for other, nominal_value in other_dimensions)
             if single_checkable and not single_fault:
                 violations.append(index)
-            if worst_case or single_fault:
+            if single_fault:
                 matched.append(value)
         observed = list(dict.fromkeys(matched))
         rows.append({"id": boundary.id, "targets": expected, "matched_values": observed,
-            "missing_values": [value for value in expected if value not in observed] if single_checkable or worst_case else None,
+            "missing_values": [value for value in expected if value not in observed] if single_checkable else None,
             "numeric_targets_status": "checked" if targets else "pending",
             "declared_values_match_targets": set(boundary.values) == set(targets) if targets else None,
-            "single_fault": "not_required" if worst_case else "checked" if single_checkable else "pending",
-            "non_single_fault_input_indices": violations if not worst_case else [],
+            "single_fault": "checked" if single_checkable else "pending",
+            "non_single_fault_input_indices": violations,
             "nominal_input_present": any(item == nominal for item in arguments) if single_checkable else None,
             "semantic_grounding": "pending"})
     return rows
 
 
-def normal_design_size(catalogue, *, robust=False):
+def normal_design_size(catalogue):
     """Count declared single-fault coordinate obligations, deduplicating nominals.
 
     This is a design over supplied dimensions, not proof that all spec dimensions
@@ -302,7 +300,7 @@ def normal_design_size(catalogue, *, robust=False):
             return None
         nominal = {key: decode_value(value) for key, value in boundary.nominal.items()}
         nominal_value, checkable = selected_value(boundary, nominal)
-        targets = boundary_targets(boundary, robust=robust)
+        targets = boundary_targets(boundary)
         if not checkable or not targets or not matches_context(nominal, effective_boundary_context(boundary)):
             return None
         group = json.dumps(boundary.nominal, sort_keys=True, ensure_ascii=False)
@@ -555,68 +553,6 @@ def measure_original_rule_coverage(catalogue, declared_ids, feasible_original_id
     return {"status": "declared", "covered": len(declared_ids & rule_ids), "total": len(catalogue.rules)}
 
 
-def measure_strong_ep_coverage(catalogue, records, class_measurements):
-    """One input can credit one cross-partition combination at most."""
-    partitions = defaultdict(list)
-    for equivalence_class in catalogue.classes:
-        if equivalence_class.partition and equivalence_class.kind == "input":
-            partitions[equivalence_class.partition].append(equivalence_class.id)
-    if not partitions:
-        return None
-    total_combinations = math.prod(len(group) for group in partitions.values())
-    covered_combinations, conflicting_inputs = set(), []
-    for index, record in enumerate(records):
-        covered_classes = set(record.get("covers") or [])
-        choices = [covered_classes.intersection(group) for group in partitions.values()]
-        if any(len(choice) > 1 for choice in choices):
-            conflicting_inputs.append(index)
-            continue
-        if not all(len(choice) == 1 for choice in choices):
-            continue
-        selected_classes = tuple(next(iter(choice)) for choice in choices)
-        membership_conflict = any(
-            row["mechanical_status"] == "checked" and index not in row["input_indices"]
-            for row in class_measurements if row["id"] in selected_classes)
-        if membership_conflict:
-            conflicting_inputs.append(index)
-        else:
-            covered_combinations.add(selected_classes)
-    return {"covered": len(covered_combinations), "total_cartesian": total_combinations,
-            "feasibility": "pending", "conflicting_input_indices": conflicting_inputs,
-            "coverage_basis": "self_reported"}
-
-
-def measure_worst_case_coverage(catalogue, arguments):
-    """Count observed boundary-coordinate tuples without materializing the product."""
-    if not catalogue.boundaries:
-        return None
-    choices = []
-    nominal_values_available = []
-    for boundary in catalogue.boundaries:
-        targets = boundary_targets(boundary)
-        nominal_value, extracted = selected_value(boundary, boundary.nominal) if boundary.nominal else (None, False)
-        if boundary.nominal and extracted:
-            targets.append(nominal_value)
-        choices.append(list(dict.fromkeys(targets)))
-        nominal_values_available.append(bool(boundary.nominal and extracted))
-    if not all(choices) or not all(nominal_values_available):
-        return None
-    observed_combinations = set()
-    for input_arguments in arguments:
-        coordinates = [selected_value(boundary, input_arguments) for boundary in catalogue.boundaries]
-        coordinates_within_choices = all(
-            extracted and value in options
-            for (value, extracted), options in zip(coordinates, choices))
-        contexts_match = all(
-            matches_context(input_arguments, effective_boundary_context(boundary))
-            for boundary in catalogue.boundaries
-        )
-        if coordinates_within_choices and contexts_match:
-            observed_combinations.add(tuple(value for value, extracted in coordinates))
-    return {"covered": len(observed_combinations), "total_cartesian": math.prod(map(len, choices)),
-            "feasibility": "pending"}
-
-
 def count_uncovered_boundary_values(boundary_measurements):
     """A total is pending until every supplied boundary has a checked missing list."""
     if not boundary_measurements:
@@ -636,8 +572,6 @@ def _measure_observations(
     task,
     valid_indices,
     *,
-    robust=False,
-    worst_case=False,
     builder=None,
 ):
     builder = builder or CallBuilder.for_source(task['prompt'], task['entry_point'])
@@ -648,8 +582,6 @@ def _measure_observations(
     boundary_measurements = mechanical_boundaries(
         catalogue,
         arguments,
-        robust=robust,
-        worst_case=worst_case,
     )
     from .catalogue_membership import measure_membership
     observed = measure_membership(
@@ -711,8 +643,6 @@ def measure_catalogue(
         batch['inputs'],
         task,
         valid_indices,
-        robust=arm_name == 'bva_robust',
-        worst_case=arm_name == 'bva_worst_case',
         builder=builder,
     )
     if catalogue_status == 'catalogue_invalid':
@@ -734,22 +664,16 @@ def measure_catalogue(
     decision_table_measurement = decision_table_check(catalogue)
     table_coverage = measure_original_rule_coverage(catalogue, declared_ids, feasible_original_ids)
     uncovered_boundary_values = count_uncovered_boundary_values(boundary_measurements)
-    strong_coverage = measure_strong_ep_coverage(catalogue, records, class_measurements) if arm_name == "ep_strong" else None
-    worst_case_coverage = measure_worst_case_coverage(catalogue, arguments) if arm_name == "bva_worst_case" else None
-    cartesian_total = (strong_coverage or worst_case_coverage or {}).get("total_cartesian")
-    normal_size = None
-    if boundary_measurements and arm_name != "bva_worst_case":
-        normal_size = normal_design_size(catalogue, robust=arm_name == "bva_robust")
+    normal_size = normal_design_size(catalogue) if boundary_measurements else None
     # Coverage gaps alone do not prove the budget caused them.
-    required_size = cartesian_total if cartesian_total is not None else normal_size
-    budget_limited = required_size > input_budget if required_size is not None else None
+    budget_limited = normal_size > input_budget if normal_size is not None else None
     return {"status": catalogue.status, "valid_input_records": len(records), "declared": {
                 "covered_ids": sorted(declared_ids & obligation_ids), "total_obligations": len(obligation_ids),
                 "status": "pending" if unlabelled_inputs else "self_reported", "unlabelled_inputs": unlabelled_inputs,
                 "unknown_cover_ids": sorted(unknown_ids)},
             "classes": class_measurements, "boundaries": boundary_measurements, "observed": observed,
             "decision_table": decision_table_measurement,
-            "original_rule_coverage": table_coverage, "strong_ep": strong_coverage, "worst_case": worst_case_coverage,
+            "original_rule_coverage": table_coverage, "strong_ep": None, "worst_case": None,
             "normal_design": {"required_inputs": normal_size, "status": "declared_coordinates_only" if normal_size is not None else "pending"},
             "base_call_coverage": "pending", "coverage_scope": "novel_reference_valid_inputs_only",
             "budget_limited": budget_limited,

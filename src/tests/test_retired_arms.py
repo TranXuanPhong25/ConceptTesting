@@ -30,7 +30,6 @@ def test_humaneval_x_adapter_is_rejected_before_preparation(tmp_path, language):
     from src.benchmarks.datasets import DatasetLoader
     from src.benchmarks.PUT_generation import main as generate_puts
     from src.benchmarks.pipeline import normalize as adapter_config
-    from src.benchmarks.language_runtime import execute_program, UnsupportedSignature
     from src.benchmarks.run import prepare
     with pytest.raises(ValueError):
         DatasetLoader('he-' + language)
@@ -42,5 +41,3 @@ def test_humaneval_x_adapter_is_rejected_before_preparation(tmp_path, language):
     with pytest.raises(ValueError):
         prepare({'dataset':'humaneval_x_' + language}, tmp_path/'retired')
     assert not (tmp_path/'retired').exists()
-    with pytest.raises(UnsupportedSignature):
-        execute_program({'language':language}, '', [])

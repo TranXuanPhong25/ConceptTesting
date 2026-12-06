@@ -143,7 +143,6 @@ class RepairedControlFlowObligationArm(InputGenerationMethod):
 
     def discover(self, context):
         from .evidence import Evidence
-        from ..tool_sampling.constructors import sample_hypothesis
         from ..tool_sampling.ledger import CandidateLedger
         if context.calls is None or context.packet is None:
             raise RuntimeError('Obligation generation requires prepared context and model calls')
@@ -154,8 +153,18 @@ class RepairedControlFlowObligationArm(InputGenerationMethod):
             'candidate_receipts': [], 'errors': list(evidence.errors),
             'functional_bug_detection': 'pending_shared_reference_evaluation'}
         input_budget = min(20, context.settings.input_budget)
-        model = {'targets': [], 'strategies': {}}
-        ledger = CandidateLedger(context.task['task_id'], self.name, evidence.builder, model)
+        ledger = CandidateLedger(context.task['task_id'], self.name, evidence.builder,
+                                 {'targets': [], 'strategies': {}})
+        obligations, targets, seed_observations = self._generate_rounds(
+            context, evidence, ledger, result, input_budget, targets)
+        self._sample_obligations(context, evidence, ledger, obligations, result)
+        candidates = self._trace_candidates(evidence, ledger, obligations, targets, seed_observations, result)
+        self._select_inputs(evidence, ledger, candidates, targets, input_budget, result)
+        context.artifacts.write(context.task_directory + f'/{self.name}/evidence.json',
+            {'analysis': result['analysis'], 'errors': evidence.errors, 'base_receipts': evidence.base_receipts})
+        return result
+
+    def _generate_rounds(self, context, evidence, ledger, result, input_budget, targets):
         selected_obligations = []
         failed_proposal = None
         seed_observations, prompted_targets = {}, {}
@@ -186,77 +195,11 @@ class RepairedControlFlowObligationArm(InputGenerationMethod):
             targets = payload['coverage_targets']
             supplied_targets = {t['id']: t for t in targets}
             prompted_targets.update(supplied_targets)
-            call_index = len(result['rounds']) + ('propose_retry' in result)
-            response = context.calls.complete(
-                context.task_number,
-                f'{self.name}_{phase}',
-                request,
-                temperature=context.settings.input_temperature,
-                max_tokens=context.settings.input_tokens,
-                seed=context.settings.input_seed + context.task_number + call_index,
-            )
-            context.artifacts.write(context.task_directory + f'/{self.name}/response_{phase}.json',
-                {'text': response.text, 'finish_reason': response.finish_reason, 'usage': response.usage,
-                 'request_sha256': digest(request)})
-            parse_failure = None
-            try:
-                raw, repairs = read_input_object(response.text)
-                if phase == 'propose' and targets and 'complete_input_records_recovered' in repairs:
-                    parse_failure = 'complete_input_records_recovered'
-            except (ValueError, TypeError, RecursionError) as error:
-                raw, repairs = {}, []
-                result['errors'].append(str(error))
-                parse_failure = str(error)
-            if response.finish_reason != 'stop':
-                result['errors'].append('incomplete_response:' + str(response.finish_reason))
-                if parse_failure is None and phase == 'propose':
-                    parse_failure = 'incomplete_response:' + str(response.finish_reason)
-
+            response, raw, repairs, parse_failure = self._generate_response(
+                context, phase, request, targets, result)
             if phase == 'propose' and parse_failure is not None:
-                retry_request = propose_retry_messages(context, request, parse_failure)
-                if retry_request is not None:
-                    retry_response = context.calls.complete(
-                        context.task_number,
-                        f'{self.name}_propose_retry',
-                        retry_request,
-                        temperature=context.settings.input_temperature,
-                        max_tokens=context.settings.input_tokens,
-                        seed=context.settings.input_seed + context.task_number + 1000,
-                    )
-                    context.artifacts.write(
-                        context.task_directory + f'/{self.name}/response_propose_retry.json',
-                        {'text': retry_response.text, 'finish_reason': retry_response.finish_reason,
-                         'usage': retry_response.usage, 'request_sha256': digest(retry_request)},
-                    )
-                    retry_failure = None
-                    try:
-                        retry_raw, retry_repairs = read_input_object(retry_response.text)
-                        if 'complete_input_records_recovered' in retry_repairs:
-                            retry_failure = 'complete_input_records_recovered'
-                    except (ValueError, TypeError, RecursionError) as retry_error:
-                        retry_raw, retry_repairs = {}, []
-                        result['errors'].append('propose_retry:' + str(retry_error))
-                        retry_failure = str(retry_error)
-                    if retry_response.finish_reason != 'stop':
-                        result['errors'].append('propose_retry:incomplete_response:' + str(retry_response.finish_reason))
-                        if retry_failure is None:
-                            retry_failure = 'incomplete_response:' + str(retry_response.finish_reason)
-                    trigger = parse_failure
-                    if retry_failure is None:
-                        raw, repairs, response = retry_raw, retry_repairs, retry_response
-                        parse_failure = None
-                        result['propose_retry'] = {'retried': True, 'succeeded': True, 'trigger': trigger}
-                    else:
-                        result['propose_retry'] = {
-                            'retried': True, 'succeeded': False,
-                            'trigger': trigger, 'retry_error': retry_failure,
-                        }
-                        if len(retry_raw.get('inputs', [])) > len(raw.get('inputs', [])):
-                            raw, repairs, response = retry_raw, retry_repairs, retry_response
-                            parse_failure = retry_failure
-                if parse_failure is not None:
-                    failed_proposal = (request, response.text, parse_failure)
-                    result['proposal_history_supplied'] = False
+                failed_proposal = (request, response.text, parse_failure)
+                result['proposal_history_supplied'] = False
             rows = raw.get('inputs', [])
             if isinstance(rows, list):
                 for index, row in enumerate(rows[:input_budget]):
@@ -318,7 +261,82 @@ class RepairedControlFlowObligationArm(InputGenerationMethod):
                 result['rounds'][-1]['omitted_obligation_ids'] = [o['id'] for o in selected_obligations
                                                                   if o['id'] not in supplied_obligations]
 
-        targets = list(prompted_targets.values())
+        return selected_obligations, list(prompted_targets.values()), seed_observations
+
+    def _generate_response(self, context, phase, request, targets, result):
+        call_index = len(result['rounds']) + ('propose_retry' in result)
+        response = context.calls.complete(
+            context.task_number,
+            f'{self.name}_{phase}',
+            request,
+            temperature=context.settings.input_temperature,
+            max_tokens=context.settings.input_tokens,
+            seed=context.settings.input_seed + context.task_number + call_index,
+        )
+        context.artifacts.write(context.task_directory + f'/{self.name}/response_{phase}.json',
+            {'text': response.text, 'finish_reason': response.finish_reason, 'usage': response.usage,
+             'request_sha256': digest(request)})
+        parse_failure = None
+        try:
+            raw, repairs = read_input_object(response.text)
+            if phase == 'propose' and targets and 'complete_input_records_recovered' in repairs:
+                parse_failure = 'complete_input_records_recovered'
+        except (ValueError, TypeError, RecursionError) as error:
+            raw, repairs = {}, []
+            result['errors'].append(str(error))
+            parse_failure = str(error)
+        if response.finish_reason != 'stop':
+            result['errors'].append('incomplete_response:' + str(response.finish_reason))
+            if parse_failure is None and phase == 'propose':
+                parse_failure = 'incomplete_response:' + str(response.finish_reason)
+
+        if phase == 'propose' and parse_failure is not None:
+            retry_request = propose_retry_messages(context, request, parse_failure)
+            if retry_request is not None:
+                retry_response = context.calls.complete(
+                    context.task_number,
+                    f'{self.name}_propose_retry',
+                    retry_request,
+                    temperature=context.settings.input_temperature,
+                    max_tokens=context.settings.input_tokens,
+                    seed=context.settings.input_seed + context.task_number + 1000,
+                )
+                context.artifacts.write(
+                    context.task_directory + f'/{self.name}/response_propose_retry.json',
+                    {'text': retry_response.text, 'finish_reason': retry_response.finish_reason,
+                     'usage': retry_response.usage, 'request_sha256': digest(retry_request)},
+                )
+                retry_failure = None
+                try:
+                    retry_raw, retry_repairs = read_input_object(retry_response.text)
+                    if 'complete_input_records_recovered' in retry_repairs:
+                        retry_failure = 'complete_input_records_recovered'
+                except (ValueError, TypeError, RecursionError) as retry_error:
+                    retry_raw, retry_repairs = {}, []
+                    result['errors'].append('propose_retry:' + str(retry_error))
+                    retry_failure = str(retry_error)
+                if retry_response.finish_reason != 'stop':
+                    result['errors'].append('propose_retry:incomplete_response:' + str(retry_response.finish_reason))
+                    if retry_failure is None:
+                        retry_failure = 'incomplete_response:' + str(retry_response.finish_reason)
+                trigger = parse_failure
+                if retry_failure is None:
+                    raw, repairs, response = retry_raw, retry_repairs, retry_response
+                    parse_failure = None
+                    result['propose_retry'] = {'retried': True, 'succeeded': True, 'trigger': trigger}
+                else:
+                    result['propose_retry'] = {
+                        'retried': True, 'succeeded': False,
+                        'trigger': trigger, 'retry_error': retry_failure,
+                    }
+                    if len(retry_raw.get('inputs', [])) > len(raw.get('inputs', [])):
+                        raw, repairs, response = retry_raw, retry_repairs, retry_response
+                        parse_failure = retry_failure
+        return response, raw, repairs, parse_failure
+
+    def _sample_obligations(self, context, evidence, ledger, selected_obligations, result):
+        from ..tool_sampling.constructors import sample_hypothesis
+
         for obligation in selected_obligations:
             if not obligation['strategies']:
                 continue
@@ -326,7 +344,7 @@ class RepairedControlFlowObligationArm(InputGenerationMethod):
                 result['sampling'].append({'obligation_id': obligation['id'], 'tool': 'hypothesis',
                     'status': 'unsupported', 'draws': 0, 'detail': 'strategy_parameter_mismatch'})
                 continue
-            ledger.model = {**model, 'strategies': obligation['strategies']}
+            ledger.model = {**ledger.model, 'strategies': obligation['strategies']}
             receipt = sample_hypothesis(
                 ledger,
                 draws=32,
@@ -337,6 +355,7 @@ class RepairedControlFlowObligationArm(InputGenerationMethod):
             )
             result['sampling'].append({'obligation_id': obligation['id'], **receipt})
 
+    def _trace_candidates(self, evidence, ledger, selected_obligations, targets, seed_observations, result):
         candidates, candidate_keys = [], set()
         for row in ledger.pool():
             if evidence.key(row['standard_args']) in evidence.base_keys:
@@ -350,7 +369,6 @@ class RepairedControlFlowObligationArm(InputGenerationMethod):
             candidate_keys.add(key)
             candidates.append({'call': row['standard_args'], 'sources': row['sources'],
                 'candidate_id': row['candidate_id'], 'observations': {}, 'target_hits': [], 'obligation_hits': []})
-        owner_by_label = {}
         candidates = order_candidates_for_trace(candidates)
         owner_by_label = {row['id']: row['program_id'] for row in selected_obligations}
         owner_by_label.update({t['id']: t['program_id'] for t in targets})
@@ -375,6 +393,9 @@ class RepairedControlFlowObligationArm(InputGenerationMethod):
                                              candidate['observations'].get(obligation['program_id']))
                 if status is True:
                     candidate['obligation_hits'].append(obligation['id'])
+        return candidates
+
+    def _select_inputs(self, evidence, ledger, candidates, targets, input_budget, result):
         valid = [row for row in candidates if any(obs.get('domain') == 'valid'
                                                   for obs in row['observations'].values())]
         llm_valid = [row for row in valid if is_llm_candidate(row)]
@@ -403,9 +424,6 @@ class RepairedControlFlowObligationArm(InputGenerationMethod):
             coverage_pending_programs=sum(row['coverage_status'] == 'unknown' for row in evidence.analyses.values()),
             observation_count=len(result['candidate_receipts']), candidate_count=len(candidates),
             status='generated' if selected else 'no_valid_novel_inputs' if result['rounds'] else 'prompt_too_large')
-        context.artifacts.write(context.task_directory + f'/{self.name}/evidence.json',
-            {'analysis': result['analysis'], 'errors': evidence.errors, 'base_receipts': evidence.base_receipts})
-        return result
 
     def extend_summary(self, contexts, summary, reporting):
         batches = [ctx.inputs['arms'][self.name] for ctx in contexts if not ctx.inputs.get('skip')]

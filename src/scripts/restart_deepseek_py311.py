@@ -142,10 +142,8 @@ def main():
     if processes_for(new_outputs):
         raise RuntimeError('Các evaluation Python 3.11 đang chạy; không thay venv hoặc launch trùng.')
     # Prepare the new environment before stopping working jobs, without replacing .venv.
-    subprocess.run(['uv', 'sync', '--frozen', '--python', '3.11'], cwd=ROOT,
+    subprocess.run(['uv', 'sync', '--locked', '--python', '3.11'], cwd=ROOT,
                    env={**os.environ, 'UV_PROJECT_ENVIRONMENT': str(environment)}, check=True)
-    # The existing HumanEval find_zero comparator imports this pinned dependency.
-    subprocess.run(['uv', 'pip', 'install', '--python', str(python), 'evalplus==0.3.1'], check=True)
     subprocess.run([str(python), '-c', 'import sys,tqdm,numpy,evalplus; assert sys.version_info[:2] == (3,11)'], check=True)
     version = subprocess.check_output([str(python), '--version'], text=True).strip()
     script = package / 'run_parallel_py311.sh'

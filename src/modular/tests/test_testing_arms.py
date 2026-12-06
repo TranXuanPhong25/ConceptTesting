@@ -39,7 +39,7 @@ def decode(arm, raw, tmp_path, source='def f(x): pass'):
 
 def measure(raw, records, *, name='bva_normal', source='def f(x): pass', budget=20):
     sections = {'bva_normal':('boundaries',),'ep_bva':('classes','boundaries'), 'decision_table':('rules',),
-                'equivalence':('classes',), 'ep_strong':('classes',),'bva_worst_case':('boundaries',)}[name]
+                'equivalence':('classes',)}[name]
     catalogue, errors = validate_catalogue(raw, sections)
     assert not errors, errors
     builder = CallBuilder.for_source(source, 'f')
@@ -83,7 +83,7 @@ def test_two_dimensions_single_fault_nine_cases_and_joint_changes_excluded():
     assert all(row['matched_values']==[] and row['non_single_fault_input_indices']==[0] for row in result['boundaries'])
 
 
-def test_nextday_dependency_context_and_robust_only_outside_neighbors():
+def test_nextday_dependency_context_uses_inside_neighbors():
     nominal={'day':15,'month':2,'year':2024}
     raw={'boundaries':[bva(parameter='day',upper=29,nominal=nominal,context={'month':2,'year':2024})]}
     calls=[{'arguments':{**nominal,'day':day}} for day in [1,2,15,28,29]]
@@ -92,7 +92,6 @@ def test_nextday_dependency_context_and_robust_only_outside_neighbors():
     assert result['boundaries'][0]['matched_values']==[1,2,28,29]
     boundary=Boundary.model_validate(raw['boundaries'][0])
     assert set(boundary_targets(boundary))=={1,2,28,29}
-    assert set(boundary_targets(boundary,robust=True))=={0,1,2,28,29,30}
     # Century divisibility is an EP representative, not a fabricated numeric edge.
     catalogue={'classes':[{'id':'E1900','description':'century not divisible by 400','partition':'leap', 'parameter':'year','members':[1900]},
                            {'id':'E2000','description':'century divisible by 400','partition':'leap','parameter':'year','members':[2000]}]}
@@ -197,22 +196,6 @@ def test_dt_unresolved_is_not_infeasible_and_infeasible_needs_reason():
     assert 'infeasible_without_reason:missing' in validate_catalogue(raw,('rules',))[1]
 
 
-def test_cartesian_ep_cap_and_one_input_cannot_cover_two_combinations():
-    raw={'classes':[{'id':f'{parameter}{i}','description':str(i),'partition':parameter,'parameter':parameter,'members':[i]}
-                    for parameter in ['x','y'] for i in [1,2]]}
-    result=measure(raw,[{'arguments':{'x':1,'y':2},'covers':['x1','y2']}],name='ep_strong',source='def f(x,y): pass',budget=2)
-    assert result['strong_ep']=={'covered':1,'total_cartesian':4,'feasibility':'pending',
-                                 'conflicting_input_indices':[], 'coverage_basis':'self_reported'}
-    assert result['budget_limited'] is True
-
-
-def test_worst_case_cartesian_cap_without_materializing_product():
-    raw={'boundaries':[bva(parameter='x',nominal={'x':6,'y':6}),bva('B2','y',nominal={'x':6,'y':6})]}
-    result=measure(raw,[{'arguments':{'x':1,'y':12}}],name='bva_worst_case',source='def f(x,y): pass',budget=20)
-    assert result['worst_case']=={'covered':1,'total_cartesian':25,'feasibility':'pending'}
-    assert result['budget_limited'] is True
-
-
 def test_reference_survivors_exclude_base_and_rejected_but_keep_global_duplicates(tmp_path,monkeypatch):
     import src.modular.reference_oracle as reference
     ctx=context(tmp_path)
@@ -253,15 +236,6 @@ def test_malformed_tagged_context_or_nominal_cannot_abort_generation_or_evaluati
         assert measured['bva_normal']['status'] == 'catalogue_invalid'
 
 
-def test_strong_ep_contradictory_classes_never_expand_a_single_input():
-    raw={'classes':[{'id':f'{parameter}{i}','description':str(i),'partition':parameter,'parameter':parameter,'members':[i]}
-                    for parameter in ['x','y'] for i in [1,2]]}
-    for covers in [['x1','x2','y1','y2'], ['x2','y2']]:
-        result=measure(raw,[{'arguments':{'x':1,'y':1},'covers':covers}],name='ep_strong',source='def f(x,y): pass')
-        assert result['strong_ep']['covered']==0
-        assert result['strong_ep']['conflicting_input_indices']==[0]
-
-
 def test_single_fault_checks_other_dimensions_sharing_the_parameter():
     nominal={'x':[0,1,1]}
     raw={'boundaries':[{'id':'length','dimension':'length(x)','parameter':'x','transform':'length',
@@ -288,7 +262,6 @@ def test_narrow_numeric_interval_has_no_out_of_domain_normal_neighbors():
     for kind,lower,upper in [('integer',1,1),('float',0.0,math.nextafter(0.0,math.inf))]:
         boundary=Boundary(id='B',dimension='x',numeric_kind=kind,lower=lower,upper=upper,values=[lower,upper])
         assert all(lower<=value<=upper for value in boundary_targets(boundary))
-        assert any(value<lower or value>upper for value in boundary_targets(boundary,robust=True))
 
 
 def test_per_arm_usage_includes_unknown_attempts_without_blending_arms(tmp_path):

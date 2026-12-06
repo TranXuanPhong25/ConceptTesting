@@ -1,8 +1,8 @@
 \subsection{So sánh chỉ số pass@\texorpdfstring{\(k\)}{k} trên tập lời giải độc lập}
 \label{sec:benchmark-scores}
-Bảng~\ref{tab:before-after-passk} so sánh bộ kiểm thử cơ sở (\(T_0\)) với các bộ kiểm thử tăng cường \(T_0 \cup T_1\) thông qua chỉ số pass@1, pass@5 và pass@10 trên tập PUT độc lập của DeepSeek. Phần tăng cường \(T_1\) sử dụng lại các bộ ca kiểm thử do ConceptTesting và Naive LLM sinh trên tập PUT nguồn, cùng các bộ ca kiểm thử do CrossHair và Pynguin DYNAMOSA sinh trên PUT Qwen; tất cả được giữ nguyên khi áp dụng sang DeepSeek. Trong đó, Naive LLM dùng cấu hình sinh một lượt tối đa 20 đầu vào mỗi bài.
+Bảng~\ref{tab:before-after-passk} so sánh bộ kiểm thử cơ sở (\(T_0\)) với các bộ kiểm thử tăng cường \(T_0 \cup T_1\) thông qua chỉ số pass@1, pass@5 và pass@10 trên tập PUT độc lập của DeepSeek. Phần tăng cường \(T_1\) sử dụng lại các bộ ca kiểm thử do ConceptTesting và Naive LLM sinh trên tập PUT nguồn, cùng các bộ ca kiểm thử do CrossHair và Pynguin DYNAMOSA sinh riêng trên các tập PUT Qwen và GLM. Các bộ kiểm thử được giữ nguyên khi áp dụng sang DeepSeek.
 
-Dựa trên các kết quả đánh giá đã hoàn tất, mỗi nhóm phương pháp trong bảng được đại diện bằng bộ ca kiểm thử phát hiện nhiều PUT có sai khác nhất trên từng benchmark. Với mỗi đại diện được chọn, cùng một bộ ca kiểm thử được dùng để tính cả ba chỉ số pass@\(k\) theo phần trăm trên toàn bộ 10 mẫu gốc mỗi bài; cột PUT vượt qua cũng được thống kê trên tập mẫu này. Từ kết quả kiểm thử từng mẫu, cột “Bài có phát hiện” đếm các bài có ít nhất một PUT vượt bộ cơ sở được bộ ca kiểm thử bổ sung phát hiện có sai khác, còn cột “Bài còn mẫu vượt” đếm các bài còn ít nhất một trong 10 mẫu vượt bộ kiểm thử tương ứng.
+Mỗi nhóm phương pháp trong bảng được đại diện bằng bộ ca kiểm thử phát hiện nhiều mẫu lời giải có sai khác nhất trong tập DeepSeek của từng benchmark. Các chỉ số pass@\(k\) và cột PUT vượt qua đều tính trên đủ 10 mẫu gốc mỗi bài. Từ kết quả kiểm thử từng mẫu, cột “Bài phát hiện” đếm các bài có ít nhất một PUT vượt bộ kiểm thử cơ sở được bộ ca kiểm thử bổ sung phát hiện có sai khác, còn cột “Bài còn mẫu vượt” đếm các bài còn ít nhất một mẫu vượt bộ kiểm thử tương ứng.
 
 \begin{table}[H]
 \centering
@@ -12,29 +12,31 @@ Dựa trên các kết quả đánh giá đã hoàn tất, mỗi nhóm phương 
 \setlength{\tabcolsep}{3.5pt}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
 \toprule
-Bộ kiểm thử & \shortstack{PUT\\vượt qua} & \shortstack{Bài có\\phát hiện} & \shortstack{Bài còn\\mẫu vượt} & pass@1 & pass@5 & pass@10 \\
+Bộ kiểm thử & \shortstack{PUT\\vượt qua} & \shortstack{Bài\\phát hiện} & \shortstack{Bài còn\\mẫu vượt} & \shortstack{pass@1\\(\%)} & \shortstack{pass@5\\(\%)} & \shortstack{pass@10\\(\%)} \\
 \midrule
 \multicolumn{7}{@{}l}{\textit{HumanEval (164 bài)}} \\
 Cơ sở & 1.598 & -- & 163 & 97,44 & 99,27 & 99,39 \\
-Cơ sở + Naive LLM (GLM) & 1.474 & 28 & 158 & 89,88 & 95,41 & 96,34 \\
-Cơ sở + CrossHair & 1.530 & 14 & 159 & 93,29 & 96,77 & 96,95 \\
+Cơ sở + Naive LLM (GLM) & 1.487 & 22 & 158 & 90,67 & 95,78 & 96,34 \\
+Cơ sở + CrossHair (Qwen) & 1.530 & 14 & 159 & 93,29 & 96,77 & 96,95 \\
 Cơ sở + ConceptTesting (GLM) & 1.449 & 27 & 155 & \textbf{88,35} & \textbf{93,86} & \textbf{94,51} \\
 \midrule
 \multicolumn{7}{@{}l}{\textit{MBPP+ (378 bài)}} \\
 Cơ sở & 3.151 & -- & 342 & 83,36 & 89,03 & 90,48 \\
-Cơ sở + Naive LLM (GLM) & 2.301 & 131 & 283 & 60,87 & 71,52 & 74,87 \\
-Cơ sở + Pynguin DYNAMOSA & 2.265 & 145 & 283 & 59,92 & 71,60 & 74,87 \\
-Cơ sở + ConceptTesting (GLM) & 2.047 & 166 & 264 & \textbf{54,15} & \textbf{66,26} & \textbf{69,84} \\
+Cơ sở + Naive LLM (GLM) & 2.563 & 84 & 295 & 67,80 & 75,69 & 78,04 \\
+Cơ sở + Pynguin (Qwen) & 2.847 & 45 & 318 & 75,32 & 82,38 & 84,13 \\
+Cơ sở + ConceptTesting (GLM) & 2.452 & 96 & 284 & \textbf{64,87} & \textbf{72,63} & \textbf{75,13} \\
 \bottomrule
 \end{tabular*}
 
 \smallskip
-\parbox{\linewidth}{\footnotesize \textit{Ghi chú.} Dấu -- chỉ không áp dụng; giá trị in đậm đánh dấu mức giảm lớn nhất theo từng benchmark.}
+\parbox{\linewidth}{\footnotesize \textit{Ghi chú.} Dấu -- chỉ ô không áp dụng.}
 \end{table}
 
-Trên tập PUT độc lập của DeepSeek, ConceptTesting tạo ra mức giảm pass@1, pass@5 và pass@10 lớn hơn cấu hình có số PUT được phát hiện lớn nhất của Naive LLM và công cụ truyền thống ở cả hai benchmark (Bảng~\ref{tab:before-after-passk}). Chẳng hạn, trên MBPP+, bộ ca kiểm thử ConceptTesting của GLM làm pass@10 giảm 20,63 điểm phần trăm so với bộ kiểm thử cơ sở, còn 69,84\% trên toàn bộ 378 bài. Giá trị này thấp hơn mức 74,87\% của cả Naive LLM (GLM) và Pynguin DYNAMOSA 5,03 điểm phần trăm.
+Trên HumanEval, bộ kiểm thử ConceptTesting từ GLM cho pass@1, pass@5 và pass@10 thấp nhất trong các bộ kiểm thử được so sánh (Bảng~\ref{tab:before-after-passk}). Trong bốn bộ kiểm thử do CrossHair và Pynguin sinh từ PUT của Qwen và GLM, CrossHair từ Qwen phát hiện nhiều mẫu lời giải nhất trên HumanEval, còn Pynguin từ Qwen đứng đầu trên MBPP+. Trên MBPP+, bộ kiểm thử của Pynguin sinh từ PUT của Qwen phát hiện sai khác ở 45 bài. Trong số 342 bài có ít nhất một mẫu vượt bộ kiểm thử cơ sở, 318 bài vẫn còn mẫu vượt sau khi thêm các ca kiểm thử của Pynguin. Vì vậy, pass@10 giảm từ 90,48\% xuống 84,13\%.
+
+Trên MBPP+, bộ kiểm thử ConceptTesting sinh từ PUT của GLM làm pass@10 giảm từ 90,48\% của bộ kiểm thử cơ sở xuống 75,13\%, thấp hơn mức 78,04\% của Naive LLM từ cùng nguồn. Sau khi thêm bộ kiểm thử ConceptTesting, 284/378 bài còn ít nhất một mẫu vượt kiểm thử, so với 295/378 bài khi thêm bộ kiểm thử Naive LLM. Bộ kiểm thử của ConceptTesting vì thế làm thêm 11 bài không còn mẫu vượt kiểm thử so với Naive LLM, tương ứng chênh lệch 2,91 điểm phần trăm ở pass@10.
 
 Mức giảm pass@\(k\) cho thấy bộ kiểm thử tăng cường làm lộ những sai khác giữa PUT và chương trình tham chiếu mà bộ kiểm thử cơ sở còn bỏ sót, qua đó giúp đánh giá chặt chẽ hơn các lời giải do LLM sinh. Các bộ ca kiểm thử được giữ nguyên khi chuyển từ tập PUT nguồn sang DeepSeek, nên kết quả còn cho thấy khả năng tái sử dụng bộ kiểm thử trên lời giải của mô hình khác cho cùng bài toán.
 
 
-Tuy nhiên, phát hiện nhiều PUT hơn không phải lúc nào cũng đi cùng số bài có phát hiện lớn hơn. Khi giữ đủ 10 mẫu mỗi bài để tính pass@\(k\), trên HumanEval, ConceptTesting (GLM) phát hiện 149 mẫu PUT trên 27/164 bài, còn Naive LLM (GLM) phát hiện 124 mẫu PUT trên 28/164 bài. Với 10 mẫu mỗi bài, một bài vẫn được tính là đạt khi đo pass@10 nếu còn ít nhất một mẫu vượt kiểm thử. Ban đầu, bộ kiểm thử cơ sở ghi nhận 163/164 bài đạt điều kiện này. Khi bổ sung các ca kiểm thử ConceptTesting, 8 bài trong số đó không còn mẫu nào vượt qua, nên pass@10 còn 155/164 (94,51\%). Với Naive LLM, chỉ có 5 bài chuyển sang không còn mẫu vượt qua, nên pass@10 còn 158/164 (96,34\%). Vì vậy, ConceptTesting làm pass@10 giảm lớn hơn do khiến nhiều bài hơn không còn lời giải nào vượt kiểm thử, dù số bài có ít nhất một lời giải được phát hiện có sai khác thấp hơn Naive LLM.
+Trên HumanEval, bộ kiểm thử ConceptTesting được chọn từ nguồn GLM phát hiện 149 mẫu lời giải có sai khác trên 27/164 bài, còn bộ kiểm thử Naive LLM được chọn từ nguồn GLM phát hiện 111 mẫu trên 22/164 bài. Sau khi thêm bộ kiểm thử tương ứng, số bài còn ít nhất một mẫu vượt giảm từ 163/164 bài ở bộ kiểm thử cơ sở xuống 155/164 bài với ConceptTesting và 158/164 bài với Naive LLM. Phần chênh này làm pass@10 của ConceptTesting thấp hơn Naive LLM 1,83 điểm phần trăm, qua đó thể hiện mức đánh giá chặt hơn trên cùng tập lời giải.

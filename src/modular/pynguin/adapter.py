@@ -82,16 +82,12 @@ class PynguinInputGenerator(InputGenerator):
     requires_model=False
     uses_shared_prompt=False
 
-    def __init__(self, settings, *, allow_missing_contract=False):
+    def __init__(self, settings):
         self.settings=settings
-        self.allow_missing_contract = allow_missing_contract
         self.methods=(self,)
 
     def configuration(self):
-        config = self.settings.configuration()
-        if self.allow_missing_contract:
-            config['missing_contract_policy'] = 'signature_only'
-        return config
+        return self.settings.configuration()
 
     def prepare_context(self, context):
         load_or_prepare_packet(context, ())
@@ -168,10 +164,8 @@ class PynguinInputGenerator(InputGenerator):
         if (context.packet or {}).get('skip'):
             return {**batch,'status':'empty','reason':context.packet['skip']}
         contract=context.metadata.get('contract')
-        if not isinstance(contract, str) or (not contract.strip() and not self.allow_missing_contract):
+        if not isinstance(contract, str) or not contract.strip():
             return {**batch,'status':'unsupported_input','reason':'missing_trusted_contract'}
-        if not contract.strip():
-            batch['pynguin']['domain_admission'] = 'not_measured'
         try:
             builder = context.typed_call_builder()
         except (SyntaxError,ValueError,TypeError) as error:
