@@ -111,6 +111,35 @@ def test_full_pipeline_requires_preparation_before_execution(tmp_path, monkeypat
     assert 'Traceback' not in message
 
 
+@pytest.mark.parametrize('dataset,task_count', [('he-py', 164), ('mbpp-py', 378)])
+def test_readme_put_generation_selects_full_dataset_and_protects_existing_cohort(
+        tmp_path, monkeypatch, capsys, dataset, task_count):
+    from src.scripts import readme
+
+    monkeypatch.setattr(readme, 'PUT_GENERATION', {**readme.PUT_GENERATION, 'dataset': dataset})
+    cohort = tmp_path / 'cohort.json'
+    monkeypatch.setattr(readme, 'PUT_OUTPUT', cohort)
+    monkeypatch.setattr(generate_puts, 'generate_puts', lambda *a, **k: pytest.fail('generated PUTs'))
+    monkeypatch.setattr(generate_puts, 'run_base_tests', lambda *a, **k: pytest.fail('executed PUTs'))
+    preview = readme.commands('preview_puts')[0]
+    options = generate_puts.build_parser().parse_args(preview[3:])
+    assert options.num_tasks == task_count and options.puts_per_task == 9
+    assert options.datatype == dataset and options.mode == 'dry-run'
+    assert options.output == cohort
+    assert generate_puts.main(preview[3:]) == 0
+    assert not cohort.exists()
+    assert f'{task_count}' in capsys.readouterr().out
+    fresh = generate_puts.build_parser().parse_args(readme.commands('generate_puts')[0][3:])
+    assert fresh.mode == 'fresh' and fresh.num_tasks == task_count
+    cohort.write_text('existing cohort')
+    with pytest.raises(ValueError, match='PUT_OUTPUT'):
+        readme.commands('generate_puts')
+    assert cohort.read_text() == 'existing cohort'
+    monkeypatch.setattr(readme, 'PIPELINE_COHORT', cohort)
+    pipeline = readme.commands('prepare_pipeline')[0]
+    assert pipeline[pipeline.index('--cohort') + 1] == str(cohort)
+
+
 def test_readme_examples_only_use_known_short_commands():
     import re
     from src.scripts import readme

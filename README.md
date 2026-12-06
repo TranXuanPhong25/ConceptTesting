@@ -2,7 +2,7 @@
 
 ConceptTesting sinh ca kiểm thử bổ sung nhằm nâng cao khả năng phát hiện sai khác cho những lời giải đã vượt qua bộ kiểm thử cơ sở. Giải pháp định hướng LLM sinh đầu vào qua tầng biểu diễn trung gian gọi là **khái niệm** (concept), mô tả các tình huống kiểm thử có khả năng phát hiện sai khác được xây dựng từ đặc tả, mã nguồn và thông tin thực thi theo các tiêu chí kiểm thử phần mềm. Việc tách bước xác định tình huống kiểm thử khỏi bước tạo dữ liệu cụ thể cung cấp các mục tiêu tường minh để mô hình chọn đầu vào và rà soát những trường hợp chưa được xét. Các đầu vào được giữ sau kiểm tra chữ ký hàm, ràng buộc đầu vào (contract) và thực thi chương trình tham chiếu đi kèm đầu ra mong đợi để tạo thành bộ kiểm thử bổ sung.
 
-[Cài đặt](#cài-đặt) · [Triển khai](#triển-khai-trên-máy-linux) · [Demo](#demo-từ-checkpoint-có-sẵn) · [Chạy với model](#chạy-thử-một-task-với-model) · [Thực nghiệm khóa luận](#tái-hiện-các-bảng-kết-quả-trong-khóa-luận) · [Bố cục repo](#bố-cục-repository-và-tài-liệu) · [Tài liệu PDF](references/)
+[Cài đặt](#cài-đặt) · [Triển khai](#triển-khai-trên-máy-linux) · [Demo](#demo-từ-checkpoint-có-sẵn) · [Sinh PUT](#sinh-put-theo-cách-44) · [Chạy với model](#chạy-thử-một-task-với-model) · [Full pipeline](#chạy-toàn-bộ-task-qua-full-pipeline) · [Thực nghiệm khóa luận](#tái-hiện-các-bảng-kết-quả-trong-khóa-luận) · [Bố cục repo](#bố-cục-repository-và-tài-liệu) · [Tài liệu PDF](references/)
 
 
 ## Cài đặt
@@ -79,6 +79,29 @@ Với bộ Plain trên HumanEval, CLI in JSON sau.
 
 Trong 164 bản ghi task, có 2.910 input qua oracle. Có 1.425 PUT đã vượt base test và nhận ít nhất một input bổ sung. Trong số đó, 92 PUT thuộc 30 task có sai khác được xác nhận. Dữ liệu demo nằm ở `DATA_ROOT/src/results/plain-full164/`. Có thể tra input trong `run/tasks/<id>/oracle_valid.json`, sau đó đối chiếu kết quả từng PUT trong `result.json` và `evaluation/`.
 
+## Sinh PUT theo cách 4×4
+
+[generate_puts.py](src/scripts/generate_puts.py) sinh lời giải Python (PUT), chạy bộ kiểm thử cơ sở rồi lưu cohort để đưa vào ConceptTesting. Generator dùng chung nằm ở [PUT_generation.py](src/benchmarks/PUT_generation.py): mỗi lượt yêu cầu tối đa **4 candidate**, tối đa **4 model call/task tính cả retry**, dừng khi giữ đủ **9 PUT/task**. Candidate phải qua kiểm tra cấu trúc mã và entry point; giữ cả lời giải trùng, có thể nhận ít hơn 9 PUT nếu hết budget. “4×4” không có nghĩa là giữ 16 PUT/task. Mặc định temperature là 0,9, tối đa 4.072 completion token/call.
+
+Cấu hình ở đầu [readme.py](src/scripts/readme.py): `PUT_GENERATION` chọn dataset, backend, model, số PUT/task, seed và timeout base test; `PUT_OUTPUT` chọn file cohort mới. Mặc định sinh toàn bộ **164 task HumanEval**, tối đa **1.476 PUT**, bằng OpenRouter/DeepSeek V4 Flash. Đổi dataset thành `mbpp-py` để sinh toàn bộ **378 task MBPP+**, tối đa **3.402 PUT**, đồng thời đổi `PUT_OUTPUT` để giữ riêng cohort. Backend/model sinh PUT có thể khác backend/model sinh input trong `PIPELINE`.
+
+Xem trước cấu hình và danh sách task, không gọi model hoặc chạy PUT:
+
+```bash
+python -m src.scripts.readme preview_puts
+```
+
+Khi chủ động sinh PUT, nạp API key cho backend đã chọn. Với môi trường nghiên cứu local:
+
+```bash
+source scripts/research_env.sh
+python -m src.scripts.readme generate_puts
+```
+
+Lệnh sinh lần lượt từng task rồi chạy base test cho các PUT; terminal có thanh tiến độ riêng cho generation và base tests. Cohort được ghi sau mỗi task vào `PUT_OUTPUT`, mặc định `src/results/runs/put-generation-he/cohort.json`. Mỗi task giữ `programs`, `generated`, `base_pass`, `base_input_keys` và verdict `base` của từng PUT sau khi chấm. Chỉ dùng cohort cho pipeline khi generation và toàn bộ base tests đã hoàn tất; file được tạo giữa generation chưa phải cohort đã chấm xong. Lệnh ngắn từ chối ghi đè cohort đã có.
+
+Để chạy ConceptTesting trên **cohort vừa sinh**, đặt `PIPELINE_COHORT = PUT_OUTPUT`, chọn cùng dataset trong `PIPELINE` và đặt `PIPELINE_OUTPUT` sang thư mục run mới. Sau đó thực hiện hai bước `prepare_pipeline` và `run_pipeline` ở mục full pipeline bên dưới. Nếu để `PIPELINE_COHORT = None`, pipeline tiếp tục dùng cohort có sẵn từ `DATA_ROOT`; không cần sinh PUT mới để replay hay tái hiện kết quả khóa luận.
+
 ## Chạy thử một task với model
 
 Ví dụ dưới đây dùng endpoint Qwen tương thích OpenAI đang phục vụ model `qwen3.5-27b-awq`. Đặt `FINAL_BASE_URL` thành URL API của endpoint, gồm phần `/v1`. Nếu endpoint yêu cầu xác thực, nạp `FINAL_API_KEY` qua môi trường riêng. Với cấu hình nghiên cứu local đã có sẵn, dùng `source scripts/research_env.sh`. Một checkout mới chỉ có các file cấu hình mẫu. [Mẫu môi trường](scripts/research_env.example.sh)
@@ -93,7 +116,7 @@ Lệnh đầu thực sự gọi model và chấm PUT cho một task. `DEMO` đ�
 
 ## Chạy toàn bộ task qua full pipeline
 
-Chuỗi đầy đủ là **EP/BVA + DT → ControlFlow → oracle → chấm PUT**. Mặc định `PIPELINE` trong [readme.py](src/scripts/readme.py) chọn toàn bộ **164 task HumanEval**, backend OpenRouter và model `deepseek/deepseek-v4-flash`; task không có PUT vượt base được skip. Để chạy **378 task MBPP+**, đổi `PIPELINE['dataset']` thành `mbpp-py` và đặt `PIPELINE_OUTPUT` sang thư mục run mới. Cohort lấy từ `DATA_ROOT`, cần chạy `download` trước nếu chưa khôi phục bundle.
+Chuỗi đầy đủ là **EP/BVA + DT → ControlFlow → oracle → chấm PUT**. Mặc định `PIPELINE` trong [readme.py](src/scripts/readme.py) chọn toàn bộ **164 task HumanEval**, backend OpenRouter và model `deepseek/deepseek-v4-flash`; task không có PUT vượt base được skip. Để chạy **378 task MBPP+**, đổi `PIPELINE['dataset']` thành `mbpp-py` và đặt `PIPELINE_OUTPUT` sang thư mục run mới. Khi `PIPELINE_COHORT = None`, cohort lấy từ `DATA_ROOT`, cần chạy `download` trước nếu chưa khôi phục bundle. Để dùng cohort mới đã sinh và chấm base, đặt `PIPELINE_COHORT` tới file đó trước bước chuẩn bị.
 
 **Bước 1 — chuẩn bị:** lệnh sau chỉ ghi cấu hình và snapshot, chưa gọi model/chấm PUT. Bắt buộc chạy trước `run_pipeline` và giữ nguyên `PIPELINE_OUTPUT` giữa hai bước.
 

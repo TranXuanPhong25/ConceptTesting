@@ -17,8 +17,12 @@ RUNS = ROOT / 'src/results/runs'
 DEMO = {'dataset': 'he-py', 'task': 'HumanEval/0', 'backend': 'qwen',
         'model': 'qwen3.5-27b-awq', 'input_budget': 3}
 DEMO_OUTPUT = RUNS / 'demo-he0'
+PUT_GENERATION = {'dataset': 'he-py', 'backend': 'openrouter', 'model': 'deepseek/deepseek-v4-flash',
+                  'puts_per_task': 9, 'seed': 20261030, 'timeout': 8}
+PUT_OUTPUT = RUNS / 'put-generation-he/cohort.json'
 PIPELINE = {'dataset': 'he-py', 'backend': 'openrouter', 'model': 'deepseek/deepseek-v4-flash'}
 PIPELINE_OUTPUT = RUNS / 'vf3-cf-he'
+PIPELINE_COHORT = None  # Set to PUT_OUTPUT to use the newly generated cohort.
 RESCORE_SUITE = 'he_qwen_ct'
 RESCORE_OUTPUT = RUNS / 'rescore-he-qwen'
 DEEPSEEK = {'dataset': 'mbpp-py', 'suites': ['mbpp_glm_naive', 'mbpp_glm_ct'], 'workers': 4}
@@ -26,6 +30,7 @@ DEEPSEEK_OUTPUT = RUNS / 'deepseek-mbpp-evaluation'
 
 TABLES = ('all', 'cohorts', 'overall', 'overlap', 'tools', 'passk', 'phases')
 COMMANDS = (*TABLES, 'sources', 'download', 'demo', 'run_demo', 'replay_demo',
+            'preview_puts', 'generate_puts',
             'prepare_pipeline', 'run_pipeline', 'replay_ct', 'prepare_rescore', 'rescore',
             'replay_rescore', 'prepare_deepseek', 'evaluate_deepseek', 'check_expected',
             'finalize_deepseek', 'package', 'package_tests', 'setup', 'setup_tools', 'test_smoke', 'test', 'lock')
@@ -56,6 +61,18 @@ def commands(name):
         return [[*python, 'src.scripts.reproduce_thesis', *args]]
     if name == 'download':
         return [[*python, 'src.scripts.download_results', *bundle_arguments(), '--output', str(DATA_ROOT)]]
+    if name in ('preview_puts', 'generate_puts'):
+        from src.benchmarks.datasets import DatasetLoader
+
+        if name == 'generate_puts' and PUT_OUTPUT.exists():
+            raise ValueError('PUT_OUTPUT đã tồn tại; chọn output mới để không ghi đè cohort')
+        count = len(DatasetLoader(PUT_GENERATION['dataset']).load_tasks())
+        return [[*python, 'src.scripts.generate_puts', '--datatype', PUT_GENERATION['dataset'],
+                 '--mode', 'dry-run' if name == 'preview_puts' else 'fresh', '--num-tasks', str(count),
+                 '--puts-per-task', str(PUT_GENERATION['puts_per_task']),
+                 '--model-backend', PUT_GENERATION['backend'], '--model-name', PUT_GENERATION['model'],
+                 '--seed', str(PUT_GENERATION['seed']), '--timeout', str(PUT_GENERATION['timeout']),
+                 '--output', str(PUT_OUTPUT)]]
     if name in ('prepare_deepseek', 'evaluate_deepseek', 'finalize_deepseek'):
         args = ['--dataset', DEEPSEEK['dataset'], '--suites', *DEEPSEEK['suites'],
                 '--data-root', str(DATA_ROOT), '--source-map', str(SOURCE_MAP),
@@ -91,7 +108,8 @@ def commands(name):
         'prepare_pipeline': [[*python, 'src.benchmarks.vf3_control_flow', str(PIPELINE_OUTPUT), '--prepare',
                               '--dataset', PIPELINE['dataset'], '--model-backend', PIPELINE['backend'],
                               '--model-name', PIPELINE['model'], '--cohort',
-                              str(DATA_ROOT / f"src/results/cohort_{PIPELINE['dataset']}.json")]],
+                              str(PIPELINE_COHORT if PIPELINE_COHORT is not None else
+                                  DATA_ROOT / f"src/results/cohort_{PIPELINE['dataset']}.json")]],
         'run_pipeline': [[*python, 'src.benchmarks.vf3_control_flow', str(PIPELINE_OUTPUT)]],
         'prepare_rescore': [[*python, 'src.scripts.rescore_thesis', str(RESCORE_OUTPUT), '--prepare',
                              '--suite', RESCORE_SUITE, '--data-root', str(DATA_ROOT), '--sources', str(SOURCE_MAP)]],
