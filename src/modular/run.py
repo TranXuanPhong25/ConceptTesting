@@ -57,7 +57,7 @@ def load_options(arguments=None):
     if options.cohort is None:
         if options.dataset == "mbpp-py" and options.mode == "run":
             parser.error("MBPP+ requires --cohort with saved base verdicts")
-        options.cohort = Path("src/results/plain-full164/runtime/cohort.json")
+        options.cohort = Path("restored/src/results/plain-full164/runtime/cohort.json")
     return parser, options
 
 

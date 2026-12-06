@@ -27,7 +27,7 @@ from src.runtime.artifacts import save
 from src.runtime.execution import ExecutionError, execute
 
 ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_SOURCE = ROOT / "src/results/plain-full164/runtime/cohort.json"
+DEFAULT_SOURCE = ROOT / "restored/src/results/plain-full164/runtime/cohort.json"
 
 
 def _frozen(value):

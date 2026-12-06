@@ -2,12 +2,22 @@ from pathlib import Path
 import pickle
 import shutil
 import sys
+import subprocess
 
 from src.runtime.artifacts import read
 from src.modular.pynguin.runner import sandbox
 from src.scripts.evaluate_evalplus import aggregate, WORKER
 from src.scripts import evalplus_worker as worker
 import pytest
+
+
+def test_prepare_requires_explicit_cohorts_without_creating_output(tmp_path):
+    output = tmp_path / 'evaluation'
+    result = subprocess.run([sys.executable, '-m', 'src.scripts.evaluate_evalplus', str(output), '--prepare'],
+                            capture_output=True, text=True)
+    assert result.returncode == 2
+    assert '--prepare requires --cohort-he and --cohort-mbpp' in result.stderr
+    assert not output.exists()
 
 
 @pytest.mark.parametrize('dataset,official_id,target_id', [

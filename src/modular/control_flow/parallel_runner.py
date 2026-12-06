@@ -26,8 +26,7 @@ from src.runtime.artifacts import save
 
 ROOT = Path(__file__).resolve().parents[3]
 NATIVE_LOCK = ROOT / "src/results/runs/.boundary_native.lock"
-DEFAULT_HE_COHORT = ROOT / "src/results/plain-full164/runtime/cohort.json"
-DEFAULT_MBPP_CANDIDATES = ROOT / "final/out/gemini_mbppplus_20261117_081625/candidates.jsonl"
+DEFAULT_HE_COHORT = ROOT / "restored/src/results/plain-full164/runtime/cohort.json"
 
 
 def _render_vietnamese_report(dataset: str, digest_obj: dict) -> str:
@@ -426,10 +425,13 @@ def parse_args(arguments=None):
     parser.add_argument("--model-name", default="qwen3.5-27b-awq")
     parser.add_argument("--task-numbers", nargs="+", type=int, default=[])
     parser.add_argument("--he-cohort", type=Path, default=DEFAULT_HE_COHORT)
-    parser.add_argument("--mbpp-candidates", type=Path, default=DEFAULT_MBPP_CANDIDATES)
+    parser.add_argument("--mbpp-candidates", type=Path, help="Saved MBPP candidates JSONL, required for mbpp/both")
     parser.add_argument("--tool-runs-dir", type=Path, default=None)
     parser.add_argument("--dry-run", action="store_true", help="Print resolved plan without model or native calls")
-    return parser.parse_args(arguments)
+    options = parser.parse_args(arguments)
+    if options.dataset in ('mbpp', 'both') and options.mbpp_candidates is None:
+        parser.error('--mbpp-candidates is required for MBPP; pass the saved candidates JSONL explicitly')
+    return options
 
 
 def main(arguments=None) -> int:

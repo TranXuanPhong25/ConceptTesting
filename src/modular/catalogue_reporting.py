@@ -47,15 +47,16 @@ class CatalogueReporter(Reporter):
             f"Generation call cap/task {call_caps}. Completion cap {settings['input_tokens']} tokens/call, "
             f"context cap {settings['context_tokens']} tokens và timeout {settings['timeout_seconds']} giây/input. "
             '',
-            '| Arm | Novel valid inputs | PUT đã nhận test bổ sung | Confirmed detected PUTs / eligible PUTs | Task có detection / eligible task | Wrong-value PUTs | Exception PUTs | Resource PUTs |',
-            '|---|---:|---:|---:|---:|---:|---:|---:|']
+            '| Arm | Novel valid inputs | PUT đã nhận test bổ sung | Confirmed detected PUTs / eligible PUTs | Task có detection / eligible task | Wrong-value PUTs | Exception PUTs | Timeout PUTs | Mixed PUTs |',
+            '|---|---:|---:|---:|---:|---:|---:|---:|---:|']
         eligible_tasks = summary['expected_tasks'] - len(summary['skips'])
         for name, values in summary['arms'].items():
             kinds = summary['detection_kinds'][name]
             lines.append(f"| {name} | {values['valid_inputs']} | {values['tested_base_pass']} | "
                 f"{values['detected']}/{summary['evaluated_base_pass']} | "
-                f"{values['tasks_detected']}/{eligible_tasks} | {kinds['wrong_value']} | {kinds['crash']} | {kinds['resource']} |")
-        lines += ['', 'Mỗi PUT lấy kind mạnh nhất trong các confirming inputs: wrong-value → exception → timeout/resource. '
+                f"{values['tasks_detected']}/{eligible_tasks} | {kinds['wrong_value']} | {kinds['crash']} | {kinds['resource']} | {kinds.get('mixed', 0)} |")
+        lines += ['', 'Mỗi PUT lấy kind mạnh nhất trong các confirming inputs: wrong-value → exception → timeout → mixed. '
+                  'Exception gồm cả MemoryError và RecursionError; field JSON resource chỉ đếm timeout/timeout. '
                   'Một input phủ nhiều obligation vẫn chỉ là một input. Raw detection dùng toàn bộ novel valid inputs.', '',
                   'Matched-valid-input-budget: lấy subset ngẫu nhiên có seed riêng từng task/pair; '
                   'không lấy prefix. Giữ cả task có matched budget bằng 0.']

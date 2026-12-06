@@ -1,17 +1,8 @@
-"""Split saved PUT detections into wrong-value, crash and resource kinds.
+"""Classify saved confirmed failures; no model, reference or PUT execution.
 
-Read-only over existing evaluation directories: no model call, no PUT/reference
-execution. A detected PUT is confirmed by inputs that failed on both runs. Each
-confirming input gets one kind from its two observations:
-
-- wrong_value: both runs returned a value that differs from the reference;
-- resource: any run hit the timeout or a RecursionError/MemoryError, whose outcome
-  depends on harness limits rather than on the specification;
-- crash: any other exception (TypeError, IndexError, ...).
-
-A PUT takes the strongest kind among its confirming inputs, in the order
-wrong_value > crash > resource. Detection counts stay unchanged; the kinds only
-split them, so resource detections can be reported separately.
+Priority: wrong value, exception, timeout, then mixed observations.
+The legacy JSON field ``resource`` now counts only two confirmed timeouts;
+``crash`` includes every exception, including MemoryError and RecursionError.
 """
 from __future__ import annotations
 
@@ -53,8 +44,10 @@ def evaluation_observations(task_directory, program_id, outcome):
 
 
 
-RESOURCE_EXCEPTIONS = ("RecursionError", "MemoryError")
-KIND_ORDER = ("wrong_value", "crash", "resource")
+KIND_ORDER = ("wrong_value", "crash", "resource", "mixed")
+KIND_LABELS = dict(zip(KIND_ORDER, ('SG', 'NL', 'QTG', 'mixed')))
+SAME_KIND = {('fail', 'fail'): 'wrong_value', ('error', 'error'): 'crash',
+             ('timeout', 'timeout'): 'resource'}
 
 
 def observation_kind(observations):
@@ -62,14 +55,7 @@ def observation_kind(observations):
     statuses = [item["status"] for item in observations]
     if len(statuses) != 2 or any(status not in ("fail", "error", "timeout") for status in statuses):
         raise ValueError(f"Not a confirmed failure: {statuses}")
-    if all(status == "fail" for status in statuses):
-        return "wrong_value"
-    for item in observations:
-        if item["status"] == "timeout":
-            return "resource"
-        if item["status"] == "error" and item.get("exception") in RESOURCE_EXCEPTIONS:
-            return "resource"
-    return "crash"
+    return SAME_KIND.get(tuple(statuses), 'mixed')
 
 
 def strongest_kind(kinds):

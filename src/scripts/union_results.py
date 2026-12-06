@@ -2,7 +2,7 @@
 
 Run from repo root:
     PYTHONPATH=. .venv/bin/python -m src.scripts.union_results \
-        --sources final/out/run_a final/out/run_b --per-task
+        --sources src/results/runs/run_a src/results/runs/run_b --per-task
 """
 from __future__ import annotations
 

@@ -4,6 +4,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 from src.models.core_model import ModelResponse
 from src.runtime.artifacts import digest, save
 from src.scripts import (
@@ -14,6 +16,18 @@ from src.scripts import (
     union_results,
 )
 from src.scripts._formatting import collect_run_results, format_table, render_arm_union_tables
+
+
+def test_parallel_runner_rejects_missing_mbpp_source_before_starting_humaneval(monkeypatch, capsys):
+    from src.modular.control_flow import parallel_runner
+
+    monkeypatch.setattr(parallel_runner, 'run_humaneval', lambda *args: pytest.fail('Work started before source validation'))
+    with pytest.raises(SystemExit) as error:
+        parallel_runner.main(['--dataset', 'both'])
+    assert error.value.code == 2
+    assert '--mbpp-candidates is required' in capsys.readouterr().err
+    options = parallel_runner.parse_args(['--dataset', 'mbpp', '--mbpp-candidates', 'saved.jsonl', '--dry-run'])
+    assert options.mbpp_candidates == Path('saved.jsonl')
 
 
 def _write_result(run_dir: Path, task_number: int, task_id: str, base_pass: int, arms: dict) -> None:

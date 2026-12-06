@@ -17,8 +17,8 @@ MAX_PROMPT_CALL_CHARS = 300
 VALIDATE_CHUNK_SIZE = 64
 
 TOOL_RUN_SUBDIRS = {
-    "HumanEval": "final/out/put_pytest_tools_20261122",
-    "MBPP": "final/out/mbppplus_put_pytest_tools_20261122",
+    "HumanEval": "src/results/tools/humaneval",
+    "MBPP": "src/results/tools/mbpp",
 }
 
 

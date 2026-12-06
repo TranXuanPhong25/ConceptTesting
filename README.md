@@ -55,10 +55,11 @@ uv pip install --python .venv_pynguin/bin/python -r src/pynguin-requirements.txt
 
 ## Demo từ checkpoint có sẵn
 
-Có thể kiểm tra kết quả ngay sau khi cài bằng lệnh sau. Chế độ `replay` dùng source hiện tại để tổng hợp `tasks/*/result.json` đã lưu; không cần runtime snapshot, request cũ, model hoặc API key. Nó không chạy lại generation, oracle hay PUT. Với ZIP đã giải nén, trỏ `--artifacts` tới thư mục stage có `tasks/`, chẳng hạn `vf3/` hoặc `control_flow/`.
+Kết quả, cohort và demo được tải từ Drive; `src/results/` chỉ lưu local và không được Git track. Sau khi cài, tải bundle rồi replay theo lệnh dưới. Chế độ `replay` dùng source hiện tại để tổng hợp `tasks/*/result.json` đã lưu; không cần runtime snapshot, request cũ, model hoặc API key. Nó không chạy lại generation, oracle hay PUT. Với ZIP đã giải nén, trỏ `--artifacts` tới thư mục stage có `tasks/`, chẳng hạn `vf3/` hoặc `control_flow/`.
 
 ```bash
-python -m src.modular.run --mode replay --artifacts src/results/plain-full164/run
+python3 -m src.scripts.download_results --output restored
+python -m src.modular.run --mode replay --artifacts restored/src/results/plain-full164/run
 ```
 
 Với bộ Plain trên HumanEval, CLI in JSON sau.
@@ -78,7 +79,7 @@ Với bộ Plain trên HumanEval, CLI in JSON sau.
 }
 ```
 
-Trong 164 bản ghi task, có 2.910 input qua oracle. Có 1.425 PUT đã vượt base test và nhận ít nhất một input bổ sung. Trong số đó, 92 PUT thuộc 30 task có sai khác được xác nhận. Có thể tra input trong `run/tasks/<id>/oracle_valid.json`, sau đó đối chiếu kết quả từng PUT trong `result.json` và `evaluation/`. [Dữ liệu và cách tính lại](src/results/plain-full164/README.md)
+Trong 164 bản ghi task, có 2.910 input qua oracle. Có 1.425 PUT đã vượt base test và nhận ít nhất một input bổ sung. Trong số đó, 92 PUT thuộc 30 task có sai khác được xác nhận. Dữ liệu demo nằm ở `restored/src/results/plain-full164/`. Có thể tra input trong `run/tasks/<id>/oracle_valid.json`, sau đó đối chiếu kết quả từng PUT trong `result.json` và `evaluation/`.
 
 ## Chạy thử một task với model
 
@@ -88,14 +89,14 @@ Ví dụ dưới đây dùng endpoint Qwen tương thích OpenAI đang phục v�
 export FINAL_BASE_URL='http://127.0.0.1:8000/v1'
 run_dir="src/results/runs/demo-he0-$(date +%Y%m%d-%H%M%S)"
 python -m src.modular.run --mode run \
-  --dataset he-py --cohort src/results/cohort_he-py.json \
+  --dataset he-py --cohort restored/src/results/cohort_he-py.json \
   --task-ids HumanEval/0 --arms plain --input-budget 3 \
   --model-backend qwen --model-name qwen3.5-27b-awq \
   --artifacts "$run_dir"
 python -m src.modular.run --mode replay --artifacts "$run_dir"
 ```
 
-Lệnh đầu thực sự gọi model và chấm PUT cho một task. `--input-budget 3` yêu cầu tối đa ba input cho arm Plain. Số input được chấp nhận và số PUT có sai khác phụ thuộc phản hồi model và kết quả thực thi. Thư mục run chứa `status.json`, `modular_manifest.json`, các checkpoint theo task và `modular_summary.json` khi pipeline hoàn tất. Với MBPP+, chọn `--dataset mbpp-py`, `--cohort src/results/cohort_mbpp-py.json` và một ID dạng `MBPP/<id>`.
+Lệnh đầu thực sự gọi model và chấm PUT cho một task. `--input-budget 3` yêu cầu tối đa ba input cho arm Plain. Số input được chấp nhận và số PUT có sai khác phụ thuộc phản hồi model và kết quả thực thi. Thư mục run chứa `status.json`, `modular_manifest.json`, các checkpoint theo task và `modular_summary.json` khi pipeline hoàn tất. Với MBPP+, chọn `--dataset mbpp-py`, `--cohort restored/src/results/cohort_mbpp-py.json` và một ID dạng `MBPP/<id>`.
 
 Để dùng đúng chuỗi **EP/BVA + DT → ControlFlow**, CLI riêng tách bước chuẩn bị khỏi bước thực thi. Ví dụ này chuẩn bị **toàn bộ cohort HumanEval**. Xem số task, tổng PUT và giới hạn model call theo stage trong `config_snapshot.json` trước khi quyết định chạy.
 
@@ -111,6 +112,8 @@ Khi chủ động chạy, nạp `OPENROUTER_API_KEY` vào môi trường rồi g
 ## Tái hiện các bảng kết quả trong khóa luận
 
 [reproduce_thesis.py](src/scripts/reproduce_thesis.py) gom các bước tổng hợp thành CLI. Chạy từ repo root với Python 3.11 trở lên. Lệnh đọc cohort, `tasks/<id>/result.json`, input qua oracle và hai lượt xác nhận đã lưu để tính lại bảng. Có thể chạy bằng Python standard library trước khi cài dependency của pipeline.
+
+Source map mặc định và bundle `concepttesting-results-20261205.zip` tái hiện **snapshot kết quả ngày 05/12**. Các run MBPP+ với contract mới và kết quả nhận ngày 06/12 chưa được đưa vào source map này. Vì vậy số liệu và nhãn bảng dưới đây thuộc snapshot đó; chưa dùng chúng để đối chiếu toàn bộ bản khóa luận mới nhất.
 
 Nếu vừa clone repo, tải bundle theo mục bên dưới trước và thêm `--data-root restored` vào các lệnh tổng hợp. Các lệnh không có tùy chọn này đọc cây artifact local trên máy thực nghiệm.
 
@@ -131,6 +134,34 @@ Thư mục output mới có `REPORT.md` chứa các bảng, `results.json` chứ
 | Input/PUT từng pha và hợp hai pha, loại sai khác, bỏ pha — `tab:criteria-he`, `tab:criteria-mbpp`, `tab:phase-detection-kinds`, `tab:omit-phase` | `python3 -m src.scripts.reproduce_thesis --table phases` |
 
 Có thể thêm `--json` vào một lệnh để in JSON hoặc `--output <thư-mục-mới>` để lưu cả Markdown và JSON. Report dùng field `base_pass` làm mẫu số PUT. `valid_inputs` đếm input phân biệt trong từng task, `tested_puts` đếm PUT nhận input, còn `tasks_detected` đếm task có ít nhất một PUT phát hiện. SG/NL/QTG tương ứng sai lệch giá trị, ngoại lệ và quá thời gian. `mixed` ghi các cặp thất bại khác loại nếu có.
+
+### Code tính metric và cách chạy riêng
+
+Một entry point dùng chung cho các nhóm bảng. `--table all` tính tất cả; chọn một giá trị khác chỉ tính nhóm được chọn. Download, replay và rescore có lệnh riêng, không được thực thi bởi `reproduce_thesis`.
+
+| Metric | Code trực tiếp tính | Lệnh/field đầu ra |
+|---|---|---|
+| Số PUT phát hiện và tỷ lệ trên PUT vượt base test | `SavedResults.cohort()`, `SavedResults.suite()` và `detection_row()` trong [reproduce_thesis.py](src/scripts/reproduce_thesis.py) | `--table overall`: `source_detected`, `source_base`, `source_percent` và các field `deepseek_*` |
+| Từng loại sai khác SG/NL/QTG | `counts_by_kind()` trong [reproduce_thesis.py](src/scripts/reproduce_thesis.py), đọc hai lượt quan sát bằng `evaluation_observations()` trong [detection_kinds.py](src/modular/detection_kinds.py) | `--table overlap`: mỗi nhóm giao/riêng có `SG`, `NL`, `QTG`, `mixed`, `total`; `--table phases`: các field đó trong `phase_kinds` |
+| pass@1, pass@5, pass@10 | Nhánh `selected == 'passk'` của `make_tables()` trong [reproduce_thesis.py](src/scripts/reproduce_thesis.py) | `--table passk`: `pass@1`, `pass@5`, `pass@10`, `selected_suite`, `tasks_detected`, `tasks_surviving` |
+| Input/PUT theo pha và số PUT mất khi bỏ pha | Nhánh `selected == 'phases'` của `make_tables()` trong [reproduce_thesis.py](src/scripts/reproduce_thesis.py) | `--table phases`: `phases`, `phase_kinds`, `omit_phases` |
+
+Sau khi tải bundle vào `restored/`, có thể chạy từng nhóm độc lập:
+
+```bash
+# Chỉ pass@k
+python3 -m src.scripts.reproduce_thesis --data-root restored --table passk --json
+
+# Giao/riêng với Naive, tách SG/NL/QTG trong từng nhóm
+python3 -m src.scripts.reproduce_thesis --data-root restored --table overlap --json
+
+# Từng pha: số input/PUT, SG/NL/QTG và bỏ pha
+python3 -m src.scripts.reproduce_thesis --data-root restored --table phases --json
+```
+
+Tỷ lệ phát hiện tính bằng `100 × số PUT phát hiện / số PUT vượt base test` sau lọc AST. Khi phân loại, một PUT chỉ được đếm một lần trong mỗi nhóm: ưu tiên SG (hai lượt cùng `fail`), rồi NL (cùng `error`), rồi QTG (cùng `timeout`); hai lượt thất bại khác loại ghi `mixed`. Replay, rescore, cross-evaluation và CLI tái hiện đều dùng `observation_kind()` trong `detection_kinds.py`. Mọi exception, kể cả `MemoryError` và `RecursionError`, thuộc NL. Để giữ schema JSON cũ, `wrong_value` tương ứng SG, `crash` tương ứng NL, `resource` chỉ còn timeout/timeout (QTG); `mixed` ghi hai lượt thất bại khác loại. `non_resource` giữ công thức `total - resource`, nên có thể gồm cả `mixed`.
+
+pass@k dùng công thức trung bình trên các task của `1 − C(n − c, k) / C(n, k)`, với `n = 10` mẫu gốc và `c` là số mẫu còn vượt bộ kiểm thử sau khi trừ các PUT phát hiện. Giữ cả mẫu trùng và mẫu lỗi, chọn một suite đại diện cho mỗi phương pháp bằng số phát hiện raw lớn nhất và dùng suite đó cho cả ba giá trị k. Kết quả CLI xuất theo phần trăm. Các đường evaluation khác dùng hàm tổng quát `pass_at_k()` trong [adapt_humaneval.py](src/benchmarks/adapt_humaneval.py), trả tỷ lệ từ 0 đến 1.
 
 ### Tải bộ artifact từ Google Drive
 
@@ -213,7 +244,7 @@ hoàn toàn EvalPlus; script ghi rõ policy này trong report và không sửa a
 python3 -m src.scripts.reproduce_thesis --list-sources
 ```
 
-| Nhóm artifact | File/thư mục local dùng trong bản khóa luận hiện hành |
+| Nhóm artifact | File/thư mục local của snapshot 05/12 |
 |---|---|
 | CT HumanEval Qwen | `src/results/4x4Strat/vf3_control_flow_he-py_35ce674c-29f1-4187-ac63-5321fbd7561e/{vf3,control_flow}/tasks/` |
 | CT HumanEval GLM | `src/results/4x4Strat/vf3_control_flow_he-py_233ea45e-4f9a-47ef-9a99-b0d9476bd56d/{vf3,control_flow}/tasks/` |
@@ -249,7 +280,7 @@ CLI dừng và chỉ rõ file khi thiếu một task. Output cũ được bảo 
 - Bỏ EP/BVA hoặc DT ở RQ2 là phép bỏ input sau khi đã sinh xong các pha. Input CF được giữ từ run đầy đủ.
 - Naive MBPP+ hiện dùng các run parser-recovery ngày 05/12. Các verdict raw và report trước recovery thuộc phiên bản dữ liệu trước đó. Demo Plain 92 PUT ở đầu README cũng dùng cohort Full164 cũ.
 
-Với dữ liệu local hiện hành, `--table overall` phải có CT/Naive lần lượt **128/60**, **175/146**, **1.171/798**, **1.179/868 PUT** trên các tập nguồn HE Qwen, HE GLM, MBPP+ Qwen, MBPP+ GLM. `--table passk` phải chọn GLM ConceptTesting và GLM Naive trên cả hai benchmark, CrossHair trên HumanEval, Pynguin DYNAMOSA trên MBPP+. pass@1/5/10 của CT GLM là **88,35/93,86/94,51%** trên HumanEval và **54,15/66,26/69,84%** trên MBPP+.
+Với snapshot trong bundle 05/12, `--table overall` phải có CT/Naive lần lượt **128/60**, **175/146**, **1.171/798**, **1.179/868 PUT** trên các tập nguồn HE Qwen, HE GLM, MBPP+ Qwen, MBPP+ GLM. `--table passk` phải chọn GLM ConceptTesting và GLM Naive trên cả hai benchmark, CrossHair trên HumanEval, Pynguin DYNAMOSA trên MBPP+. pass@1/5/10 của CT GLM trong snapshot này là **88,35/93,86/94,51%** trên HumanEval và **54,15/66,26/69,84%** trên MBPP+.
 
 ### Replay từng run và rescore input đã sinh
 
@@ -294,7 +325,9 @@ Các suite khác gồm `he_glm_ct`, `mbpp_qwen_ct`, `mbpp_glm_ct`, `he_qwen_naiv
 | Chấm bộ test đã sinh trên cohort khác | [cross_evaluate_saved.py](src/scripts/cross_evaluate_saved.py), đọc `config_snapshot.json` của run đánh giá chéo |
 | CrossHair/Pynguin DYNAMOSA | `run.py`, `tool_generation.py`, `tool_worker.py`, `pytest_worker.py` trong hai thư mục `final/out/two_tools_qwen_4x4_*_20261204/` ở bảng nguồn |
 
-Các đường dẫn `final/out/...` trong source map là tên artifact lịch sử bên trong cây đã khôi phục. Source chạy hiện tại nằm trong `src/`, test ở `src/tests/`, output mới mặc định ở `src/results/runs/`.
+Các đường dẫn `final/out/...` trong source map là tên artifact lịch sử bên trong cây đã khôi phục, ví dụ `restored/final/out/...`. Source chạy hiện tại nằm trong `src/`, test ở `src/tests/`, output mới mặc định ở `src/results/runs/`. Toàn bộ `src/results/` và `restored/` được ignore; clone mới cần tải bundle trước khi dùng cohort/demo. CLI mặc định đọc cohort từ `restored/src/results/`; có thể truyền `--cohort` để chọn file khác.
+
+Nhánh `control_flow_4tool` đọc artifact tại `src/results/tools/{humaneval,mbpp}/` hoặc đường dẫn được chọn bằng `--tool-runs-dir`. Artifact công cụ được cung cấp riêng. CLI `src.modular.control_flow.parallel_runner` yêu cầu `--mbpp-candidates <file.jsonl>` khi chọn MBPP. CLI EvalPlus khi chuẩn bị run yêu cầu `--cohort-he <file.json> --cohort-mbpp <file.json>` để chọn rõ hai cohort.
 
 Các bước generation hoặc chấm mới dùng model/tool/CPU thực sự. Để nhận đúng các số đã in trong khóa luận, dùng CLI tổng hợp ở trên với checkpoint gốc. Sinh lại model có thể tạo bộ input khác, và việc chấm lại timeout phụ thuộc tải máy.
 
@@ -349,7 +382,7 @@ src/
 │   ├── references.py                Chọn chương trình tham chiếu ứng với task
 │   ├── reference_oracle.py          Lọc input theo miền, bỏ base duplicate, lấy expected từ tham chiếu
 │   ├── put_evaluation.py            Chạy PUT và xác nhận lại các lần fail, error, timeout
-│   ├── detection_kinds.py           Phân biệt sai giá trị, exception và giới hạn tài nguyên
+│   ├── detection_kinds.py           Phân biệt sai giá trị, exception, timeout và mixed
 │   ├── reporting.py, catalogue_reporting.py    Tổng hợp theo task, PUT và mức phủ danh mục
 │   ├── rescore.py                   Chấm lại từ input đã lưu
 │   └── tests/                       Fixture cho admission, oracle, trace, checkpoint và replay
@@ -380,7 +413,7 @@ src/
 │   └── _formatting.py               Đọc kết quả theo task và trình bày bảng terminal
 ├── tests/                           Kiểm tra CLI, sandbox, download, replay và rescore
 ├── data/                            Đề bài, contract, bản tham chiếu, dataset MBPP+ và license
-├── results/                         Cohort và checkpoint đi kèm demo
+├── results/                         Output, cache và checkpoint local, không được Git track
 └── pynguin-requirements.txt         Phiên bản Pynguin cho môi trường riêng
 ```
 
@@ -388,12 +421,12 @@ src/
 |---|---|---|
 | Model sinh input thiếu đối số hoặc truyền sai kiểu | [call_builder.py](src/modular/call_builder.py), [input_contract.py](src/modular/input_contract.py) | Một lời gọi chỉ được giữ nếu gắn được vào chữ ký và qua kiểm tra literal/kiểu tương ứng. |
 | Input ngoài miền hoặc trùng bộ base | [reference_oracle.py](src/modular/reference_oracle.py) | Đọc lý do loại trong `oracle_valid.json` trước khi tính số input bổ sung. |
-| Một lần timeout hoặc exception làm tăng số phát hiện | [put_evaluation.py](src/modular/put_evaluation.py), [detection_kinds.py](src/modular/detection_kinds.py) | Kiểm tra checkpoint xác nhận và tách lỗi tài nguyên khỏi sai giá trị khi diễn giải. |
+| Một lần timeout hoặc exception làm tăng số phát hiện | [put_evaluation.py](src/modular/put_evaluation.py), [detection_kinds.py](src/modular/detection_kinds.py) | Kiểm tra checkpoint xác nhận và phân biệt sai giá trị, exception, timeout và mixed. |
 | Một PUT sai trên nhiều input bị đếm nhiều lần | [reporting.py](src/modular/reporting.py), [union_results.py](src/scripts/union_results.py) | Đối chiếu ID theo task và PUT khi lấy hợp. Mẫu số ở đây là số PUT. |
 | Mã PUT treo hoặc truy cập tài nguyên host | [execution.py](src/runtime/execution.py), [worker.py](src/runtime/worker.py) | Kiểm tra namespace, mount, timeout và giới hạn tài nguyên ở đường thực thi. |
 
 ## Bố cục repository và tài liệu
 
-- [src/](src/) chứa chương trình, dataset và demo. [src/modular/ARTIFACTS.md](src/modular/ARTIFACTS.md) giải thích các file của một run.
+- [src/](src/) chứa chương trình, dataset và demo. Một run lưu cấu hình trong `config_snapshot.json`, input qua oracle trong `tasks/<id>/oracle_valid.json`, verdict trong `tasks/<id>/result.json` và các lượt chấm trong `tasks/<id>/evaluation/`.
 - [references/](references/) chứa tài liệu tham khảo PDF và nguồn xuất bản.
-- [Nguồn khóa luận](Thesis___Template__Copy_/README.md) trình bày phương pháp và kết quả đối sánh. Ví dụ HumanEval/125 ở Chương 3 dùng checkpoint trên máy thực nghiệm. Tra input `b\ta` của ControlFlow trong `oracle_valid.json`, rồi đối chiếu hai lần chấm PUT 0. Tham chiếu trả `['b', 'a']`, còn PUT trả `1`.
+- [Nguồn khóa luận](Thesis___Template__Copy_/thesis.tex) trình bày phương pháp và kết quả đối sánh. Ví dụ HumanEval/125 ở Chương 3 dùng checkpoint trên máy thực nghiệm. Tra input `b\ta` của ControlFlow trong `oracle_valid.json`, rồi đối chiếu hai lần chấm PUT 0. Tham chiếu trả `['b', 'a']`, còn PUT trả `1`.

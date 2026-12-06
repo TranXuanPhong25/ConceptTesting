@@ -391,8 +391,8 @@ def test_humaneval_registry_and_cli_wiring(tmp_path):
 
 
 def test_default_tool_runs_dir_resolves_via_workspace_env(tmp_path, monkeypatch):
-    he_dir = tmp_path / "final/out/put_pytest_tools_20261122"
-    mbpp_dir = tmp_path / "final/out/mbppplus_put_pytest_tools_20261122"
+    he_dir = tmp_path / "src/results/tools/humaneval"
+    mbpp_dir = tmp_path / "src/results/tools/mbpp"
     he_dir.mkdir(parents=True)
     mbpp_dir.mkdir(parents=True)
     monkeypatch.setenv("CONCEPTTESTER_WORKSPACE", str(tmp_path))

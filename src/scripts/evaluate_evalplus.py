@@ -40,18 +40,18 @@ def ast_representatives(task):
     return ids
 
 
-def prepare(output, *, matched_settings=False):
+def prepare(output, *, cohort_paths, matched_settings=False):
     output = Path(output).resolve()
     output.mkdir(parents=True, exist_ok=False)
     cohorts = {}
-    for dataset, (short, loader, hash_loader) in DATASETS.items():
+    for dataset, (_, loader, hash_loader) in DATASETS.items():
         problems, data_hash = loader(), hash_loader()
         cache = Path(CACHE_DIR) / (data_hash + '.pkl')
         if not cache.is_file():
             raise FileNotFoundError('EvalPlus ground truth cache is required')
         with cache.open('rb') as handle:
             expected = pickle.load(handle)
-        cohort_path = ROOT / f'final/out/deepseek_v4_flash_iid_{short}_20261203/cohort_{short}-py.json'
+        cohort_path = Path(cohort_paths[dataset]).resolve()
         cohort = read(cohort_path)
         official_ids = {t['task_id']: ('Mbpp/' + t['task_id'].split('/')[-1] if dataset == 'mbpp' else t['task_id'])
                         for t in cohort['tasks']}
@@ -234,7 +234,12 @@ if __name__ == '__main__':
     parser.add_argument('output', type=Path)
     parser.add_argument('--prepare', action='store_true')
     parser.add_argument('--matched-settings', action='store_true', help='Prepare an 8s/input confirmed-failure evaluation')
+    parser.add_argument('--cohort-he', type=Path, help='Saved HumanEval DeepSeek cohort JSON for preparation')
+    parser.add_argument('--cohort-mbpp', type=Path, help='Saved MBPP DeepSeek cohort JSON for preparation')
     args = parser.parse_args()
     if args.matched_settings and not args.prepare:
         parser.error('--matched-settings requires --prepare and a new output')
-    prepare(args.output, matched_settings=args.matched_settings) if args.prepare else run(args.output)
+    if args.prepare and (args.cohort_he is None or args.cohort_mbpp is None):
+        parser.error('--prepare requires --cohort-he and --cohort-mbpp')
+    prepare(args.output, cohort_paths={'humaneval': args.cohort_he, 'mbpp': args.cohort_mbpp},
+            matched_settings=args.matched_settings) if args.prepare else run(args.output)

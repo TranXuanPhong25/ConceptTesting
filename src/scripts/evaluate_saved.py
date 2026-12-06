@@ -2,7 +2,7 @@
 
 Run from repo root:
     PYTHONPATH=. .venv/bin/python -m src.scripts.evaluate_saved \
-        --source final/out/some_run --cohort final/out/cohorts/.../cohort.json --output final/out/eval_only
+        --source src/results/runs/some_run --cohort restored/src/results/cohort_he-py.json --output src/results/runs/eval_only
 """
 from __future__ import annotations
 

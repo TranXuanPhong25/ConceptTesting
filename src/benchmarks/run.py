@@ -12,6 +12,7 @@ from src.runtime.artifacts import save
 from src.modular.artifacts import ArtifactStore
 from src.modular.calls import RecordedModelCalls
 from src.models.environment import load_model_environment, private_endpoint
+from src.modular.control_flow.tool_inputs import default_tool_runs_dir
 from src.runtime.snapshot import copy_runtime, enter_frozen_runtime
 from .pipeline import load_candidates, preview, run_benchmark, tasks_for
 
@@ -38,7 +39,7 @@ def prepare(values, directory):
         resolved_tools = (
             (ROOT / config['tool_runs_dir']).resolve()
             if config.get('tool_runs_dir')
-            else (ROOT / 'final/out/mbppplus_put_pytest_tools_20261122')
+            else default_tool_runs_dir('MBPP/0', workspace=ROOT)
         )
         plan['tool_runs_dir'] = str(resolved_tools)
     save(directory / 'launch_plan.json', plan)

@@ -3,7 +3,7 @@ on random task(s), printing every stage and its intermediate data to the termina
 
 Run from repo root:
     PYTHONPATH=. .venv/bin/python -m src.scripts.test_random_pipeline --dataset he-py --seed 42
-    PYTHONPATH=. .venv/bin/python -m src.scripts.test_random_pipeline --cohort final/out/cohorts/.../cohort.json
+    PYTHONPATH=. .venv/bin/python -m src.scripts.test_random_pipeline --cohort restored/src/results/cohort_he-py.json
 """
 from __future__ import annotations
 

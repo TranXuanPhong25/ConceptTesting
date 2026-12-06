@@ -9,11 +9,13 @@ from src.benchmarks.run import prepare
 from src.runtime.snapshot import copy_runtime, frozen_module
 
 
-def test_mbpp_plain_uses_shared_stages(tmp_path):
+def test_mbpp_plain_uses_shared_stages(tmp_path, monkeypatch):
+    from src.benchmarks.datasets import DatasetLoader
     from src.benchmarks.pipeline import adapter_task, run_benchmark
     from src.models.core_model import ModelResponse
     from src.modular.artifacts import ArtifactStore
 
+    monkeypatch.setattr(DatasetLoader, 'load_metadata', lambda self: {'MBPP/11': {'contract': '', 'atol': 0}})
     task = adapter_task({
         'task_id': 'MBPP/11', 'language': 'python', 'prompt': 'Return x plus one.',
         'entry_point': 'f', 'canonical_solution': 'def f(x):\n    return x + 1\n',

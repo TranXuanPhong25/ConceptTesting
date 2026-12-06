@@ -27,7 +27,7 @@ from src.scripts._formatting import (
 CONFIG = {
     "dataset": "he-py",
     "arms": ("ep_bva_vf3_hybrid", "decision_table_vf3_hybrid", "control_flow"),
-    "cohort": Path("src/results/plain-full164/runtime/cohort.json"),
+    "cohort": Path("restored/src/results/plain-full164/runtime/cohort.json"),
     "artifacts": Path("src/results/runs/scripts_v2_cf"),
     "model_backend": "vertex",
     "model_name": None,

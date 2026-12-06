@@ -8,7 +8,10 @@ import json
 from math import comb
 from pathlib import Path
 
-from src.modular.detection_kinds import evaluation_observations
+from src.modular.detection_kinds import (
+    evaluation_observations, observation_kind, strongest_kind,
+    KIND_ORDER as FAILURE_KIND_ORDER, KIND_LABELS, SAME_KIND as FAILURE_SAME_KIND,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE_MAP = Path(__file__).with_name('thesis_sources.json')
@@ -20,8 +23,8 @@ TABLES = {
     'passk': 'tab:before-after-passk',
     'phases': 'tab:criteria-he / tab:criteria-mbpp',
 }
-KIND_ORDER = ('SG', 'NL', 'QTG', 'mixed')
-SAME_KIND = {('fail', 'fail'): 'SG', ('error', 'error'): 'NL', ('timeout', 'timeout'): 'QTG'}
+KIND_ORDER = tuple(KIND_LABELS[kind] for kind in FAILURE_KIND_ORDER)
+SAME_KIND = {statuses: KIND_LABELS[kind] for statuses, kind in FAILURE_SAME_KIND.items()}
 
 
 def read(path):
@@ -129,11 +132,8 @@ def counts_by_kind(evidence, keys):
         for directory, put, outcome, indices in evidence[key]:
             observations = evaluation_observations(directory, put, outcome)
             for index in indices:
-                statuses = tuple(item['status'] for item in observations[index])
-                if len(statuses) != 2 or any(status not in ('fail', 'error', 'timeout') for status in statuses):
-                    raise ValueError(f'{directory}: unconfirmed detection for {key}')
-                kinds.add(SAME_KIND.get(statuses, 'mixed'))
-        counts[min(kinds, key=KIND_ORDER.index)] += 1
+                kinds.add(observation_kind(observations[index]))
+        counts[KIND_LABELS[strongest_kind(kinds)]] += 1
     return counts
 
 
