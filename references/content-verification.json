@@ -1,0 +1,396 @@
+{
+  "checked_at": "2026-12-06",
+  "scope_vi": "Xác nhận danh tính và khả năng đọc của PDF theo nội dung; không audit lại mọi kết luận hoặc số liệu trong khóa luận.",
+  "documents": [
+    {
+      "file": "apps.pdf",
+      "citation": "hendrycks2021apps",
+      "pages": 22,
+      "extracted_characters": 69391,
+      "opening_text": "Measuring Coding Challenge Competence With APPS arXiv:2105.09938v3 [cs.SE] 8 Nov 2021 Dan Hendrycks∗ Steven Basart* UC Berkeley UChicago Ethan Guo UC Berkeley Saurav Kadavath UC Berkeley Collin Burns UC Berkeley Mantas Mazeika UIUC Samir Puranik UC Berkeley Dawn Song UC Berkeley Akul Arora UC Berkeley Horace He Cornell Jacob Steinhardt UC Berkeley Abstract While programming is one of the most broadly applicable skills in modern society, it is unclear how well state-of-the-art machine learning models can write code. Despite its importance, there has been surprisingly little work on evaluating code generation, and it can be difficult to assess code generation performance in an accurate and rigorous manner. To meet this challenge, we introduce APPS, a benchmark for code generation. Unlike prior work in more restricted settings, our benchmark measures the ability of models to take an arbitrary natural language specification and generate satisfactory Python code. Similar to how companies assess candidate software developers, we evaluate models by checking their generated code on test case",
+      "closing_text": "arter Code class Solution: def mirrorReflection(self, p: int, q: int) -> int: Model Output class Solution: def mirrorReflection(self, p: int, q: int) -> int: self.p = p self.q = q self.mirrors = [(0, 1), (0, -1), (1, 0), (-1, 0)] return self.mirrors[self.p - 1][self.q - 1] Figure 11: An example using the call-based format with some starter code. 22",
+      "parser_warnings": "Syntax Warning: Invalid Font Weight",
+      "status": "verified_identity_and_readability"
+    },
+    {
+      "file": "bigcodebench.pdf",
+      "citation": "zhuo2025bigcodebench",
+      "pages": 55,
+      "extracted_characters": 173326,
+      "opening_text": "Published as a conference paper at ICLR 2025 arXiv:2406.15877v4 [cs.SE] 1 Apr 2025 B I G C O D E B E N C H : B ENCHMARKING C ODE G ENERA TION WITH D IVERSE F UNCTION C ALLS AND C OMPLEX I NSTRUCTIONS Terry Yue Zhuo1,2,3 Minh Chien Vu4 Jenny Chim5 Han Hu1,3 Wenhao Yu12 Ratnadira Widyasari3 Imam Nur Bani Yusuf3 Haolan Zhan1 Junda He3 Indraneil Paul7 Simon Brunner8 Chen Gong9 Thong Hoang2 Armel Zebaze10 Xiaoheng Hong11 Wen-Ding Li13 Jean Kaddour14 Ming Xu19 Zhihan Zhang6 Prateek Yadav15 Naman Jain16 Alex Gu17 Zhoujun Cheng18 Jiawei Liu20 Qian Liu21 Zijian Wang22 Binyuan Hui8 Niklas Muennighoff23 David Lo3 Daniel Fried24 Xiaoning Du†1 Harm de Vries†25 Leandro von Werra†26 Core contributors, random ordering Additional contributors, random ordering Senior contributors, random ordering 1 Monash University 2 CSIRO’s Data61 3 Singapore Management University Detomo Inc., Japan 5 Queen Mary University of London 6 University of Notre Dame 7 TU Darmstadt 8 Independent 9 University of Virginia 10 Inria 11 Intel 12 Tencent AI Lab 13 Cornell University 14 University College London 15 UNC Chapel Hill",
+      "closing_text": "sis. 07/2023 - 11/2023 Case Generation. Benchmark Construction — Semi-automatic Program Refactoring and Testing 12/2023 - 04/2024 Benchmark Construction — Human Curation; BigCodeBench Evaluation Tool Development. 04/2024 - 05/2024 Benchmark Finalization; Experiment; Analysis; Drafting; Code-Eval Development. 06/2024 Initial BigCodeBench Release. 55",
+      "parser_warnings": "Syntax Warning (182515): Badly formatted number",
+      "status": "verified_identity_and_readability"
+    },
+    {
+      "file": "codebleu.pdf",
+      "citation": "ren2020codebleu",
+      "pages": 8,
+      "extracted_characters": 38266,
+      "opening_text": "CodeBLEU: a Method for Automatic Evaluation of Code Synthesis Shuo Ren1 , Daya Guo2 , Shuai Lu3 , Long Zhou4 , Shujie Liu4 , Duyu Tang4 , Neel Sundaresan4 , Ming Zhou4 , Ambrosio Blanco4 , Shuai Ma1 arXiv:2009.10297v2 [cs.SE] 27 Sep 2020 1 SKLSDE Lab, Beihang University; Beijing Advanced Innovation Center for Big Data and Brain Computing 2 Sun Yat-sen University 3 Peking University 4 Microsoft 1 {shuoren, mashuai}@buaa.edu.cn 2 guody5@mail2.sysu.edu.cn 3 lushuai96@pku.edu.cn 4 {Long.Zhou, shujliu, dutang, neels, mingzhou, ambrob}@microsoft.com Abstract Evaluation metrics play a vital role in the growth of an area as it defines the standard of distinguishing between good and bad models. In the area of code synthesis, the commonly used evaluation metric is BLEU or perfect accuracy, but they are not suitable enough to evaluate codes, because BLEU is originally designed to evaluate natural language, neglecting important syntactic and semantic features of codes, and perfect accuracy is too strict thus it underestimates different outputs with the same semantic logic. To remedy this, we int",
+      "closing_text": " General-Purpose Code Generation. In Proceedings of the 55th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers), 440–450. Vancouver, Canada: Association for Computational Linguistics. Zhou, L.; Zhang, J.; Zong, C.; and Yu, H. 2019. Sequence generation: From both sides to the middle. In Proceedings of IJCAI 2019.",
+      "parser_warnings": "",
+      "status": "verified_identity_and_readability"
+    },
+    {
+      "file": "concept-bottleneck-models.pdf",
+      "citation": "koh2020cbm",
+      "pages": 11,
+      "extracted_characters": 49937,
+      "opening_text": "Concept Bottleneck Models Pang Wei Koh * 1 Thao Nguyen * 1 2 Yew Siang Tang * 1 Stephen Mussmann 1 Emma Pierson 1 Been Kim 2 Percy Liang 1 Abstract We seek to learn models that we can interact with using high-level concepts: if the model did not think there was a bone spur in the x-ray, would it still predict severe arthritis? State-of-the-art models today do not typically support the manipulation of concepts like “the existence of bone spurs”, as they are trained end-to-end to go directly from raw input (e.g., pixels) to output (e.g., arthritis severity). We revisit the classic idea of first predicting concepts that are provided at training time, and then using these concepts to predict the label. By construction, we can intervene on these concept bottleneck models by editing their predicted concept values and propagating these changes to the final prediction. On x-ray grading and bird identification, concept bottleneck models achieve competitive accuracy with standard end-to-end models, while enabling interpretation in terms of high-level clinical concepts (“bone spurs”) or bird at",
+      "closing_text": " A., Oliva, A., and Torralba, A. Places: A 10 million image database for scene recognition. IEEE Transactions on Pattern Analysis and Machine Intelligence, 40(6):1452–1464, 2017. Zhou, B., Sun, Y., Bau, D., and Torralba, A. Interpretable basis decomposition for visual explanation. In European Conference on Computer Vision (ECCV), pp. 119–134, 2018.",
+      "parser_warnings": "",
+      "status": "verified_identity_and_readability"
+    },
+    {
+      "file": "conceptcoder.pdf",
+      "citation": "rahman2026conceptcoder",
+      "pages": 14,
+      "extracted_characters": 56316,
+      "opening_text": "ConceptCoder: Improve Code Reasoning via Concept Learning Md Mahbubur Rahman 1 Hengo Tong 1 Wei Le 1 arXiv:2603.23470v1 [cs.SE] 24 Mar 2026 Abstract et al., 2025). When applied the best prompting techniques from (Yildiz et al., 2025) to the real-world setting of imbalanced vulnerable and non-vulnerable datasets, GPT-5.2 and Claude-Opus-4.5 reported 48.57 and 46.58 F1 respectively. Code reasoning is challenging because the models need to predict program behaviors from code text only. For VD, it required to reason about the safety properties of code. For branch prediction (BP), the models need to evaluate the conditions in the branches. Prior results (Yildiz et al., 2025; Ding et al., 2025) indicate that such semantic properties are hard to emerge from code text tokens. Large language models (LLMs) have shown promising results for software engineering applications, but still struggle with code reasoning tasks such as vulnerability detection (VD). We introduce ConceptCoder, a fine-tuning method that simulates human code inspection—-models are trained to first recognize code concepts and",
+      "closing_text": " presents the result for the two best proprietary models. The result indicates that hierarchical prompting does not help enough and fine-tuning is necessary for stronger performance. Table 8. Hierarchical prompting performance by the two best proprietary models Model GPT-5.2 Claude-Opus-4.5 Concept Dataset General dataset 32.35 47.22 28.12 41.26 14",
+      "parser_warnings": "",
+      "status": "verified_identity_and_readability"
+    },
+    {
+      "file": "coverup.pdf",
+      "citation": "pizzorno2025coverup",
+      "pages": 23,
+      "extracted_characters": 78780,
+      "opening_text": "arXiv:2403.16218v4 [cs.SE] 9 May 2025 CoverUp: Effective High Coverage Test Generation for Python JUAN ALTMAYER PIZZORNO, University of Massachusetts Amherst, United States EMERY D. BERGER∗ , University of Massachusetts Amherst, USA and Amazon Web Services, USA Testing is an essential part of software development. Test generation tools attempt to automate the otherwise labor-intensive task of test creation, but generating high-coverage tests remains challenging. This paper proposes CoverUp, a novel approach to driving the generation of high-coverage Python regression tests. CoverUp combines coverage analysis, code context, and feedback in prompts that iteratively guide the LLM to generate tests that improve line and branch coverage. We evaluate our prototype CoverUp implementation across a benchmark of challenging code derived from open-source Python projects and show that CoverUp substantially improves on the state of the art. Compared to CodaMosa, a hybrid search/LLM-based test generator, CoverUp achieves a per-module median line+branch coverage of 80% (vs. 47%). Compared to MuTAP,",
+      "closing_text": "ngs of the IEEE/ACM 46th International Conference on Software Engineering (Lisbon, Portugal) (ICSE ’24). Association for Computing Machinery, New York, NY, USA, Article 126, 13 pages. https: //doi.org/10.1145/3597503.3639121 Received 2024-09-12; accepted 2025-04-01 Proc. ACM Softw. Eng., Vol. 2, No. FSE, Article FSE128. Publication date: July 2025.",
+      "parser_warnings": "",
+      "status": "verified_identity_and_readability"
+    },
+    {
+      "file": "evalplus.pdf",
+      "citation": "liu2023evalplus",
+      "pages": 15,
+      "extracted_characters": 58662,
+      "opening_text": "Is Your Code Generated by ChatGPT Really Correct? Rigorous Evaluation of Large Language Models for Code Generation Jiawei Liu ∗ Chunqiu Steven Xia ∗ Yuyao Wang University of Illinois Urbana-Champaign Lingming Zhang Nanjing University {jiawei6, chunqiu2, lingming}@illinois.edu yuyao6@outlook.com Abstract Program synthesis has been long studied with recent approaches focused on directly using the power of Large Language Models (LLMs) to generate code. Programming benchmarks, with curated synthesis problems and test-cases, are used to measure the performance of various LLMs on code synthesis. However, these test-cases can be limited in both quantity and quality for fully assessing the functional correctness of the generated code. Such limitation in the existing benchmarks begs the following question: In the era of LLMs, is the code generated really correct? To answer this, we propose EvalPlus – a code synthesis evaluation framework to rigorously benchmark the functional correctness of LLM-synthesized code. EvalPlus augments a given evaluation dataset with large amounts of test-cases new",
+      "closing_text": " timeout for each test-case to be max(200ms,4×tgt ) where tgt refers to the execution time of the corresponding ground-truth solution. In other words, we expect the LLM-provided solution to be no slower than the ground-truth by four times or use a base 200-millisecond timeout when 4×tgt < 200ms to avoid variance caused by performance randomness. 15",
+      "parser_warnings": "",
+      "status": "verified_identity_and_readability"
+    },
+    {
+      "file": "giao-trinh-kiem-thu-phan-mem.pdf",
+      "citation": "pham2014kiemthu",
+      "pages": 340,
+      "extracted_characters": 452944,
+      "opening_text": "GIÁO TRÌNH KIỂM THỬ PHẦN MỀM Phạm Ngọc Hùng, Trương Anh Hoàng và Đặng Văn Hưng Tháng 5 năm 2014 i Mục lục Mục lục ii Danh sách hình vẽ ix Danh sách bảng xiii Thuật ngữ xv Lời nói đầu xix 1 Tổng quan về kiểm thử 1.1 Các khái niệm cơ bản về kiểm thử . . . . . . . . . . 1.2 Ca kiểm thử . . . . . . . . . . . . . . . . . . . . . . 1.3 Mô tả bài toán kiểm thử qua biểu đồ Venn . . . . . 1.4 Việc xác định các ca kiểm thử . . . . . . . . . . . . 1.4.1 Kiểm thử chức năng . . . . . . . . . . . . . 1.4.2 Kiểm thử cấu trúc . . . . . . . . . . . . . . 1.4.3 Tranh luận về kiểm thử chức năng so với kiểm thử cấu trúc . . . . . . . . . . . . . . . . . . 1.5 Phân loại các lỗi và sai . . . . . . . . . . . . . . . . 1.6 Các mức kiểm thử . . . . . . . . . . . . . . . . . . 1.7 Tổng kết . . . . . . . . . . . . . . . . . . . . . . . . 1 1 7 9 11 12 14 ii 15 17 18 23 MỤC LỤC iii Bài tập . . . . . . . . . . . . . . . . . . . . . . . . . 23 2 Một số ví dụ 2.1 Bài toán tam giác . . . . . . . . . . . . . . . . . . . 2.1.1 Phát biểu bài toán . . . . . . . . . . . . . . 2.1.2 Nhận xét . . . . . . . . . . . . . . .",
+      "closing_text": "ố hơn 80 bài báo trong lĩnh vực chuyên môn của mình trong các tạp chí và kỷ yếu của các hội nghị quốc tế và trong nước. TS. Đặng Văn Hưng đã từng là giáo sư mời của Đại học Sư phạm Hoa Đông, Thượng Hải, Trung Quốc, và hiện nay là Phó Tổng biên tập Chuyên san Công nghệ Thông tin và Truyền thông của Đại học Quốc gia Hà Nội. 318 SƠ LƯỢC VỀ CÁC TÁC GIẢ",
+      "parser_warnings": "",
+      "status": "verified_identity_and_readability"
+    },
+    {
+      "file": "humaneval-dataset-readme.pdf",
+      "citation": "openaiHumanEvalScoring",
+      "pages": 4,
+      "extracted_characters": 6005,
+      "opening_text": "HumanEval: Hand-Written Evaluation Set OpenAI · Dataset documentation · MIT license Source repository: https://github.com/openai/human-eval Commit: b9453e8f1865df0a0057a1383767caa400acfbcf Deprecated and unmaintained: This repository is no longer maintained and is provided for historical reference, without ongoing support or updates. Use it at your own risk. This is an evaluation harness for the HumanEval problem solving dataset described in the paper \"Evaluating Large Language Models Trained on Code\". Installation Make sure to use python 3.7 or later: $ conda create -n codex python=3.7 $ conda activate codex Check out and install this repository: $ git clone https://github.com/openai/human-eval $ pip install -e human-eval Usage This program exists to run untrusted model-generated code. Users are strongly encouraged not to do so outside of a robust security sandbox. The execution call in execution.py is deliberately commented out to ensure users read this disclaimer before running code in a potentially unsafe manner. See the comment in execution.py for more information and instructio",
+      "closing_text": " THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. 4",
+      "parser_warnings": "",
+      "status": "verified_identity_and_readability"
+    },
+    {
+      "file": "humaneval.pdf",
+      "citation": "chen2021evaluating",
+      "pages": 35,
+      "extracted_characters": 154305,
+      "opening_text": "arXiv:2107.03374v2 [cs.LG] 14 Jul 2021 Evaluating Large Language Models Trained on Code Mark Chen * 1 Jerry Tworek * 1 Heewoo Jun * 1 Qiming Yuan * 1 Henrique Ponde de Oliveira Pinto * 1 Jared Kaplan * 2 Harri Edwards 1 Yuri Burda 1 Nicholas Joseph 2 Greg Brockman 1 Alex Ray 1 Raul Puri 1 Gretchen Krueger 1 Michael Petrov 1 Heidy Khlaaf 3 Girish Sastry 1 Pamela Mishkin 1 Brooke Chan 1 Scott Gray 1 Nick Ryder 1 Mikhail Pavlov 1 Alethea Power 1 Lukasz Kaiser 1 Mohammad Bavarian 1 Clemens Winter 1 Philippe Tillet 1 Felipe Petroski Such 1 Dave Cummings 1 Matthias Plappert 1 Fotios Chantzis 1 Elizabeth Barnes 1 Ariel Herbert-Voss 1 William Hebgen Guss 1 Alex Nichol 1 Alex Paino 1 Nikolas Tezak 1 Jie Tang 1 Igor Babuschkin 1 Suchir Balaji 1 Shantanu Jain 1 William Saunders 1 Christopher Hesse 1 Andrew N. Carr 1 Jan Leike 1 Josh Achiam 1 Vedant Misra 1 Evan Morikawa 1 Alec Radford 1 Matthew Knight 1 Miles Brundage 1 Mira Murati 1 Katie Mayer 1 Peter Welinder 1 Bob McGrew 1 Dario Amodei 2 Sam McCandlish 2 Ilya Sutskever 1 Wojciech Zaremba 1 Abstract We introduce Codex, a GPT language model f",
+      "closing_text": "tion might encourage researchers and policymakers to update their views regarding the potential for AI to have substitutive effects on workers in various high-skill domains in the future. As capabilities improve, the effects of this class of technologies could be substantial and more study is needed both on the effects and on appropriate responses.",
+      "parser_warnings": "",
+      "status": "verified_identity_and_readability"
+    },
+    {
+      "file": "istqb-ctfl-v4.0.1.pdf",
+      "citation": "istqb2024",
+      "pages": 78,
+      "extracted_characters": 197907,
+      "opening_text": "Certified Tester Foundation Level Syllabus v4.0.1 International Software Testing Qualifications Board Certified Tester Foundation Level Copyright Notice Copyright Notice © International Software Testing Qualifications Board (hereinafter called ISTQB®). ISTQB® is a registered trademark of the International Software Testing Qualifications Board. Copyright © 2024 the authors of the Foundation Level v4.0.1 syllabus: Renzo Cerquozzi, Wim Decoutere, Jean-François Riverin, Arnika Hryszko, Martin Klonk, Meile Posthuma, Eric Riou du Cosquer (chair), Adam Roman, Lucjan Stapp, Stephanie Ulrich (vice chair), Eshraka Zakaria. Copyright © 2023 the authors of the Foundation Level v4.0 syllabus: Renzo Cerquozzi, Wim Decoutere, Klaudia Dussa-Zieger, Jean-François Riverin, Arnika Hryszko, Martin Klonk, Michaël Pilaeten, Meile Posthuma, Stuart Reid, Eric Riou du Cosquer (chair), Adam Roman, Lucjan Stapp, Stephanie Ulrich (vice chair), Eshraka Zakaria. Copyright © 2019 the authors for the update 2019 Klaus Olsen (chair), Meile Posthuma and Stephanie Ulrich. Copyright © 2018 the authors for the update 20",
+      "closing_text": "mework, 29 usability, 30 user acceptance testing, 29 user story, 45 V model, 25 valid partition, 40 valid transitions coverage, 42 validation, 15, 33 verification, 15, 33 virtual machine, 59 walkthrough, 36 waterfall model, 25 white-box test technique, 39, 42 white-box testing, 30 whole team approach, 22 Wideband Delphi, 50 Page 78 of 78 2024-09-15",
+      "parser_warnings": "",
+      "status": "verified_identity_and_readability"
+    },
+    {
+      "file": "llm-test-generator-design.pdf",
+      "citation": "mathews2024design",
+      "pages": 6,
+      "extracted_characters": 29531,
+      "opening_text": "arXiv:2412.14137v1 [cs.SE] 18 Dec 2024 Design choices made by LLM-based test generators prevent them from finding bugs Noble Saji Mathews Meiyappan Nagappan University of Waterloo Canada noblesaji.mathews@uwaterloo.ca University of Waterloo Canada mei.nagappan@uwaterloo.ca Abstract—There is an increasing amount of research and commercial tools for automated test case generation using Large Language Models (LLMs). This paper critically examines whether recent LLM-based test generation tools, such as Codium CoverAgent and CoverUp, can effectively find bugs or unintentionally validate faulty code. Considering bugs are only exposed by failing test cases, we explore the question: can these tools truly achieve the intended objectives of software testing when their test oracles are designed to pass? Using real humanwritten buggy code as input, we evaluate these tools, showing how LLM-generated tests can fail to detect bugs and, more alarmingly, how their design can worsen the situation by validating bugs in the generated test suite and rejecting bug-revealing tests. These findings raise imp",
+      "closing_text": " in The Twelfth International Conference on Learning Representations, 2024. [Online]. Available: https: //openreview.net/forum?id=VTF8yNQM66 [15] N. S. Mathews and M. Nagappan, “Test-driven development and llmbased code generation,” in Proceedings of the 39th IEEE/ACM International Conference on Automated Software Engineering, 2024, pp. 1583– 1594.",
+      "parser_warnings": "",
+      "status": "verified_identity_and_readability"
+    },
+    {
+      "file": "mbpp.pdf",
+      "citation": "austin2021program",
+      "pages": 34,
+      "extracted_characters": 126401,
+      "opening_text": "Program Synthesis with Large Language Models Jacob Austin* Maxwell Nye† Maarten Bosma arXiv:2108.07732v1 [cs.PL] 16 Aug 2021 Michael Terry Augustus Odena* Henryk Michalewski David Dohan Quoc Le Ellen Jiang Carrie Cai Charles Sutton Google Research * denotes equal contribution jaaustin@google.com, augustusodena@google.com Abstract This paper explores the limits of the current generation of large language models for program synthesis in general purpose programming languages. We evaluate a collection of such models (with between 244M and 137B parameters) on two new benchmarks, MBPP and MathQA-Python, in both the few-shot and fine-tuning regimes. Our benchmarks are designed to measure the ability of these models to synthesize short Python programs from natural language descriptions. The Mostly Basic Programming Problems (MBPP) dataset contains 974 programming tasks, designed to be solvable by entry-level programmers. The MathQA-Python dataset, a Python version of the MathQA benchmark, contains 23914 problems that evaluate the ability of the models to synthesize code from more complex tex",
+      "closing_text": "ou use the sorted function? I’m not familiar with that function. tests fail Oh it’s a Python built-in function that sorts lists. You can use it with a key. def sort_matrix(matrix): \"\"\" Sort the matrix in ascending order according to the sum of its rows. \"\"\" return sorted(matrix, key=sum) tests pass Hooray! 🎉🎉🎉 Figure 22: An extra dialog example. 34",
+      "parser_warnings": "",
+      "status": "verified_identity_and_readability"
+    },
+    {
+      "file": "swe-bench.pdf",
+      "citation": "jimenez2024swebench",
+      "pages": 52,
+      "extracted_characters": 152951,
+      "opening_text": "Published as a conference paper at ICLR 2024 SWE- BENCH : C AN L ANGUAGE M ODELS R ESOLVE R EAL -W ORLD G IT H UB I SSUES ? Carlos E. Jimenez* 1,2 Shunyu Yao1,2 arXiv:2310.06770v3 [cs.CL] 11 Nov 2024 1 John Yang* 1,2 Kexin Pei3 Princeton University 2 Alexander Wettig1,2 Ofir Press1,2 Karthik Narasimhan1,2 Princeton Language and Intelligence 3 University of Chicago A BSTRACT Language models have outpaced our ability to evaluate them effectively, but for their future development it is essential to study the frontier of their capabilities. We find real-world software engineering to be a rich, sustainable, and challenging testbed for evaluating the next generation of language models. To this end, we introduce SWE-bench, an evaluation framework consisting of 2,294 software engineering problems drawn from real GitHub issues and corresponding pull requests across 12 popular Python repositories. Given a codebase along with a description of an issue to be resolved, a language model is tasked with editing the codebase to address the issue. Resolving issues in SWE-bench frequently requires unde",
+      "closing_text": "ion to understanding third party dependencies that its edits rely on, it is also important for a model to understand what other parts of the codebase in turn depend on the function it is changing. This example presents a different facet as to why processing long contexts extend beyond the local edit scope is a difficult but worthwhile challenge. 52",
+      "parser_warnings": "",
+      "status": "verified_identity_and_readability"
+    },
+    {
+      "file": "symprompt.pdf",
+      "citation": "ryan2024symprompt",
+      "pages": 21,
+      "extracted_characters": 72655,
+      "opening_text": "arXiv:2402.00097v2 [cs.SE] 2 Apr 2024 Code-Aware Prompting: A Study of Coverage-Guided Test Generation in Regression Setting using LLM GABRIEL RYAN∗ , Columbia University, USA SIDDHARTHA JAIN† , MINGYUE SHANG, SHIQI WANG, XIAOFEI MA, MURALI KRISHNA RAMANATHAN, and BAISHAKHI RAY, AWS AI Labs, USA Testing plays a pivotal role in ensuring software quality, yet conventional Search Based Software Testing (SBST) methods often struggle with complex software units, achieving suboptimal test coverage. Recent work using large language models (LLMs) for test generation have focused on improving generation quality through optimizing the test generation context and correcting errors in model outputs, but use fixed prompting strategies that prompt the model to generate tests without additional guidance. As a result LLM-generated testsuites still suffer from low coverage. In this paper, we present SymPrompt, a code-aware prompting strategy for LLMs in test generation. SymPrompt’s approach is based on recent work that demonstrates LLMs can solve more complex logical problems when prompted to reason ",
+      "closing_text": "120. [43] Zhiqiang Yuan, Yiling Lou, Mingwei Liu, Shiji Ding, Kaixin Wang, Yixuan Chen, and Xin Peng. 2023. No More Manual Tests? Evaluating and Improving ChatGPT for Unit Test Generation. arXiv preprint arXiv:2305.04207 (2023). Received 2023-09-29; accepted 2024-01-23 Proc. ACM Softw. Eng., Vol. 1, No. FSE, Article 43. Publication date: July 2024.",
+      "parser_warnings": "",
+      "status": "verified_identity_and_readability"
+    },
+    {
+      "file": "program-synthesis.pdf",
+      "citation": "gulwani2017synthesis",
+      "pages": 136,
+      "extracted_characters": 222251,
+      "opening_text": "Program Synthesis Program Synthesis Sumit Gulwani Microsoft Research sumitg@microsoft.com Oleksandr Polozov University of Washington polozov@cs.washington.edu Rishabh Singh Microsoft Research risin@microsoft.com Boston — Delft Foundations and Trends® in Programming Languages Published, sold and distributed by: now Publishers Inc. PO Box 1024 Hanover, MA 02339 United States Tel. +1-781-985-4510 www.nowpublishers.com sales@nowpublishers.com Outside North America: now Publishers Inc. PO Box 179 2600 AD Delft The Netherlands Tel. +31-6-51115274 The preferred citation for this publication is S. Gulwani, O. Polozov and R. Singh. Program Synthesis. Foundations and Trends® in Programming Languages, vol. 4, no. 1-2, pp. 1–119, 2017. This Foundations and Trends® issue was typeset in LATEX using a class file designed by Neal Parikh. Printed on acid-free paper. ISBN: 978-1-68083-292-1 © 2017 S. Gulwani, O. Polozov and R. Singh All rights reserved. No part of this publication may be reproduced, stored in a retrieval system, or transmitted in any form or by any means, mechanical, photocopying, rec",
+      "closing_text": "n ACL, pages 843–851, 2008. [151] Hongyu Zhang, Anuj Jain, Gaurav Khandelwal, Chandrashekhar Kaushik, Scott Ge, and Wenxiang Hu. Bing developer assistant: improving developer productivity by recommending sample code. In Proceedings of the 2016 24th ACM SIGSOFT International Symposium on Foundations of Software Engineering, pages 956–961. ACM, 2016.",
+      "parser_warnings": "",
+      "status": "verified_identity_and_readability"
+    },
+    {
+      "file": "big-code-naturalness-survey.pdf",
+      "citation": "allamanis2018bigcode",
+      "pages": 36,
+      "extracted_characters": 155242,
+      "opening_text": "1 arXiv:1709.06182v2 [cs.SE] 5 May 2018 A Survey of Machine Learning for Big Code and Naturalness MILTIADIS ALLAMANIS, Microsoft Research EARL T. BARR, University College London PREMKUMAR DEVANBU, University of California, Davis CHARLES SUTTON, University of Edinburgh and The Alan Turing Institute Research at the intersection of machine learning, programming languages, and software engineering has recently taken important steps in proposing learnable probabilistic models of source code that exploit code’s abundance of patterns. In this article, we survey this work. We contrast programming languages against natural languages and discuss how these similarities and diﬀerences drive the design of probabilistic models. We present a taxonomy based on the underlying design principles of each model and use it to navigate the literature. Then, we review how researchers have adapted these models to application areas and discuss crosscutting and application-speciﬁc challenges and opportunities. CCS Concepts: • Computing methodologies → Machine learning; Natural language processing; • Software a",
+      "closing_text": " and Richard Socher. 2017. Seq2SQL: Generating Structured Queries from Natural Language using Reinforcement Learning. arXiv preprint arXiv:1709.00103 (2017). [201] Thomas Zimmermann, Andreas Zeller, Peter Weissgerber, and Stephan Diehl. 2005. Mining version histories to guide software changes. IEEE Transactions on Software Engineering (TSE) (2005).",
+      "parser_warnings": "",
+      "status": "verified_identity_and_readability"
+    },
+    {
+      "file": "automated-test-generation-survey.pdf",
+      "citation": "anand2013orchestrated",
+      "pages": 28,
+      "extracted_characters": 183847,
+      "opening_text": "An Orchestrated Survey on Automated Software Test Case Generation I Contributing Authors: Saswat Anand, Stanford University, USA, Email: saswat@cs.stanford.edu Edmund Burke, University of Stirling, Scotland, UK, Email: e.k.burke@stir.ac.uk Tsong Yueh Chen, Swinburne University of Technology, Australia, Email: tychen@swin.edu.au John Clark, University of York, UK, Email: John.Clark@cs.york.ac.uk Myra B. Cohen, University of Nebraska-Lincoln, USA, Email: myra@cse.unl.edu Wolfgang Grieskamp, Microsoft Research, Redmond, USA, Email: wgrieskamp@gmail.com Mark Harman, University College London, UK, Email: mark.harman@ucl.ac.uk Mary Jean Harrold, Georgia Institute of Technology, USA, Email: harrold@cc.gatech.edu Phil McMinn, University of Sheffield, UK, Email: p.mcminn@sheffield.ac.uk Orchestrators and Editors: Antonia Bertolino, ISTI-CNR, Italy, Email: antonia.bertolino@isti.cnr.it J. Jenny Li, Avaya Labs Research, USA, Email: jjli@avaya.com Hong Zhu, Oxford Brookes University, UK, Email: hzhu@brookes.ac.uk Abstract Test case generation is among the most labour-intensive tasks in software ",
+      "closing_text": " Software Engineering (ASE’11), pp. 43–52. Zhou, B., Okamura, H. and Dohi T., 2013. Enhancing performance of random testing through Markov chain Monte Carlo methods. IEEE Transactions on Computers 62(1), 186 – 192. Zhu, H., Hall, P. A. V. and May, J. H. R., 1997. Software unit test coverage and adequacy. ACM Computing Surveys 29(4), pp. 366–427. 28",
+      "parser_warnings": "",
+      "status": "verified_identity_and_readability"
+    },
+    {
+      "file": "symbolic-execution-three-decades.pdf",
+      "citation": "cadar2013symbolic",
+      "pages": 8,
+      "extracted_characters": 41937,
+      "opening_text": "Symbolic Execution for Software Testing: Three Decades Later Cristian Cadar Koushik Sen Imperial College London c.cadar@imperial.ac.uk University of California, Berkeley ksen@cs.berkeley.edu Abstract Recent years have witnessed a surge of interest in symbolic execution for software testing, due to its ability to generate high-coverage test suites and find deep errors in complex software applications. In this article, we give an overview of modern symbolic execution techniques, discuss their key challenges in terms of path exploration, constraint solving, and memory modeling, and discuss several solutions drawn primarily from the authors’ own work. Categories and Subject Descriptors Debugging]: Symbolic execution D.2.5 [Testing and General Terms Reliability 1. Introduction Symbolic execution has gathered a lot of attention in recent years as an effective technique for generating highcoverage test suites and for finding deep errors in complex software applications. While the key idea behind symbolic execution was introduced more than three decades ago [5, 12, 22, 25], it has only recen",
+      "closing_text": " dynamic symbolic execution. In DSN’09, pages 359–368, 2009. [21] P. Godefroid, M. Levin, and D. Molnar. Automated Whitebox Fuzz Testing. In NDSS’08, Feb. 2008. [40] J. Yang, C. Sar, P. Twohey, C. Cadar, and D. Engler. Automatically generating malicious disks using symbolic execution. In IEEE Symposium on Security and Privacy, May 2006. 8 2013/4/10",
+      "parser_warnings": "",
+      "status": "verified_identity_and_readability"
+    },
+    {
+      "file": "search-based-test-generation-survey.pdf",
+      "citation": "mcminn2004search",
+      "pages": 58,
+      "extracted_characters": 136919,
+      "opening_text": "Search-based Software Test Data Generation: A Survey Phil McMinn The Department of Computer Science, University of Sheffield Regent Court, 211 Portobello Street Sheffield, S1 4DP,UK p.mcminn@dcs.shef.ac.uk This is a preprint of an article published in Software Testing, Verification and Reliability, 14(2), pp. 105-156, June 2004. Copyright (c) Wiley 2004. Abstract The use of metaheuristic search techniques for the automatic generation of test data has been a burgeoning interest for many researchers in recent years. Previous attempts to automate the test generation process have been limited, having been constrained by the size and complexity of software, and the basic fact that in general, test data generation is an undecidable problem. Metaheuristic search techniques offer much promise in regard to these problems. Metaheuristic search techniques are highlevel frameworks, which utilise heuristics to seek solutions for combinatorial problems at a reasonable computational cost. To date, metaheuristic search techniques have been applied to automate test data generation for structural and ",
+      "closing_text": "rnational Conference on Information Technology: Prospects and Challenges in the 21st Century, Kathmandu, Nepal, 2003. [73] H.-G. Gross. Evolutionary testing in component-based real-time system construction. In Proceedings of the Genetic and Evolutionary Computation Conference (GECCO 2002) Late Breaking Papers, pages 207–214, New York, USA, 2002. 58",
+      "parser_warnings": "",
+      "status": "verified_identity_and_readability"
+    },
+    {
+      "file": "test-oracle-survey.pdf",
+      "citation": "barr2015oracle",
+      "pages": 19,
+      "extracted_characters": 124895,
+      "opening_text": "IEEE TRANSACTIONS ON SOFTWARE ENGINEERING, VOL. 41, NO. 5, MAY 2015 507 The Oracle Problem in Software Testing: A Survey Earl T. Barr, Mark Harman, Phil McMinn, Muzammil Shahbaz, and Shin Yoo Abstract—Testing involves examining the behaviour of a system in order to discover potential faults. Given an input for a system, the challenge of distinguishing the corresponding desired, correct behaviour from potentially incorrect behavior is called the “test oracle problem”. Test oracle automation is important to remove a current bottleneck that inhibits greater overall test automation. Without test oracle automation, the human has to determine whether observed behaviour is correct. The literature on test oracles has introduced techniques for oracle automation, including modelling, specifications, contract-driven development and metamorphic testing. When none of these is completely adequate, the final source of test oracle information remains the human, who may be aware of informal specifications, expectations, norms and domain specific information that provide informal oracle guidance. All ",
+      "closing_text": "esting at University College London, United Kingdom. His research interests include software testing and debugging, evolutionary computation, program slicing, and the use of Information Theory in software engineering. \" For more information on this or any other computing topic, please visit our Digital Library at www.computer.org/publications/dlib.",
+      "parser_warnings": "",
+      "status": "verified_identity_and_readability"
+    },
+    {
+      "file": "llm-testing-survey.pdf",
+      "citation": "wang2024llmtesting",
+      "pages": 31,
+      "extracted_characters": 189402,
+      "opening_text": "1 Software Testing with Large Language Models: Survey, Landscape, and Vision arXiv:2307.07221v3 [cs.SE] 4 Mar 2024 Junjie Wang, Yuchao Huang, Chunyang Chen, Zhe Liu, Song Wang, Qing Wang Abstract—Pre-trained large language models (LLMs) have recently emerged as a breakthrough technology in natural language processing and artificial intelligence, with the ability to handle large-scale datasets and exhibit remarkable performance across a wide range of tasks. Meanwhile, software testing is a crucial undertaking that serves as a cornerstone for ensuring the quality and reliability of software products. As the scope and complexity of software systems continue to grow, the need for more effective software testing techniques becomes increasingly urgent, making it an area ripe for innovative approaches such as the use of LLMs. This paper provides a comprehensive review of the utilization of LLMs in software testing. It analyzes 102 relevant studies that have used LLMs for software testing, from both the software testing and LLMs perspectives. The paper presents a detailed discussion of the s",
+      "closing_text": "ght Pre-training and/or Fine-tuning How LLM is used Code Code Code; Bug description Code Code Code Code Code Input to LLM inte- Pure LLM Pure LLM Pure LLM Pure LLM Statistic analysis Pure LLM Pure LLM How LLM grated Pure LLM ASE 2023 FSE 2022 Arxiv Arxiv FSE 2023 Arxiv IEEE TDSC ICSE 2024 Venue [124] [123] [122] [121] [120] [119] [118] [117] Ref 31",
+      "parser_warnings": "",
+      "status": "verified_identity_and_readability"
+    },
+    {
+      "file": "massive-activations.pdf",
+      "citation": "su2026massiveactivations",
+      "pages": 61,
+      "extracted_characters": 180055,
+      "opening_text": "Preprint M ASSIVE ACTIVATIONS IN H YBRID L INEAR ATTEN TION L ARGE L ANGUAGE M ODELS : P RE -ATTENTION S PIKES AND I NTER -S PIKE P LATEAUS Zunhai Su1,2∗ Bohan Sun1,3∗ Xialie Zhuang1† Shuibai Zhang1† He Xiao2 Hui Shen4 Jing Xiong2 Hengyuan Zhang2 Zhongzhu Zhou5 Tiantian Zhang6 Ngai Wong2‡ Chuan-Wei Kuo1‡ arXiv:2608.12149v4 [cs.CL] 20 Nov 2026 1 StartLux 2 The University of Hong Kong 3 University of Chinese Academy of Sciences 4 Independent Researcher 5 University of Sydney 6 Columbia University A BSTRACT Hybrid linear attention large language models (HLA LLMs) interleave linear and full attention to balance efficiency and capacity, yet how hybridization reshapes internal activation dynamics remains poorly understood. We present the first systematic study of massive activations (MAs) in layer-interleaved HLA LLMs, examining their architectural organization, training-time emergence, underlying mechanisms, and functional significance. Across five linear attention architectures, six hybridization configurations, and five input domains, we identify two architecture-aligned morphologies: p",
+      "closing_text": "es, dominant outlier amplification and opposing updates recur near full attention boundaries, extending the observed architecture-aligned pattern beyond linear attention backbones to hybrids interleaving Mamba-2 and full attention. This figure complements the analysis in §3.4; additional results across input domains are provided in Appendix C.2. 61",
+      "parser_warnings": "Syntax Error (2155): Unterminated string\nSyntax Error (2161): End of file inside dictionary\nSyntax Error (2155): Unterminated string\nSyntax Error (2161): End of file inside dictionary\nSyntax Error (2155): Unterminated string\nSyntax Error (2161): End of file inside dictionary\nSyntax Error (2155): Unterminated string\nSyntax Error (2161): End of file inside dictionary\nSyntax Error (2155): Unterminated string\nSyntax Error (2161): End of file inside dictionary\nSyntax Warning: Mismatch between font type and embedded font file",
+      "status": "verified_identity_and_readability"
+    },
+    {
+      "file": "http-semantics-rfc9110.pdf",
+      "citation": "fielding2022http",
+      "pages": 194,
+      "extracted_characters": 461594,
+      "opening_text": "Stream: RFC: STD: Obsoletes: Updates: Category: Published: ISSN: Authors: Internet Engineering Task Force (IETF) 9110 97 2818, 7230, 7231, 7232, 7233, 7235, 7538, 7615, 7694 3864 Standards Track June 2022 2070-1721 R. Fielding, Ed. M. Nottingham, Ed. J. Reschke, Ed. Adobe Fastly greenbytes RFC 9110 HTTP Semantics Abstract The Hypertext Transfer Protocol (HTTP) is a stateless application-level protocol for distributed, collaborative, hypertext information systems. This document describes the overall architecture of HTTP, establishes common terminology, and defines aspects of the protocol that are shared by all versions. In this definition are core protocol elements, extensibility mechanisms, and the \"http\" and \"https\" Uniform Resource Identifier (URI) schemes. This document updates RFC 3864 and obsoletes RFCs 2818, 7231, 7232, 7233, 7235, 7538, 7615, 7694, and portions of 7230. Status of This Memo This is an Internet Standards Track document. This document is a product of the Internet Engineering Task Force (IETF). It represents the consensus of the IETF community. It has received pub",
+      "closing_text": ". Standards Track Page 193 RFC 9110 HTTP Semantics June 2022 Standards Track Page 194 Mark Nottingham (editor) Fastly Prahran Australia Email: mnot@mnot.net URI: https://www.mnot.net/ Julian Reschke (editor) greenbytes GmbH Hafenweg 16 48155 Münster Germany Email: julian.reschke@greenbytes.de URI: https://greenbytes.de/tech/webdav/ Fielding, et al.",
+      "parser_warnings": "",
+      "status": "verified_identity_and_readability"
+    },
+    {
+      "file": "simple-evals.pdf",
+      "citation": "openaiSimpleEvals",
+      "pages": 4,
+      "extracted_characters": 7752,
+      "opening_text": "Web source snapshot — captured 2026-12-06 Source: https://github.com/openai/simple-evals Citation key: openaiSimpleEvals Archived page content; navigation and scripts removed. This is not a publisher paper PDF. GitHub - openai/simple-evals · GitHub ⚠️ Deprecation Notice July 2025: simple-evals will no longer be updated for new models or benchmark results. The repo will continue to host reference implementations for HealthBench, BrowseComp, and SimpleQA. Overview This repository contains a lightweight library for evaluating language models. We are open sourcing it so we can be transparent about the accuracy numbers we're publishing alongside our latest models. Benchmark Results Model Prompt MMLU GPQA 1 MATH 2 HumanEval MGSM3 DROP3 (F1, 3-shot) SimpleQA o3 o3-high 4 n/a 5 93.3 83.4 98.1 88.4 92.0 89.8 48.6 o3 6 4 n/a 92.9 82.8 97.8 87.4 92.3 80.6 49.4 o3-low 4 n/a 92.8 78.6 96.9 87.3 91.9 82.3 49.4 o4-mini-high 6 4 n/a 90.3 81.3 98.2 99.3 93.5 78.1 19.3 o4-mini 6 4 n/a 90.0 77.6 97.5 97.3 93.7 77.7 20.2 o4-mini-low 4 n/a 89.5 73.6 96.2 95.9 93.0 76.0 20.2 o3-mini-high n/a 86.9 77.2 97.",
+      "closing_text": "for our newer models, but are reporting them for completeness. ↩ ↩2 4. These results are with no tools enabled for o3 or o4-mini ↩ ↩2 ↩3 ↩4 ↩5 ↩6 5. o-series models do not support using a system prompt. ↩ 6. The default reasoning level for o3-mini is \"medium\". ↩ ↩2 ↩3 7. assistant system message in OpenAI API doc: \"You are a helpful assistant.\" . ↩",
+      "parser_warnings": "",
+      "status": "verified_identity_and_readability"
+    },
+    {
+      "file": "evalplus-benchmarks.pdf",
+      "citation": "evalplusMbppDataset",
+      "pages": 1,
+      "extracted_characters": 1047,
+      "opening_text": "Web source snapshot — captured 2026-12-06 Source: https://evalplus.github.io/ Citation key: evalplusMbppDataset Archived page content; navigation and scripts removed. This is not a publisher paper PDF. Benchmarks by EvalPlus Team [Image: EvalPlus Logo] Benchmarks @ EvalPlus EvalPlus team aims to build high-quality and precise evaluators to understand LLM performance on code related tasks: 🔨 HumanEval+ & MBPP+ HumanEval and MBPP initially came with limited tests. EvalPlus made HumanEval+ & MBPP+ by extending the tests by 80x/35x for rigorous eval. Go to EvalPlus Leaderboard 🚀 EvalPerf: Code Efficiency Evaluation Based on Differential Performance Evaluation proposed by our COLM'24 paper, we rigorously evaluate the code efficiency of LLM-generated code with performance-exercising coding tasks and test inputs. Evalperf Leaderboard 📦 RepoQA: Long-Context Code Understanding Repository understanding is crucial for intelligent code agents. At RepoQA, we are designing evaluators of long-context code understanding. Learn about RepoQA",
+      "closing_text": "aper, we rigorously evaluate the code efficiency of LLM-generated code with performance-exercising coding tasks and test inputs. Evalperf Leaderboard 📦 RepoQA: Long-Context Code Understanding Repository understanding is crucial for intelligent code agents. At RepoQA, we are designing evaluators of long-context code understanding. Learn about RepoQA",
+      "parser_warnings": "",
+      "status": "verified_identity_and_readability"
+    },
+    {
+      "file": "evalperf.pdf",
+      "citation": "evalperfBenchmark",
+      "pages": 2,
+      "extracted_characters": 3855,
+      "opening_text": "Web source snapshot — captured 2026-12-06 Source: https://evalplus.github.io/evalperf.html Citation key: evalperfBenchmark Archived page content; navigation and scripts removed. This is not a publisher paper PDF. EvalPerf: Evaluating Language Models for Efficient Code Generation Evaluating LLMs for Efficient Code Generation [Image: ] [Image: github] [Image: PyPI - Version] 🚀 LLM-oriented code efficiency evaluation requires: Performance-exercising tasks & inputs -- \"all complexities are equal when N is small\" Meaningful compound metric -- avg. speedup does not fit multi-task evaluation 🛍️ Based on our methodology, the EvalPerf dataset (current version 20240328) includes: 118 performance-exercising tasks Each task is equipped with a computationally challenging test input generated by the SaS generator Differential Performance Score (DPS): \"DPS=80\" means \"submissions can outperform 80% LLM solutions\" 🦾 The reliability of EvalPerf comes from: Correctness ablation: Pairwise comparison of LLMs' code efficiency over common passing tasks Anti-flakiness: (1) long computation -> low runtime va",
+      "closing_text": "ient Code Generation}, author = {Liu, Jiawei and Xie, Songrun and Wang, Junhao and Wei, Yuxiang and Ding, Yifeng and Zhang, Lingming}, booktitle = {First Conference on Language Modeling}, year = {2024}, url = {https://openreview.net/forum?id=IBCBMeAhmC}, } 🤗 Acknowledgment We thank OpenAI Researcher Access Program for providing part of the compute.",
+      "parser_warnings": "",
+      "status": "verified_identity_and_readability"
+    },
+    {
+      "file": "evalplus-leaderboard.pdf",
+      "citation": "evalplusLeaderboard",
+      "pages": 5,
+      "extracted_characters": 7390,
+      "opening_text": "Web source snapshot — captured 2026-12-06 Source: https://evalplus.github.io/leaderboard.html Citation key: evalplusLeaderboard Archived page content; navigation and scripts removed. This is not a publisher paper PDF. EvalPlus Leaderboard 🏆 EvalPlus Leaderboard 🏆 EvalPlus evaluates AI Coders with rigorous tests. 📢 News: Beyond correctness, how's their code efficiency? Checkout 🚀EvalPerf! [Image: github] [Image: paper] HumanEval MBPP Average EvalPlus Tests ⚡ Base Tests ⚡ 📝 Notes 1. Evaluated using HumanEval+ version 0.1.10; MBPP+ version 0.2.0. ✨ 2. Models are ranked according to pass@1 using greedy decoding. Setup details can be found here. 3. marks models evaluated using a chat setting, while others perform direct code completion. 4. Both MBPP and MBPP+ referred in our leaderboard use a subset (399 tasks) of hand-verified problems from MBPP-sanitized (427 tasks), to make sure the programming task is well-formed (e.g., test_list is not wrong). 5. Model providers have the responsibility to avoid data contamination. Models trained on close data can be affected by contamination. 6. 💚 me",
+      "closing_text": "1.5 57.4 48.7 speechless-codellama-34B-v2.0 77.4 72.0 73.8 61.4 speechless-coder-ds-6.7B 71.3 65.9 75.9 64.4 speechless-coding-7B-16k-tora 54.9 50.6 64.2 50.6 speechless-starcoder2-15b 67.1 62.8 73.5 62.4 speechless-starcoder2-7b 56.1 51.8 66.7 56.3 stable-code-3B 29.3 25.6 54.8 45.8 xDAN-L1-Chat-RL-v1-7B 40.2 32.9 50.3 41.3 zyte-1B 2.4 1.8 9.8 7.5",
+      "parser_warnings": "",
+      "status": "verified_identity_and_readability"
+    },
+    {
+      "file": "mercury-3-technical-report.pdf",
+      "citation": "li2026mercuryCoding",
+      "pages": 18,
+      "extracted_characters": 50415,
+      "opening_text": "Web source snapshot — captured 2026-12-06 Source: https://zbruceli.org/blog/mercury-3-vs-the-fast-autoregressive-models/ Citation key: li2026mercuryCoding Archived page content; navigation and scripts removed. This is not a publisher paper PDF. Mercury 3 vs. the Fast Autoregressive Models: A Technical Report · Bruce Li Mercury 3 vs. the Fast Autoregressive Models: A Technical Report October 21, 2026 · 43 min read How fast is a diffusion LLM in practice, what does it get right, and what does it cost per right answer? Two use cases, 13 model configurations, about 63,000 jobs, measured end to end over public APIs in October 2026. [Image: A drag race of fast LLMs: gpt-oss-120b on Cerebras has crossed the finish line while Mercury 3, Gemini, Claude Haiku and GPT-6 Luna are still mid-track] Where each model is when the first one finishes, by median time to answer a coding problem (cars drawn at constant speed). 637 problems × 5 samples, run r2-uc1-main-20261021T034053Z, as of 2026-10-21. Contents 1. Summary 2. Background: the claim and what changed since 2025 3. Diffusion in practice: what",
+      "closing_text": "ngth sweep r3-uc1-length-20261021T152238Z; first SQL agent run r4-uc2-main-20261021T165313Z; SQL agent on all 496 questions r4c-uc2-full20261021T214456Z; strict-JSON sub-run r4b-uc2-strict-20261021T170547Z; diffusion capture r5-diffusioncapture-20261021T181518Z. Prices as listed 2026-10-20. Client: one macOS arm64 host, US West; standard API tiers.",
+      "parser_warnings": "",
+      "status": "verified_identity_and_readability"
+    },
+    {
+      "file": "hypothesis-introduction.pdf",
+      "citation": "hypothesisIntroDocs",
+      "pages": 4,
+      "extracted_characters": 6920,
+      "opening_text": "Web source snapshot — captured 2026-12-06 Source: https://hypothesis.readthedocs.io/en/latest/tutorial/introduction.html Citation key: hypothesisIntroDocs Archived page content; navigation and scripts removed. This is not a publisher paper PDF. Introduction to Hypothesis - Hypothesis 6.170.29 documentation Introduction to Hypothesis¶ This page introduces two fundamental parts of Hypothesis (@given, and strategies) and shows how to test a selection sort implementation using Hypothesis. Install Hypothesis¶ First, let’s install Hypothesis: pip install hypothesis Defining a simple test¶ Hypothesis tests are defined using two things; @given, and a strategy, which is passed to @given. Here’s a simple example: from hypothesis import given, strategies as st @given(st.integers()) def test_is_integer(n): assert isinstance(n, int) Adding the @given decorator turns this function into a Hypothesis test. Passing integers() to @given says that Hypothesis should generate random integers for the argument n when testing. We can run this test by calling it: from hypothesis import given, strategies as s",
+      "closing_text": "ptimized implementation is equivalent to a slower, but clearly correct, implementation. A sequence of transactions in a financial system always “balances”; money never gets lost. The derivative of a polynomial of order n has order n - 1. A type-checker, linter, formatter, or compiler does not crash when called on syntactically valid code. And more.",
+      "parser_warnings": "",
+      "status": "verified_identity_and_readability"
+    },
+    {
+      "file": "crosshair-documentation.pdf",
+      "citation": "crosshairDocs",
+      "pages": 1,
+      "extracted_characters": 562,
+      "opening_text": "Web source snapshot — captured 2026-12-06 Source: https://crosshair.readthedocs.io/en/latest/ Citation key: crosshairDocs Archived page content; navigation and scripts removed. This is not a publisher paper PDF. CrossHair Documentation — crosshair 0.0.116 documentation CrossHair Documentation Contents: Introduction Get Started The Details: Contracts The Details: cover The Details: diffbehavior Kinds of Contracts Hints for Your Classes IDE Integrations Case Studies Limitations Plugins How Does It Work? How Can I Help? Related Work Contributing Changelog",
+      "closing_text": "DF. CrossHair Documentation — crosshair 0.0.116 documentation CrossHair Documentation Contents: Introduction Get Started The Details: Contracts The Details: cover The Details: diffbehavior Kinds of Contracts Hints for Your Classes IDE Integrations Case Studies Limitations Plugins How Does It Work? How Can I Help? Related Work Contributing Changelog",
+      "parser_warnings": "",
+      "status": "verified_identity_and_readability"
+    },
+    {
+      "file": "pynguin-documentation.pdf",
+      "citation": "pynguinDocs",
+      "pages": 3,
+      "extracted_characters": 2884,
+      "opening_text": "Web source snapshot — captured 2026-12-06 Source: https://pynguin.readthedocs.io/latest/ Citation key: pynguinDocs Archived page content; navigation and scripts removed. This is not a publisher paper PDF. Pynguin—PYthoN General UnIt test geNerator — pynguin 0.49.0.dev documentation Pynguin—PYthoN General UnIt test geNerator Release v0.49.0.dev. (Installation) [Image: https://img.shields.io/badge/License-MIT-blue.svg] [Image: https://img.shields.io/badge/code%20styleblack-000000.svg] [Image: https://badge.fury.io/py/pynguin.svg] [Image: https://img.shields.io/pypi/pyversions/pynguin.svg] [Image: https://readthedocs.org/projects/pynguin/badge/? version=latest] Pynguin (IPA: ˈpɪŋɡuiːn) is a framework that allows automated unit test generation for Python. It is an extensible tool that allows the implementation of various test-generation approaches. The User Guide If you are a potential user of Pynguin start here with how to install and use Pynguin. This part is mostly prose and shows step-by-step how you can use Pynguin to generate unit tests for your project Introduction Philosophy Publ",
+      "closing_text": "ynguin.testcase.testcase pynguin.ga.testcasefactory pynguin.testcase.execution pynguin.instrumentation.tracer pynguin.ga.computations pynguin.assertion.assertiongenerator pynguin.assertion.mutation_analysis.controller pynguin.assertion.mutation_analysis.mutators pynguin.instrumentation.version.DynamicSeedingInstrumentation pynguin.utils.typetracing",
+      "parser_warnings": "",
+      "status": "verified_identity_and_readability"
+    },
+    {
+      "file": "packaging-version-specifiers.pdf",
+      "citation": "packagingVersions",
+      "pages": 19,
+      "extracted_characters": 45166,
+      "opening_text": "Web source snapshot — captured 2026-12-06 Source: https://packaging.python.org/en/latest/specifications/version-specifiers/ Citation key: packagingVersions Archived page content; navigation and scripts removed. This is not a publisher paper PDF. Version specifiers - Python Packaging User Guide Version specifiers¶ This specification describes a scheme for identifying versions of Python software distributions, and declaring dependencies on particular versions. Definitions¶ The key words “MUST”, “MUST NOT”, “REQUIRED”, “SHALL”, “SHALL NOT”, “SHOULD”, “SHOULD NOT”, “RECOMMENDED”, “MAY”, and “OPTIONAL” in this document are to be interpreted as described in RFC 2119. “Build tools” are automated tools intended to run on development systems, producing source and built distribution archives. Build tools may also be invoked by integration tools in order to build software distributed as sdists rather than built distribution archives. “Index servers” are active distribution registries which publish version and dependency metadata and place constraints on the permitted metadata. “Publication tool",
+      "closing_text": "re.compile( r\"^\\s*\" + VERSION_PATTERN + r\"\\s*$\", re.VERBOSE | re.IGNORECASE, ) History¶ August 2014: This specification was approved through PEP 440. May 2025: Clarify that development releases are a form of pre-release when they are handled. Nov 2025: Make arbitrary equality case insensitivity explicit. Jan 2026: The use of epochs was discouraged.",
+      "parser_warnings": "",
+      "status": "verified_identity_and_readability"
+    },
+    {
+      "file": "mbppplus-release-v0.2.0.pdf",
+      "citation": "mbppplusRelease",
+      "pages": 1,
+      "extracted_characters": 551,
+      "opening_text": "Web source snapshot — captured 2026-12-06 Source: https://github.com/evalplus/mbppplus_release/releases/tag/v0.2.0 Citation key: mbppplusRelease Archived page content; navigation and scripts removed. This is not a publisher paper PDF. Release MBPP+ v0.2.0 · evalplus/mbppplus_release · GitHub Repository navigation MBPP+ v0.2.0 Latest Latest [Image: @ganler] ganler released this 17 Apr 08:53 · 1 commit to main since this release v0.2.0 64fc419 MBPP+ v0.2.0 See evalplus/evalplus#159 Now MBPP+ v0.2.0 has only 378 tasks (v0.1.0 has 399) Assets 5",
+      "closing_text": "ed. This is not a publisher paper PDF. Release MBPP+ v0.2.0 · evalplus/mbppplus_release · GitHub Repository navigation MBPP+ v0.2.0 Latest Latest [Image: @ganler] ganler released this 17 Apr 08:53 · 1 commit to main since this release v0.2.0 64fc419 MBPP+ v0.2.0 See evalplus/evalplus#159 Now MBPP+ v0.2.0 has only 378 tasks (v0.1.0 has 399) Assets 5",
+      "parser_warnings": "",
+      "status": "verified_identity_and_readability"
+    },
+    {
+      "file": "java-language-specification-types.pdf",
+      "citation": "javaTypesSpec",
+      "pages": 41,
+      "extracted_characters": 99232,
+      "opening_text": "Web source snapshot — captured 2026-12-06 Source: https://docs.oracle.com/javase/specs/jls/se25/html/jls-4.html Citation key: javaTypesSpec Archived page content; navigation and scripts removed. This is not a publisher paper PDF. Chapter 4. Types, Values, and Variables Chapter 4. Types, Values, and Variables Table of Contents 4.1. The Kinds of Types and Values 4.2. Primitive Types and Values 4.2.1. Integral Types and Values 4.2.2. Integer Operations 4.2.3. Floating-Point Types and Values 4.2.4. Floating-Point Operations 4.2.5. The boolean Type and boolean Values 4.3. Reference Types and Values 4.3.1. Objects 4.3.2. The Class Object 4.3.3. The Class String 4.3.4. When Reference Types Are the Same 4.4. Type Variables 4.5. Parameterized Types 4.5.1. Type Arguments of Parameterized Types 4.5.2. Members and Constructors of Parameterized Types 4.6. Type Erasure 4.7. Reifiable Types 4.8. Raw Types 4.9. Intersection Types 4.10. Subtyping 4.10.1. Subtyping among Primitive Types 4.10.2. Subtyping among Class and Interface Types 4.10.3. Subtyping among Array Types 4.10.4. Least Upper Bound 4.10",
+      "closing_text": "can hold a reference to a ColoredPoint. Note that an expression such as new Colorable() is not valid because it is not possible to create an instance of an interface, only of a class. However, the expression new Colorable() { public void setColor... } is valid because it declares an anonymous class (§15.9.5) that implements the Colorable interface.",
+      "parser_warnings": "",
+      "status": "verified_identity_and_readability"
+    },
+    {
+      "file": "cpp-compound-types.pdf",
+      "citation": "cppCompoundTypesSpec",
+      "pages": 4,
+      "extracted_characters": 7509,
+      "opening_text": "Web source snapshot — captured 2026-12-06 Source: https://eel.is/c++draft/basic.compound Citation key: cppCompoundTypesSpec Archived page content; navigation and scripts removed. This is not a publisher paper PDF. [basic.compound] 6 Basics [basic] 6.9 Types [basic.types] 6.9.5 Compound types [basic.compound] 1 # Compound types can be constructed in the following ways: (1.1) arrays of objects of a given type, [dcl.array]; (1.2) functions, which have parameters of given types and return void or a result of a given type, [dcl.fct]; (1.3) pointers to cv void or objects or functions (including static members of classes) of a given type, [dcl.ptr]; (1.4) references to objects or functions of a given type, [dcl.ref]. There are two types of references: (1.4.1) lvalue reference (1.4.2) rvalue reference (1.5) classes containing a sequence of class members (Clause [class], [class.mem]), and a set of restrictions on the access to these entities ([class.access]); (1.6) unions, which are classes capable of containing objects of different types at different times, [class.union]; (1.7) enumerations,",
+      "closing_text": "all have the same representation and alignment requirements as an object of type “pointer to cv char”. 25)25) Static class members are objects or functions, and pointers to them are ordinary pointers to objects or functions. 26)26) For an object that is not within its lifetime, this is the first byte in memory that it will occupy or used to occupy.",
+      "parser_warnings": "",
+      "status": "verified_identity_and_readability"
+    }
+  ],
+  "missing_cited_documents": [
+    {
+      "citation": "nguyen2019sdart",
+      "short_title": "SDART",
+      "source": "https://doi.org/10.1142/S0218194019500402",
+      "status": "pending_fulltext",
+      "reason_vi": "Nhà xuất bản World Scientific và Academia trả 403. OpenAlex/Semantic Scholar không cung cấp open-access PDF; chưa tải được bản đầy đủ."
+    },
+    {
+      "citation": "trong2026conagent",
+      "short_title": "ConAgent",
+      "source": "https://doi.org/10.1016/j.infsof.2026.108301",
+      "status": "pending_fulltext",
+      "reason_vi": "ScienceDirect trả 403. Tìm được preprint DOI 10.2139/ssrn.5369273 nhưng SSRN reset kết nối hoặc trả 403; chưa tải được PDF."
+    },
+    {
+      "citation": "tran2026conai",
+      "short_title": "ConAI",
+      "source": "https://doi.org/10.1007/s11219-026-09797-w",
+      "status": "pending_fulltext",
+      "reason_vi": "URL PDF của Springer chuyển về trang HTML bài báo; OpenAlex và Semantic Scholar xác định closed access. Chưa có PDF đầy đủ."
+    },
+    {
+      "citation": "dao2026deepmosa",
+      "short_title": "DeepMOSA",
+      "source": "https://doi.org/10.1142/S0219622026500975",
+      "status": "pending_fulltext",
+      "reason_vi": "World Scientific trả 403; OpenAlex/Semantic Scholar xác định closed access, chưa tìm được bản open-access đầy đủ."
+    }
+  ]
+}

@@ -1,0 +1,275 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" />
+  <meta name="readthedocs-addons-api-version" content="1"><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pynguin—PYthoN General UnIt test geNerator &mdash; pynguin 0.49.0.dev documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=e59714d7" />
+      <link rel="stylesheet" type="text/css" href="_static/css/tooltipster.custom.css" />
+      <link rel="stylesheet" type="text/css" href="_static/css/tooltipster.bundle.min.css" />
+      <link rel="stylesheet" type="text/css" href="_static/css/tooltipster-sideTip-shadow.min.css" />
+      <link rel="stylesheet" type="text/css" href="_static/css/tooltipster-sideTip-punk.min.css" />
+      <link rel="stylesheet" type="text/css" href="_static/css/tooltipster-sideTip-noir.min.css" />
+      <link rel="stylesheet" type="text/css" href="_static/css/tooltipster-sideTip-light.min.css" />
+      <link rel="stylesheet" type="text/css" href="_static/css/tooltipster-sideTip-borderless.min.css" />
+      <link rel="stylesheet" type="text/css" href="_static/css/micromodal.css" />
+      <link rel="stylesheet" type="text/css" href="_static/css/sphinx_rtd_theme.css?v=3234e928" />
+
+  
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=9edfa4f8"></script>
+      <script src="_static/doctools.js?v=9bcbadda"></script>
+      <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="_static/js/hoverxref.js"></script>
+      <script src="_static/js/tooltipster.bundle.min.js"></script>
+      <script src="_static/js/micromodal.min.js"></script>
+      <script async="async" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script src="_static/js/theme.js"></script>
+    <script src="_static/js/versions.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Introduction" href="user/intro.html" /> 
+<script async type="text/javascript" src="/_/static/javascript/readthedocs-addons.js"></script><meta name="readthedocs-project-slug" content="pynguin" /><meta name="readthedocs-version-slug" content="latest" /><meta name="readthedocs-resolver-filename" content="/" /><meta name="readthedocs-http-status" content="200" /></head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="#" class="icon icon-home">
+            pynguin
+          </a>
+              <div class="switch-menus">
+                <div class="version-switch"></div>
+                <div class="language-switch"></div>
+              </div>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+<li class="toctree-l1"><a class="reference internal" href="user/intro.html">Introduction</a></li>
+<li class="toctree-l1"><a class="reference internal" href="user/install.html">Installation of Pynguin</a></li>
+<li class="toctree-l1"><a class="reference internal" href="user/quickstart.html">Quickstart</a></li>
+<li class="toctree-l1"><a class="reference internal" href="user/assertions.html">Generating Assertions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="user/reproducible.html">Reproducible runs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="user/coverage.html">Coverage measurement</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="dev/contributing.html">Contributing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dev/overview.html">Test Generation Overview</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dev/extensions.html">Test Generation Extensions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dev/development.html">Development Hints</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="api.html">Reference</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="#">pynguin</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="#" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Pynguin—PYthoN General UnIt test geNerator</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="_sources/index.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="pynguinpython-general-unit-test-generator">
+<h1>Pynguin—PYthoN General UnIt test geNerator<a class="headerlink" href="#pynguinpython-general-unit-test-generator" title="Link to this heading"></a></h1>
+<p>Release v0.49.0.dev. (<a class="hxr-hoverxref hxr-tooltip reference internal" href="user/install.html#install"><span class="std std-ref">Installation</span></a>)</p>
+<a class="reference external image-reference" href="https://opensource.org/licenses/MIT"><img alt="https://img.shields.io/badge/License-MIT-blue.svg" src="https://img.shields.io/badge/License-MIT-blue.svg" />
+</a>
+<a class="reference external image-reference" href="https://github.com/ambv/black"><img alt="https://img.shields.io/badge/code%20style-black-000000.svg" src="https://img.shields.io/badge/code%20style-black-000000.svg" />
+</a>
+<a class="reference external image-reference" href="https://badge.fury.io/py/pynguin"><img alt="https://badge.fury.io/py/pynguin.svg" src="https://badge.fury.io/py/pynguin.svg" />
+</a>
+<a class="reference external image-reference" href="https://github.com/se2p/pynguin"><img alt="https://img.shields.io/pypi/pyversions/pynguin.svg" src="https://img.shields.io/pypi/pyversions/pynguin.svg" />
+</a>
+<a class="reference external image-reference" href="https://readthedocs.io/en/latest/?badge=latest"><img alt="https://readthedocs.org/projects/pynguin/badge/?version=latest" src="https://readthedocs.org/projects/pynguin/badge/?version=latest" />
+</a>
+<p><strong>Pynguin</strong> (IPA: ˈpɪŋɡuiːn) is a framework that allows automated unit test
+generation for Python.
+It is an extensible tool that allows the implementation of various
+test-generation approaches.</p>
+<section id="the-user-guide">
+<h2>The User Guide<a class="headerlink" href="#the-user-guide" title="Link to this heading"></a></h2>
+<p>If you are a potential user of Pynguin start here with how to install and use Pynguin.
+This part is mostly prose and shows step-by-step how you can use Pynguin to generate
+unit tests for your project</p>
+<div class="toctree-wrapper compound">
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="user/intro.html">Introduction</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="user/intro.html#philosophy">Philosophy</a></li>
+<li class="toctree-l2"><a class="reference internal" href="user/intro.html#publications-on-pynguin">Publications on Pynguin</a></li>
+<li class="toctree-l2"><a class="reference internal" href="user/intro.html#theses-on-pynguin">Theses on Pynguin</a></li>
+<li class="toctree-l2"><a class="reference internal" href="user/intro.html#mit-license">MIT License</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="user/install.html">Installation of Pynguin</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="user/install.html#using-pip">Using PIP</a></li>
+<li class="toctree-l2"><a class="reference internal" href="user/install.html#get-the-source-code">Get the Source Code</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="user/quickstart.html">Quickstart</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="user/quickstart.html#a-simple-example">A Simple Example</a></li>
+<li class="toctree-l2"><a class="reference internal" href="user/quickstart.html#a-more-complex-example">A more complex example</a></li>
+<li class="toctree-l2"><a class="reference internal" href="user/quickstart.html#logging">Logging</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="user/assertions.html">Generating Assertions</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="user/assertions.html#simple">Simple</a></li>
+<li class="toctree-l2"><a class="reference internal" href="user/assertions.html#mutation-analysis">Mutation Analysis</a></li>
+<li class="toctree-l2"><a class="reference internal" href="user/assertions.html#additional-filtering">Additional Filtering</a></li>
+<li class="toctree-l2"><a class="reference internal" href="user/assertions.html#expected-vs-unexpected-exceptions">Expected vs Unexpected Exceptions</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="user/reproducible.html">Reproducible runs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="user/coverage.html">Coverage measurement</a></li>
+</ul>
+</div>
+</section>
+<section id="the-contributor-guide">
+<h2>The Contributor Guide<a class="headerlink" href="#the-contributor-guide" title="Link to this heading"></a></h2>
+<p>If you want to contribute to the project, this part of the documentation is for you.</p>
+<div class="toctree-wrapper compound">
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="dev/contributing.html">Contributing</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="dev/contributing.html#dependencies">Dependencies</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dev/contributing.html#git-development-workflow">Git Development Workflow</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dev/contributing.html#code-style">Code Style</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="dev/contributing.html#checks">Checks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="dev/contributing.html#before-submitting">Before Submitting</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="dev/contributing.html#unit-tests">Unit Tests</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dev/contributing.html#development-using-pycharm">Development using PyCharm</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="dev/overview.html">Test Generation Overview</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="dev/overview.html#genetic-algorithms-for-test-generation">Genetic Algorithms for Test Generation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dev/overview.html#pynguin-s-test-generation-process">Pynguin’s Test Generation Process</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="dev/overview.html#python-module">Python Module</a></li>
+<li class="toctree-l3"><a class="reference internal" href="dev/overview.html#analysis">Analysis</a></li>
+<li class="toctree-l3"><a class="reference internal" href="dev/overview.html#test-cluster">Test Cluster</a></li>
+<li class="toctree-l3"><a class="reference internal" href="dev/overview.html#test-case-construction">Test Case Construction</a></li>
+<li class="toctree-l3"><a class="reference internal" href="dev/overview.html#test-case-execution">Test Case Execution</a></li>
+<li class="toctree-l3"><a class="reference internal" href="dev/overview.html#assertion-generation">Assertion Generation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="dev/overview.html#mutation-engine">Mutation Engine</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="dev/overview.html#further-implementation-details">Further Implementation Details</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="dev/overview.html#dynamic-seeding">Dynamic Seeding</a></li>
+<li class="toctree-l3"><a class="reference internal" href="dev/overview.html#type-tracing">Type Tracing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="dev/overview.html#master-worker-architecture">Master-Worker Architecture</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="dev/extensions.html">Test Generation Extensions</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="dev/extensions.html#fandango-faker">Fandango-Faker</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="dev/development.html">Development Hints</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="dev/development.html#deterministic-behavior">Deterministic behavior</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dev/development.html#overriding-eq-and-hash-methods">Overriding <code class="docutils literal notranslate"><span class="pre">__eq__</span></code> and <code class="docutils literal notranslate"><span class="pre">__hash__</span></code> methods</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dev/development.html#overriding-str-and-repr-methods">Overriding <code class="docutils literal notranslate"><span class="pre">__str__</span></code> and <code class="docutils literal notranslate"><span class="pre">__repr__</span></code> methods</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dev/development.html#guarding-imports-for-type-checking">Guarding imports for type checking</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dev/development.html#debugging-test-case-execution">Debugging test case execution</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dev/development.html#comments-and-docstrings">Comments and DocStrings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dev/development.html#code-formatting">Code Formatting</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dev/development.html#pre-commit-hooks">Pre-commit Hooks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dev/development.html#logging">Logging</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dev/development.html#adding-support-for-new-python-versions">Adding support for new Python versions</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</section>
+<section id="the-api-documentation">
+<h2>The API Documentation<a class="headerlink" href="#the-api-documentation" title="Link to this heading"></a></h2>
+<p>If you are looking for information on a specific function, class, or method, this
+part of the documentation is for you</p>
+<div class="toctree-wrapper compound">
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="api.html">Reference</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="api.html#module-pynguin.cli">pynguin.cli</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api.html#module-pynguin.configuration">pynguin.configuration</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api.html#module-pynguin.generator">pynguin.generator</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api.html#module-pynguin.analyses.module">pynguin.analyses.module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api.html#module-pynguin.analyses.typesystem">pynguin.analyses.typesystem</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api.html#module-pynguin.testcase.testcase">pynguin.testcase.testcase</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api.html#module-pynguin.ga.testcasefactory">pynguin.ga.testcasefactory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api.html#module-pynguin.testcase.execution">pynguin.testcase.execution</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api.html#module-pynguin.instrumentation.tracer">pynguin.instrumentation.tracer</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api.html#module-pynguin.ga.computations">pynguin.ga.computations</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api.html#module-pynguin.assertion.assertiongenerator">pynguin.assertion.assertiongenerator</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api.html#module-pynguin.assertion.mutation_analysis.controller">pynguin.assertion.mutation_analysis.controller</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api.html#module-pynguin.assertion.mutation_analysis.mutators">pynguin.assertion.mutation_analysis.mutators</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api.html#module-pynguin.instrumentation.version.DynamicSeedingInstrumentation-dynamic_constant_provider">pynguin.instrumentation.version.DynamicSeedingInstrumentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api.html#module-pynguin.utils.typetracing">pynguin.utils.typetracing</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="user/intro.html" class="btn btn-neutral float-right" title="Introduction" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2019–2026, Pynguin Contributors.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

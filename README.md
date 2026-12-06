@@ -1,27 +1,9 @@
 # ConceptTesting
 
-ConceptTesting sinh thêm đầu vào kiểm thử cho các lời giải Python đã vượt qua bộ test cơ sở của HumanEval và MBPP+. Mỗi lời giải được kiểm thử gọi là **PUT** (*program under test*). Pipeline dùng phân lớp tương đương và giá trị biên (EP/BVA), bảng quyết định (DT) hoặc luồng điều khiển (ControlFlow) để chọn input. Oracle chạy chương trình tham chiếu để lấy đáp án. Scorer so sánh từng PUT với đáp án đó và chạy xác nhận khi thấy sai khác.
+ConceptTesting sinh ca kiểm thử bổ sung nhằm nâng cao khả năng phát hiện sai khác cho những lời giải đã vượt qua bộ kiểm thử cơ sở. Giải pháp định hướng LLM sinh đầu vào qua tầng biểu diễn trung gian gọi là **khái niệm** (concept), mô tả các tình huống kiểm thử có khả năng phát hiện sai khác được xây dựng từ đặc tả, mã nguồn và thông tin thực thi theo các tiêu chí kiểm thử phần mềm. Việc tách bước xác định tình huống kiểm thử khỏi bước tạo dữ liệu cụ thể cung cấp các mục tiêu tường minh để mô hình chọn đầu vào và rà soát những trường hợp chưa được xét. Các đầu vào được giữ sau kiểm tra chữ ký hàm, ràng buộc đầu vào (contract) và thực thi chương trình tham chiếu đi kèm đầu ra mong đợi để tạo thành bộ kiểm thử bổ sung.
 
 [Cài đặt](#cài-đặt) · [Triển khai](#triển-khai-trên-máy-linux) · [Demo](#demo-từ-checkpoint-có-sẵn) · [Chạy với model](#chạy-thử-một-task-với-model) · [Thực nghiệm khóa luận](#tái-hiện-các-bảng-kết-quả-trong-khóa-luận) · [Bố cục repo](#bố-cục-repository-và-tài-liệu) · [Tài liệu PDF](references/)
 
-## Lệnh ngắn và cấu hình
-
-Các lệnh trong README đi qua [readme.py](src/scripts/readme.py), chỉ dùng tên thao tác, không cần cờ cấu hình. File này gọi các CLI hiện có; logic sinh/chấm và tính metric vẫn ở các file gốc.
-
-Sửa cấu hình ở đầu `src/scripts/readme.py` trước khi chạy:
-
-| Biến | Mục đích |
-|---|---|
-| `DATA_ROOT` | Cây artifact đã khôi phục, mặc định `src/results/restored-thesis-20261206/` |
-| `BUNDLE` | File ZIP nhận được, mặc định trong `src/results/download_cache/` |
-| `BUNDLE_URL` | Share link của đúng bundle, dùng khi chưa có ZIP local |
-| `SOURCE_MAP` | Ánh xạ run/cohort/arm dùng để tính bảng |
-| `DEMO`, `DEMO_OUTPUT` | Dataset/task/model và output của demo có gọi model |
-| `PIPELINE`, `PIPELINE_OUTPUT` | Cấu hình và output của chuỗi EP/BVA + DT → ControlFlow |
-| `RESCORE_SUITE`, `RESCORE_OUTPUT` | Bộ input cần chấm lại và output mới |
-| `DEEPSEEK`, `DEEPSEEK_OUTPUT` | Dataset, suite, worker và output chấm DeepSeek |
-
-`all`, các tên nhóm bảng, `sources`, `demo` và `replay_*` chỉ đọc kết quả đã lưu. `prepare_*` chuẩn bị artifact, chưa thực thi workload. `run_demo`, `run_pipeline`, `rescore` và `evaluate_deepseek` thực sự gọi model hoặc thực thi oracle/PUT; chỉ chạy khi chủ động muốn mở thí nghiệm.
 
 ## Cài đặt
 
@@ -169,6 +151,25 @@ python -m src.scripts.readme phases
 Tỷ lệ phát hiện tính bằng `100 × số PUT phát hiện / số PUT vượt base test` sau lọc AST. Khi phân loại, một PUT chỉ được đếm một lần trong mỗi nhóm: ưu tiên SG (hai lượt cùng `fail`), rồi NL (cùng `error`), rồi QTG (cùng `timeout`); hai lượt thất bại khác loại ghi `mixed`. Replay, rescore, cross-evaluation và CLI tái hiện đều dùng `observation_kind()` trong `detection_kinds.py`. Mọi exception, kể cả `MemoryError` và `RecursionError`, thuộc NL. Để giữ schema JSON cũ, `wrong_value` tương ứng SG, `crash` tương ứng NL, `resource` chỉ còn timeout/timeout (QTG); `mixed` ghi hai lượt thất bại khác loại. `non_resource` giữ công thức `total - resource`, nên có thể gồm cả `mixed`.
 
 pass@k dùng công thức trung bình trên các task của `1 − C(n − c, k) / C(n, k)`, với `n = 10` mẫu gốc và `c` là số mẫu còn vượt bộ kiểm thử sau khi trừ các PUT phát hiện. Giữ cả mẫu trùng và mẫu lỗi, chọn một suite đại diện cho mỗi phương pháp bằng số phát hiện raw lớn nhất và dùng suite đó cho cả ba giá trị k. Kết quả CLI xuất theo phần trăm. Các đường evaluation khác dùng hàm tổng quát `pass_at_k()` trong [adapt_humaneval.py](src/benchmarks/adapt_humaneval.py), trả tỷ lệ từ 0 đến 1.
+
+## Lệnh ngắn và cấu hình
+
+Các lệnh trong README đi qua [readme.py](src/scripts/readme.py), chỉ dùng tên thao tác, không cần cờ cấu hình. File này gọi các CLI hiện có; logic sinh/chấm và tính metric vẫn ở các file gốc.
+
+Sửa cấu hình ở đầu `src/scripts/readme.py` trước khi chạy:
+
+| Biến | Mục đích |
+|---|---|
+| `DATA_ROOT` | Cây artifact đã khôi phục, mặc định `src/results/restored-thesis-20261206/` |
+| `BUNDLE` | File ZIP nhận được, mặc định trong `src/results/download_cache/` |
+| `BUNDLE_URL` | Share link của đúng bundle, dùng khi chưa có ZIP local |
+| `SOURCE_MAP` | Ánh xạ run/cohort/arm dùng để tính bảng |
+| `DEMO`, `DEMO_OUTPUT` | Dataset/task/model và output của demo có gọi model |
+| `PIPELINE`, `PIPELINE_OUTPUT` | Cấu hình và output của chuỗi EP/BVA + DT → ControlFlow |
+| `RESCORE_SUITE`, `RESCORE_OUTPUT` | Bộ input cần chấm lại và output mới |
+| `DEEPSEEK`, `DEEPSEEK_OUTPUT` | Dataset, suite, worker và output chấm DeepSeek |
+
+`all`, các tên nhóm bảng, `sources`, `demo` và `replay_*` chỉ đọc kết quả đã lưu. `prepare_*` chuẩn bị artifact, chưa thực thi workload. `run_demo`, `run_pipeline`, `rescore` và `evaluate_deepseek` thực sự gọi model hoặc thực thi oracle/PUT; chỉ chạy khi chủ động muốn mở thí nghiệm.
 
 ### Tải bộ artifact từ Google Drive
 
@@ -333,5 +334,5 @@ Các bước generation hoặc chấm mới dùng model/tool/CPU thực sự. Đ
 ## Bố cục repository và tài liệu
 
 - [src/](src/) chứa chương trình, dataset và demo. Một run lưu cấu hình trong `config_snapshot.json`, input qua oracle trong `tasks/<id>/oracle_valid.json`, verdict trong `tasks/<id>/result.json` và các lượt chấm trong `tasks/<id>/evaluation/`.
-- [references/](references/) chứa tài liệu tham khảo PDF và nguồn xuất bản.
+- [references/](references/) hiện lưu bản local của 36/40 nguồn được khóa luận trích dẫn, gồm PDF paper/tài liệu và PDF snapshot của nguồn web. **Chưa có PDF đầy đủ của SDART, ConAgent, ConAI và DeepMOSA** do nguồn tải chặn truy cập hoặc yêu cầu quyền truy cập. DOI, link preprint nếu có và tình trạng từng bài nằm trong [missing-fulltext.txt](references/missing-fulltext.txt). Chưa kiểm chứng toàn bộ chi tiết phương pháp được trích dẫn từ bốn bài này bằng full text. [manifest.json](references/manifest.json) ghi nguồn, checksum và các mục còn thiếu; [content-verification.json](references/content-verification.json) ghi kiểm tra danh tính và khả năng đọc của các PDF đã lưu.
 - README hướng dẫn cài đặt, triển khai, demo và tái hiện kết quả. Mã nguồn LaTeX và PDF khóa luận được lưu riêng, không được Git track trong repository này.
