@@ -93,6 +93,24 @@ def test_readme_download_requires_a_configured_bundle_and_preserves_worker_exit_
     assert readme.main(['passk']) == 7
 
 
+@pytest.mark.parametrize('present', [None, 'config_snapshot.json', 'launch_plan.json'])
+def test_full_pipeline_requires_preparation_before_execution(tmp_path, monkeypatch, capsys, present):
+    from src.benchmarks import vf3_control_flow as pipeline
+
+    output = tmp_path / 'pipeline'
+    if present:
+        save(output / present, {})
+    monkeypatch.setattr(pipeline, 'enter_frozen_runtime', lambda *a: pytest.fail('launched runtime'))
+    monkeypatch.setattr(pipeline, 'create_model', lambda *a, **k: pytest.fail('created model'))
+    with pytest.raises(SystemExit) as error:
+        pipeline.main([str(output)])
+    assert error.value.code == 2
+    message = capsys.readouterr().err
+    assert 'python -m src.scripts.readme prepare_pipeline' in message
+    assert 'Run chưa được chuẩn bị' in message
+    assert 'Traceback' not in message
+
+
 def test_readme_examples_only_use_known_short_commands():
     import re
     from src.scripts import readme

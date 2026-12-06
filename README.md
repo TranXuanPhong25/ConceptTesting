@@ -91,13 +91,31 @@ python -m src.scripts.readme replay_demo
 
 Lệnh đầu thực sự gọi model và chấm PUT cho một task. `DEMO` đặt tối đa ba input cho arm Plain trên HumanEval/0. Số input được chấp nhận và số PUT có sai khác phụ thuộc phản hồi model và kết quả thực thi. Thư mục run chứa `status.json`, `modular_manifest.json`, các checkpoint theo task và `modular_summary.json` khi pipeline hoàn tất. Để đổi sang MBPP+, sửa dataset và task trong `DEMO`; cohort tương ứng được chọn từ `DATA_ROOT`.
 
-Để dùng đúng chuỗi **EP/BVA + DT → ControlFlow**, CLI riêng tách bước chuẩn bị khỏi bước thực thi. Ví dụ này chuẩn bị **toàn bộ cohort HumanEval**. Xem số task, tổng PUT và giới hạn model call theo stage trong `config_snapshot.json` trước khi quyết định chạy.
+## Chạy toàn bộ task qua full pipeline
+
+Chuỗi đầy đủ là **EP/BVA + DT → ControlFlow → oracle → chấm PUT**. Mặc định `PIPELINE` trong [readme.py](src/scripts/readme.py) chọn toàn bộ **164 task HumanEval**, backend OpenRouter và model `deepseek/deepseek-v4-flash`; task không có PUT vượt base được skip. Để chạy **378 task MBPP+**, đổi `PIPELINE['dataset']` thành `mbpp-py` và đặt `PIPELINE_OUTPUT` sang thư mục run mới. Cohort lấy từ `DATA_ROOT`, cần chạy `download` trước nếu chưa khôi phục bundle.
+
+**Bước 1 — chuẩn bị:** lệnh sau chỉ ghi cấu hình và snapshot, chưa gọi model/chấm PUT. Bắt buộc chạy trước `run_pipeline` và giữ nguyên `PIPELINE_OUTPUT` giữa hai bước.
 
 ```bash
 python -m src.scripts.readme prepare_pipeline
 ```
 
-Khi chủ động chạy, nạp `OPENROUTER_API_KEY` vào môi trường rồi gọi `python -m src.scripts.readme run_pipeline`. CLI sử dụng snapshot của run, ghi tiến độ và checkpoint vào thư mục đã chọn. [Cấu hình backend mẫu](scripts/openrouter_env.example.sh)
+**Bước 2 — thực thi:** xem số task, tổng PUT và giới hạn model call theo stage trong `PIPELINE_OUTPUT/config_snapshot.json`, rồi nạp API key cho backend đã chọn. Với môi trường nghiên cứu local, dùng `source scripts/research_env.sh`; checkout mới dùng [cấu hình backend mẫu](scripts/openrouter_env.example.sh) để nạp `OPENROUTER_API_KEY`. Sau đó chạy:
+
+```bash
+python -m src.scripts.readme run_pipeline
+```
+
+Lệnh này thực sự gọi model, chạy oracle và chấm PUT. CLI sử dụng snapshot đã chuẩn bị, ghi tiến độ vào `status.json`, checkpoint theo task ở `vf3/` và `control_flow/`, báo cáo vào `REPORT.md`. Chạy lại `run_pipeline` với cùng output để resume; không chuẩn bị đè lên run đã có. Nếu báo thiếu `config_snapshot.json` hoặc `launch_plan.json`, kiểm tra bước chuẩn bị và đường dẫn `PIPELINE_OUTPUT`.
+
+Mở terminal khác để theo dõi tiến độ, cập nhật mỗi 2 giây:
+
+```bash
+watch -n 2 cat src/results/runs/vf3-cf-he/status.json
+```
+
+Nếu đổi `PIPELINE_OUTPUT`, thay đường dẫn trong lệnh theo thư mục run đã chọn. `phase` cho biết stage hiện tại, `step` là generation hoặc evaluation, `tasks_done`/`total_tasks` là tiến độ của công đoạn đó và `failed_tasks` là số task lỗi. Hoàn tất generation chưa có nghĩa đã chấm PUT xong; toàn bộ pipeline hoàn tất khi `state` là `complete`.
 
 ## Tái hiện các bảng kết quả trong khóa luận
 

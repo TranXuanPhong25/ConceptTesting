@@ -293,7 +293,13 @@ def main(arguments=None):
         return
     if args.dataset or args.cohort or args.model_backend or args.model_name:
         parser.error('Set dataset, cohort and model options when preparing the run')
-    config, plan = (read(output / name) for name in ('config_snapshot.json', 'launch_plan.json'))
+    required = ('config_snapshot.json', 'launch_plan.json')
+    missing = [name for name in required if not (output / name).is_file()]
+    if missing:
+        parser.error(f'Run chưa được chuẩn bị tại {output}; thiếu {", ".join(missing)}. '
+                     'Với lệnh README, chạy python -m src.scripts.readme prepare_pipeline '
+                     'trước run_pipeline, dùng cùng PIPELINE_OUTPUT.')
+    config, plan = (read(output / name) for name in required)
     enter_frozen_runtime(__file__, plan['runtime'], 'benchmarks.vf3_control_flow', [str(output)])
     with (output / '.worker.lock').open('a+') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
