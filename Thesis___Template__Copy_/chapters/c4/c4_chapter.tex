@@ -148,7 +148,7 @@ Cấu hình sinh đặt nhiệt độ lấy mẫu 0,7 và seed 314159 khi nhà c
 \section{Quy tắc thực thi kiểm thử và độ đo}
 \label{sec:evaluation-metrics}
 
-Trước khi tạo tập ca kiểm thử bổ sung, bước tiền xử lý kiểm tra chữ ký hàm, tiền điều kiện đầu vào (contract) và loại bỏ các lời gọi trùng bộ kiểm thử cơ sở; sau đó, bước oracle chạy chương trình tham chiếu một lượt để xác định đầu ra mong đợi tương ứng cho từng đầu vào hợp lệ. Các ca kiểm thử sau bước oracle được thực thi trên từng PUT trong môi trường cô lập trên Linux với giới hạn 8 giây mỗi ca kiểm thử. Khi lượt thực thi đầu trả sai lệch giá trị đầu ra, phát sinh ngoại lệ hoặc quá thời gian thực thi, bộ thực thi kiểm thử chạy lại đúng ca kiểm thử đó với cùng seed để xác nhận. Một PUT được ghi nhận là có sai khác nếu có ít nhất một ca kiểm thử làm nó thất bại ở cả hai lượt.
+Trước khi tạo tập ca kiểm thử bổ sung, bước tiền xử lý kiểm tra chữ ký hàm, ràng buộc đầu vào (contract) và loại bỏ các lời gọi trùng bộ kiểm thử cơ sở; sau đó, bước oracle chạy chương trình tham chiếu một lượt để xác định đầu ra mong đợi tương ứng cho từng đầu vào hợp lệ. Các ca kiểm thử sau bước oracle được thực thi trên từng PUT trong môi trường cô lập trên Linux với giới hạn 8 giây mỗi ca kiểm thử. Khi lượt thực thi đầu trả sai lệch giá trị đầu ra, phát sinh ngoại lệ hoặc quá thời gian thực thi, bộ thực thi kiểm thử chạy lại đúng ca kiểm thử đó với cùng seed để xác nhận. Một PUT được ghi nhận là có sai khác nếu có ít nhất một ca kiểm thử làm nó thất bại ở cả hai lượt.
 
 Ba loại sai khác gồm \textit{sai lệch giá trị đầu ra} (PUT kết thúc bình thường nhưng trả đầu ra thực tế khác đầu ra mong đợi của chương trình tham chiếu theo quy tắc so sánh từng bài, có xét dung sai số thực khi áp dụng), \textit{ngoại lệ} (PUT dừng do lỗi thực thi trên đầu vào mà chương trình tham chiếu chạy hợp lệ) và \textit{quá thời gian thực thi} (\textit{timeout}) (PUT không hoàn tất trong giới hạn 8 giây của ca kiểm thử). Để phân loại sai khác của từng PUT, bước tổng hợp đọc cặp trạng thái giữa lượt thực thi đầu và lượt xác nhận. Khi nhiều ca kiểm thử cùng phát hiện thất bại trên một PUT, thứ tự ưu tiên lần lượt là hai lượt cùng sai lệch giá trị đầu ra, hai lượt cùng phát sinh ngoại lệ, rồi hai lượt cùng quá thời gian thực thi; trường hợp chỉ có cặp thất bại khác loại được ghi riêng. Các nhóm kết quả trên tập PUT phân biệt của Qwen và GLM đều có ít nhất một cặp cùng loại.
 
@@ -167,7 +167,7 @@ Những bài có PUT vượt qua bộ kiểm thử cơ sở nhưng không nhận
   \mathrm{pass@}k=\frac{1}{|\mathcal{B}_k|}\sum_{i\in \mathcal{B}_k}
   \left(1-\frac{\binom{m_i-c_i}{k}}{\binom{m_i}{k}}\right),
 \]
-trong đó số hạng tổ hợp bằng 0 khi \(m_i - c_i < k\). Theo thiết kế lấy mẫu độc lập và để tính trên đủ 100\% số bài của từng benchmark (\(\mathcal{B}_k\) gồm đủ 164 bài HumanEval và 378 bài MBPP+), chỉ số pass@\(k\) với \(k \in \{1, 5, 10\}\) được đo trên tập PUT độc lập \(m_i = 10\) sinh từ mô hình bên thứ ba DeepSeek V4 Flash (Mục~\ref{sec:benchmark-scores}).
+trong đó số hạng tổ hợp bằng 0 khi \(m_i - c_i < k\). Theo thiết kế lấy mẫu độc lập và để tính trên đủ 100\% số bài của từng benchmark (\(\mathcal{B}_k\) gồm đủ 164 bài HumanEval và 378 bài MBPP+), chỉ số pass@\(k\) với \(k \in \{1, 5, 10\}\) được đo trên tập PUT độc lập do mô hình bên thứ ba DeepSeek V4 Flash sinh, với \(m_i=n=10\) cho mọi bài \(i\) (Mục~\ref{sec:benchmark-scores}).
 
 \section{Kết quả thực nghiệm}
 \label{sec:overall-results}
